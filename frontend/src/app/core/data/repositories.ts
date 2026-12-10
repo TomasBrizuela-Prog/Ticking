@@ -52,6 +52,8 @@ export interface OrdersRepository {
   /** Paying an order that is already paid returns it unchanged. */
   pay(orderId: string, payment: PaymentRequest): Observable<Order>;
   getMyTickets(): Observable<Ticket[]>;
+  /** E-mails the tickets of a paid order again to the buyer. */
+  resendTickets(orderId: string): Observable<void>;
   /** Paid orders, newest event first. */
   getMyPurchases(): Observable<PurchaseSummary[]>;
 }

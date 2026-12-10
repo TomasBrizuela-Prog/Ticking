@@ -18,9 +18,11 @@ export class TicketPage {
   /** Route parameter. */
   readonly ticketId = input.required<string>();
 
-  private readonly tickets = toSignal(inject(ORDERS_REPOSITORY).getMyTickets());
-  /** Id of the ticket whose e-mail was resent, so the message does not follow to others. */
-  private readonly resentId = signal<string | null>(null);
+  private readonly orders = inject(ORDERS_REPOSITORY);
+  private readonly tickets = toSignal(this.orders.getMyTickets());
+  /** The result of the last resend, tied to a ticket so it does not follow to others. */
+  private readonly resendResult = signal<{ ticketId: string; sent: boolean } | null>(null);
+  protected readonly sending = signal(false);
 
   protected readonly loading = computed(() => !this.tickets());
   protected readonly ticket = computed(() =>
@@ -47,10 +49,30 @@ export class TicketPage {
   /** "Bad Bunny: World Tour" is shown on two lines. */
   protected readonly titleLines = computed(() => this.ticket()?.eventName.split(': ') ?? []);
 
-  protected readonly resent = computed(() => this.resentId() === this.ticketId());
+  protected readonly resendMessage = computed(() => {
+    const result = this.resendResult();
+    if (!result || result.ticketId !== this.ticketId()) {
+      return '';
+    }
+    return result.sent
+      ? `Te reenviamos las entradas a ${this.ticket()?.buyerEmail}.`
+      : 'No pudimos reenviarlas. Probá de nuevo en un minuto.';
+  });
 
   protected resend(): void {
-    this.resentId.set(this.ticketId());
+    const ticket = this.ticket();
+    if (!ticket || this.sending()) {
+      return;
+    }
+    this.sending.set(true);
+    const finish = (sent: boolean) => {
+      this.resendResult.set({ ticketId: ticket.id, sent });
+      this.sending.set(false);
+    };
+    this.orders.resendTickets(ticket.orderId).subscribe({
+      next: () => finish(true),
+      error: () => finish(false),
+    });
   }
 
   /** The print stylesheet leaves only the ticket, so "save as PDF" produces a clean file. */

@@ -44,6 +44,14 @@ export class HttpOrdersRepository implements OrdersRepository {
       .pipe(catchError(toDataError));
   }
 
+  resendTickets(orderId: string): Observable<void> {
+    return this.http
+      .post<void>(`/api/orders/${encodeURIComponent(orderId)}/resend`, {
+        idempotencyKey: crypto.randomUUID(),
+      })
+      .pipe(catchError(toDataError));
+  }
+
   getMyTickets(): Observable<Ticket[]> {
     return this.http.get<StoredTicket[]>('/api/tickets/mine').pipe(
       map((tickets) => tickets.map(toTicket)),

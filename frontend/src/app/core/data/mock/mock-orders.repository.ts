@@ -63,6 +63,10 @@ export class MockOrdersRepository implements OrdersRepository {
     );
   }
 
+  resendTickets(): Observable<void> {
+    return respond(this.latency, () => undefined);
+  }
+
   getMyTickets(): Observable<Ticket[]> {
     return respond(this.latency, () => this.database.getTickets());
   }

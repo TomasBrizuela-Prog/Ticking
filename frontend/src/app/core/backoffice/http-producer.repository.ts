@@ -83,6 +83,12 @@ export class HttpProducerRepository implements ProducerRepository {
       .pipe(map((orders) => orders.map(toBackofficeOrder)));
   }
 
+  resendTickets(orderId: string): Observable<void> {
+    return this.http.post<void>(`/api/producer/orders/${encodeURIComponent(orderId)}/resend`, {
+      idempotencyKey: crypto.randomUUID(),
+    });
+  }
+
   private getSales(): Observable<SalesReport> {
     return this.http.get<SalesReport>('/api/producer/sales');
   }

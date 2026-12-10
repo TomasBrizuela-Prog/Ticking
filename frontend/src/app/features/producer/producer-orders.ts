@@ -1,15 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { HasPermission } from '../../core/auth/has-permission.directive';
+import { BackofficeOrder } from '../../core/backoffice/backoffice.models';
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Price } from '../../shared/price/price';
 
 @Component({
   selector: 'app-producer-orders',
-  imports: [EmptyState, Price],
+  imports: [EmptyState, HasPermission, Price],
   template: `
     <div class="page">
       <h1 class="page-title">Órdenes de mis shows</h1>
+      @if (message()) {
+        <p class="notice" role="status">{{ message() }}</p>
+      }
       @if (orders(); as list) {
         @if (list.length === 0) {
           <app-empty-state
@@ -28,6 +33,7 @@ import { Price } from '../../shared/price/price';
                   <th scope="col" class="numeric">Entradas</th>
                   <th scope="col" class="numeric">Total</th>
                   <th scope="col">Estado</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -44,6 +50,18 @@ import { Price } from '../../shared/price/price';
                         {{ order.state === 'paid' ? 'Pagada' : 'Reembolsada' }}
                       </span>
                     </td>
+                    <td>
+                      @if (order.state === 'paid') {
+                        <button
+                          *hasPermission="'order:resend:own'"
+                          type="button"
+                          class="link-button"
+                          (click)="resend(order)"
+                        >
+                          Reenviar entradas
+                        </button>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -56,5 +74,14 @@ import { Price } from '../../shared/price/price';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProducerOrders {
-  protected readonly orders = toSignal(inject(PRODUCER_REPOSITORY).getOrders());
+  private readonly repository = inject(PRODUCER_REPOSITORY);
+  protected readonly orders = toSignal(this.repository.getOrders());
+  protected readonly message = signal('');
+
+  protected resend(order: BackofficeOrder): void {
+    this.repository.resendTickets(order.id).subscribe({
+      next: () => this.message.set(`Reenviamos las entradas a ${order.buyerEmail}.`),
+      error: () => this.message.set('No pudimos reenviarlas. Probá de nuevo en un minuto.'),
+    });
+  }
 }

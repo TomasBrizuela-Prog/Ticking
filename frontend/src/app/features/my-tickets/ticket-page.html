@@ -55,10 +55,12 @@
 
     <div class="actions">
       <p role="status">
-        {{ resent() ? 'Te reenviamos la entrada a ' + ticket.buyerEmail + '.' : '' }}
+        {{ resendMessage() }}
       </p>
       <button appButton type="button" (click)="print()">Descargar PDF</button>
-      <button appButton variant="quiet" type="button" (click)="resend()">Reenviar por mail</button>
+      <button appButton variant="quiet" type="button" [disabled]="sending()" (click)="resend()">
+        Reenviar por mail
+      </button>
     </div>
   } @else if (loading()) {
     <p role="status">Cargando tu entrada…</p>
