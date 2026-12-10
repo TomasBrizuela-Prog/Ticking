@@ -1,0 +1,93 @@
+<div class="page">
+  <div class="page-head">
+    <h1 class="page-title">{{ heading() }}</h1>
+    <p class="muted-text" role="status">
+      @if (results.hasValue()) {
+        {{ results.value().length }} resultados
+      }
+    </p>
+  </div>
+
+  <form class="panel filters fields" aria-label="Filtros" (submit)="$event.preventDefault()">
+    <label class="field">
+      Ciudad
+      <select #citySelect (change)="update('city', citySelect.value)">
+        <option value="">Todas</option>
+        @for (name of cities; track name) {
+          <option [value]="name" [selected]="name === filters().city">{{ name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Categoría
+      <select #categorySelect (change)="update('category', categorySelect.value)">
+        <option value="">Todas</option>
+        @for (entry of categories; track entry[0]) {
+          <option [value]="entry[0]" [selected]="entry[0] === filters().category">
+            {{ entry[1] }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Desde
+      <input
+        #fromInput
+        type="date"
+        [value]="filters().from ?? ''"
+        (change)="update('from', fromInput.value)"
+      />
+    </label>
+    <label class="field">
+      Hasta
+      <input
+        #toInput
+        type="date"
+        [value]="filters().to ?? ''"
+        (change)="update('to', toInput.value)"
+      />
+    </label>
+    <label class="field">
+      Precio final
+      <select #priceSelect (change)="update('price', priceSelect.value)">
+        <option value="">Cualquiera</option>
+        @for (amount of maxPrices; track amount) {
+          <option [value]="amount" [selected]="amount === filters().maxPrice">
+            Hasta ${{ amount / 100 / 1000 }}.000
+          </option>
+        }
+      </select>
+    </label>
+  </form>
+
+  @if (results.hasValue()) {
+    @if (results.value().length === 0) {
+      <app-empty-state
+        heading="No encontramos shows con esos filtros"
+        text="Probá con otra ciudad, otras fechas o un precio más alto."
+      >
+        <button type="button" class="link-button" (click)="clear()">Quitar filtros</button>
+      </app-empty-state>
+    } @else {
+      <ul class="results">
+        @for (event of results.value(); track event.id) {
+          <li>
+            <a class="tarjeta" [routerLink]="['/events', event.id]">
+              <app-poster
+                size="movie"
+                [name]="event.shortName"
+                [date]="event.dateLabel"
+                [palette]="event.poster.palette"
+                [shape]="event.poster.shape"
+                [imageUrl]="event.poster.imageUrl"
+              />
+              <strong>{{ event.name }}</strong>
+              <span class="muted-text">{{ event.venue }}</span>
+              <app-price fromLabel="Desde, precio final" [amount]="event.fromPrice" />
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

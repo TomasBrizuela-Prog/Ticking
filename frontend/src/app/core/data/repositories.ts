@@ -9,6 +9,8 @@ import {
   Movie,
   Order,
   PaymentRequest,
+  PurchaseSummary,
+  SearchFilters,
   SeatInventory,
   Ticket,
 } from './models';
@@ -24,6 +26,8 @@ export interface EventsRepository {
   getCategories(): Observable<Category[]>;
   getMovies(): Observable<Movie[]>;
   getById(id: string): Observable<EventSummary>;
+  /** Events and movies matching every given filter, soonest first. */
+  search(filters: SearchFilters): Observable<EventSummary[]>;
 }
 
 export interface VenuesRepository {
@@ -46,6 +50,8 @@ export interface OrdersRepository {
   /** Paying an order that is already paid returns it unchanged. */
   pay(orderId: string, payment: PaymentRequest): Observable<Order>;
   getMyTickets(): Observable<Ticket[]>;
+  /** Paid orders, newest event first. */
+  getMyPurchases(): Observable<PurchaseSummary[]>;
 }
 
 export const EVENTS_REPOSITORY = new InjectionToken<EventsRepository>('EventsRepository');

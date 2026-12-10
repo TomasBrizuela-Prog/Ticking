@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { map, mergeMap, Observable } from 'rxjs';
 import { generateVenue } from '../../venue/venue-generator';
 import { VenueLayout } from '../../venue/venue-layout';
-import { EventSummary, Order, PaymentRequest, Ticket } from '../models';
+import { EventSummary, Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
 import { DataError, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
 import { MockDatabase } from './mock-database';
 import { findMockEvent } from './mock-events.repository';
@@ -88,6 +88,34 @@ export class MockOrdersRepository implements OrdersRepository {
 
   getMyTickets(): Observable<Ticket[]> {
     return respond(this.latency, () => this.database.getTickets());
+  }
+
+  getMyPurchases(): Observable<PurchaseSummary[]> {
+    return respond(this.latency, () => {
+      const byOrder = new Map<string, Ticket[]>();
+      for (const ticket of this.database.getTickets()) {
+        byOrder.set(ticket.orderId, [...(byOrder.get(ticket.orderId) ?? []), ticket]);
+      }
+      return [...byOrder].map(([id, tickets]) => this.summarize(id, tickets)).reverse();
+    });
+  }
+
+  private summarize(id: string, tickets: Ticket[]): PurchaseSummary {
+    const [first] = tickets;
+    // Seeded and past orders are not kept in memory: estimate them from the event price.
+    const total =
+      this.database.orders.get(id)?.total ??
+      findMockEvent(first.eventId).fromPrice * tickets.length;
+    return {
+      id,
+      eventId: first.eventId,
+      eventName: first.eventName,
+      whenLabel: first.whenLabel,
+      venue: first.venue,
+      total,
+      serviceFee: serviceFeeIncludedIn(total),
+      tickets,
+    };
   }
 
   private requireOrder(orderId: string): Order {

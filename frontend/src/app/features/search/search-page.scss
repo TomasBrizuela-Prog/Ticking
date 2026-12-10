@@ -1,0 +1,34 @@
+:host {
+  display: block;
+}
+
+.filters {
+  padding: var(--space-2);
+}
+
+.results {
+  display: grid;
+  // Wide enough for long one-word names on the poster.
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .results {
+    justify-items: center;
+
+    li {
+      width: min(280px, 100%);
+    }
+  }
+}
