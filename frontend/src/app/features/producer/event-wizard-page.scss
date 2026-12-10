@@ -1,0 +1,42 @@
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-ui);
+  color: var(--color-grafito);
+
+  .is-current {
+    font-weight: 700;
+    color: var(--color-tinta);
+  }
+}
+
+.flyer {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.flyer-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.performance {
+  align-items: end;
+}
+
+@media (max-width: 600px) {
+  .flyer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flyer app-poster {
+    max-width: 220px;
+  }
+}

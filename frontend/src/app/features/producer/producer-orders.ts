@@ -1,0 +1,78 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { BackofficeOrder } from '../../core/backoffice/backoffice.models';
+import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
+import { HasPermission } from '../../core/auth/has-permission.directive';
+import { EmptyState } from '../../shared/empty-state/empty-state';
+import { Price } from '../../shared/price/price';
+
+@Component({
+  selector: 'app-producer-orders',
+  imports: [EmptyState, HasPermission, Price],
+  template: `
+    <div class="page">
+      <h1 class="page-title">Órdenes de mis shows</h1>
+      @if (message()) {
+        <p class="notice" role="status">{{ message() }}</p>
+      }
+      @if (orders(); as list) {
+        @if (list.length === 0) {
+          <app-empty-state
+            heading="Todavía no hay órdenes"
+            text="Van a aparecer acá apenas alguien compre."
+          />
+        } @else {
+          <section class="panel table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Orden</th>
+                  <th scope="col">Show</th>
+                  <th scope="col">Comprador</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col" class="numeric">Entradas</th>
+                  <th scope="col" class="numeric">Total</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of list; track order.id) {
+                  <tr>
+                    <td>{{ order.id }}</td>
+                    <td>{{ order.eventName }}</td>
+                    <td>{{ order.buyerEmail }}</td>
+                    <td>{{ order.placedOn }}</td>
+                    <td class="numeric">{{ order.tickets }}</td>
+                    <td class="numeric"><app-price [amount]="order.total" /></td>
+                    <td>
+                      <button
+                        *hasPermission="'order:resend:own'"
+                        type="button"
+                        class="link-button"
+                        (click)="resend(order)"
+                      >
+                        Reenviar entradas
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProducerOrders {
+  private readonly repository = inject(PRODUCER_REPOSITORY);
+  protected readonly orders = toSignal(this.repository.getOrders());
+  protected readonly message = signal('');
+
+  protected resend(order: BackofficeOrder): void {
+    this.repository.resendTicket(order.id).subscribe(() => {
+      this.message.set(`Reenviamos las entradas de la orden ${order.id} a ${order.buyerEmail}.`);
+    });
+  }
+}
