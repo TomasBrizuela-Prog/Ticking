@@ -1,0 +1,44 @@
+<div class="page">
+  <h1>Mis entradas</h1>
+
+  @if (!tickets()) {
+    <p role="status">Cargando tus entradas…</p>
+  } @else {
+    @for (section of sections(); track section.title) {
+      <section [attr.aria-label]="section.title">
+        <h2>{{ section.title }}</h2>
+        @for (group of section.groups; track group.eventId) {
+          <article class="hoja">
+            <app-holo-stripe />
+            <div class="show">
+              <h3 class="senal">{{ group.eventName }}</h3>
+              <p>{{ group.whenLabel }}<br />{{ group.venue }}</p>
+            </div>
+            <ul>
+              @for (ticket of group.tickets; track ticket.id) {
+                <li>
+                  <a [routerLink]="['/my-tickets', ticket.id]">
+                    <span>
+                      <span class="sector senal">{{ ticket.sectorName }}</span>
+                      <span class="place">
+                        @if (ticket.row !== null) {
+                          Fila {{ ticket.row }}, asiento {{ ticket.number }}
+                        } @else {
+                          Entrada de pie
+                        }
+                      </span>
+                    </span>
+                    <span class="open">Ver QR</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      </section>
+    } @empty {
+      <p>Todavía no tenés entradas. Cuando compres, aparecen acá.</p>
+      <a appButton routerLink="/">Ver shows</a>
+    }
+  }
+</div>
