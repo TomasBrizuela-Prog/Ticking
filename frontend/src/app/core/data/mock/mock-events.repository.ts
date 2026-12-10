@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CityName, EventSummary, Movie } from '../models';
+import { Category, CityName, EventSummary, Movie, SearchFilters } from '../models';
+import { filterEvents } from '../search-events';
 import { DataError, EventsRepository } from '../repositories';
 import {
   CATEGORIES,
@@ -43,6 +44,12 @@ export class MockEventsRepository implements EventsRepository {
 
   getMovies(): Observable<Movie[]> {
     return respond(this.latency, () => MOVIES);
+  }
+
+  search(filters: SearchFilters): Observable<EventSummary[]> {
+    return respond(this.latency, () =>
+      filterEvents([...EVENTS, ...MOVIES.map(movieAsEvent)], filters),
+    );
   }
 
   getById(id: string): Observable<EventSummary> {

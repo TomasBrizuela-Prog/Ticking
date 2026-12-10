@@ -80,6 +80,8 @@ export class Venue3dView {
   /** Seat the "from my seat" camera sits in. */
   readonly viewSeatId = input<string | null>(null);
   readonly description = input.required<string>();
+  /** Whether to play the entrance animation the first time. */
+  readonly intro = input(true);
 
   readonly seatToggled = output<string>();
   readonly unavailable = output<void>();
@@ -104,9 +106,20 @@ export class Venue3dView {
   private dragDistance = 0;
   private readonly raycaster = new Raycaster();
   private resizeObserver: ResizeObserver | null = null;
+  /** The layout the current model was built from. */
+  private builtLayout: VenueLayout | null = null;
 
   constructor() {
     afterNextRender(() => this.start());
+
+    effect(() => {
+      // The venue editor changes the layout while the view is open.
+      const layout = this.layout();
+      const engine = this.engine();
+      if (engine && layout !== this.builtLayout) {
+        untracked(() => this.rebuild(engine, layout));
+      }
+    });
 
     effect(() => {
       const engine = this.engine();
@@ -245,7 +258,8 @@ export class Venue3dView {
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     const camera = new PerspectiveCamera(30, 1, 1, 20000);
-    const venue = buildVenueScene(this.layout(), readScenePalette(this.host.nativeElement));
+    this.builtLayout = this.layout();
+    const venue = buildVenueScene(this.builtLayout, readScenePalette(this.host.nativeElement));
     const engine = { renderer, camera, venue };
     venue.setSeatStatuses(this.seatStatuses(), null);
 
@@ -256,6 +270,16 @@ export class Venue3dView {
     this.engine.set(engine);
     // Signage textures are drawn on a canvas, so redraw once the web font is ready.
     void document.fonts?.ready.then(() => this.requestRender());
+  }
+
+  private rebuild(engine: Engine, layout: VenueLayout): void {
+    this.stopAnimation();
+    engine.venue.dispose();
+    this.builtLayout = layout;
+    const venue = buildVenueScene(layout, readScenePalette(this.host.nativeElement));
+    venue.setSeatStatuses(this.seatStatuses(), null);
+    this.engine.set({ ...engine, venue });
+    this.apply(this.desiredPose());
   }
 
   private resize(engine: Engine): void {
@@ -276,7 +300,11 @@ export class Venue3dView {
   /** The first shot is the intro; later ones are animated camera moves. */
   private showShot(shot: string): void {
     if (this.shot === null) {
-      this.replayIntro();
+      if (this.intro()) {
+        this.replayIntro();
+      } else {
+        this.apply(this.desiredPose());
+      }
     } else if (shot !== this.shot) {
       this.yaw = 0;
       this.transition(TRANSITION_MS);

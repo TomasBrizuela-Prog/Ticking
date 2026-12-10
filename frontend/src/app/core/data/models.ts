@@ -35,7 +35,33 @@ export interface HeroContent {
   titleColor: string;
 }
 
+export interface SearchFilters {
+  text?: string;
+  city?: CityName;
+  category?: CategoryId;
+  /** First and last day, as YYYY-MM-DD. */
+  from?: string;
+  to?: string;
+  /** In cents. Compared against the cheapest price of the event. */
+  maxPrice?: number;
+}
+
+/** A past purchase of the user. */
+export interface PurchaseSummary {
+  id: string;
+  eventId: string;
+  eventName: string;
+  whenLabel: string;
+  venue: string;
+  total: number;
+  /** Part of the total, not added on top. */
+  serviceFee: number;
+  tickets: Ticket[];
+}
+
 export interface EventSummary {
+  /** Buying goes through the virtual queue first. */
+  highDemand?: boolean;
   id: string;
   name: string;
   shortName: string;

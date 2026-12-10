@@ -1,0 +1,207 @@
+<div class="page">
+  <div class="page-head">
+    <h1 class="page-title">{{ id() ? 'Editar show' : 'Crear show' }}</h1>
+    <a routerLink="/producer/events">Volver a mis shows</a>
+  </div>
+
+  @if (notFound()) {
+    <app-empty-state
+      heading="No encontramos ese show"
+      text="Puede que no sea de tu organización."
+    />
+  } @else {
+    <ol class="steps">
+      @for (name of steps; track name; let index = $index) {
+        <li
+          [class.is-current]="wizard.step() === index"
+          [attr.aria-current]="wizard.step() === index ? 'step' : null"
+        >
+          {{ index + 1 }}. {{ name }}
+        </li>
+      }
+    </ol>
+
+    @let draft = wizard.draft();
+    <form class="panel" (submit)="$event.preventDefault()">
+      @switch (wizard.step()) {
+        @case (0) {
+          <label class="field">
+            Nombre del show
+            <input #name [value]="draft.name" (input)="wizard.update({ name: name.value })" />
+          </label>
+          <label class="field">
+            Categoría
+            <select #category (change)="wizard.update({ category: $any(category.value) })">
+              @for (entry of categories; track entry[0]) {
+                <option [value]="entry[0]" [selected]="entry[0] === draft.category">
+                  {{ entry[1] }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            Descripción
+            <textarea
+              #description
+              rows="4"
+              [value]="draft.description"
+              (input)="wizard.update({ description: description.value })"
+            ></textarea>
+          </label>
+        }
+        @case (1) {
+          <div class="flyer">
+            <app-poster
+              size="movie"
+              [name]="draft.name || 'Tu show'"
+              [palette]="palette"
+              shape="stripes"
+              [imageUrl]="draft.flyerUrl ?? undefined"
+            />
+            <div class="flyer-controls">
+              <label class="field">
+                Afiche (imagen de hasta 2 MB, opcional)
+                <input #file type="file" accept="image/*" (change)="uploadFlyer(file)" />
+              </label>
+              @if (flyerError()) {
+                <p class="field-error" role="alert">{{ flyerError() }}</p>
+              }
+              @if (draft.flyerUrl) {
+                <button
+                  type="button"
+                  class="link-button"
+                  (click)="wizard.update({ flyerUrl: null })"
+                >
+                  Quitar afiche
+                </button>
+              }
+              <p class="muted-text">
+                Así se va a ver en la cartelera. Sin imagen generamos un afiche.
+              </p>
+            </div>
+          </div>
+        }
+        @case (2) {
+          @for (performance of draft.performances; track $index; let index = $index) {
+            <div class="fields performance">
+              <label class="field">
+                Fecha
+                <input
+                  #date
+                  type="date"
+                  [value]="performance.date"
+                  (input)="wizard.setPerformance(index, { date: date.value })"
+                />
+              </label>
+              <label class="field">
+                Hora
+                <input
+                  #time
+                  type="time"
+                  [value]="performance.time"
+                  (input)="wizard.setPerformance(index, { time: time.value })"
+                />
+              </label>
+              <button type="button" class="link-button" (click)="wizard.removePerformance(index)">
+                Quitar función {{ index + 1 }}
+              </button>
+            </div>
+          } @empty {
+            <app-empty-state heading="No hay funciones" />
+          }
+          <button type="button" class="link-button" (click)="wizard.addPerformance()">
+            Agregar función
+          </button>
+        }
+        @case (3) {
+          <label class="field">
+            Sala
+            <select #venue (change)="selectVenue(venue.value)">
+              <option value="">Elegí una sala</option>
+              @for (option of venues(); track option.id) {
+                <option [value]="option.id" [selected]="option.id === draft.venueId">
+                  {{ option.name }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (draft.prices.length) {
+            <p class="muted-text">Esta sala tiene {{ draft.prices.length }} sectores.</p>
+          }
+        }
+        @case (4) {
+          <p class="muted-text">
+            Escribí cuánto querés recibir por entrada. El precio final incluye el cargo por servicio
+            del 10 % y es el que ve quien compra.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Sector</th>
+                  <th scope="col">Recibís ($)</th>
+                  <th scope="col" class="numeric">Precio final</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (zone of draft.prices; track zone.zoneId) {
+                  <tr>
+                    <td>
+                      <span class="senal">{{ zone.zoneName }}</span>
+                    </td>
+                    <td class="field">
+                      <input
+                        #amount
+                        type="number"
+                        min="0"
+                        step="100"
+                        [attr.aria-label]="'Precio que recibís en ' + zone.zoneName"
+                        [value]="zone.basePrice ? zone.basePrice / 100 : ''"
+                        (input)="wizard.setBasePrice(zone.zoneId, amount.valueAsNumber)"
+                      />
+                    </td>
+                    <td class="numeric"><app-price [amount]="finalPrice(zone.basePrice)" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!draft.prices.length) {
+            <app-empty-state heading="Primero elegí una sala" />
+          }
+        }
+      }
+
+      @if (wizard.problem()) {
+        <p class="muted-text" role="status">{{ wizard.problem() }}</p>
+      }
+      <div class="actions-row">
+        @if (wizard.step() > 0) {
+          <button appButton variant="quiet" type="button" (click)="wizard.back()">Atrás</button>
+        }
+        @if (!wizard.isLastStep()) {
+          <button appButton type="button" [disabled]="!!wizard.problem()" (click)="wizard.next()">
+            Continuar
+          </button>
+        } @else {
+          <button
+            appButton
+            type="button"
+            [disabled]="!wizard.canPublish() || saving()"
+            (click)="save('published')"
+          >
+            Publicar show
+          </button>
+        }
+        <button
+          type="button"
+          class="link-button"
+          [disabled]="!draft.name.trim() || saving()"
+          (click)="save('draft')"
+        >
+          Guardar borrador
+        </button>
+      </div>
+    </form>
+  }
+</div>

@@ -1,5 +1,8 @@
 # Local development against the services in docker-compose.yml.
 spring:
+  # Variables from the .env file at the repository root, if there is one.
+  config:
+    import: optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://localhost:${TICKING_POSTGRES_PORT:5433}/ticking
     username: ticking
@@ -8,3 +11,11 @@ spring:
     redis:
       host: localhost
       port: ${TICKING_REDIS_PORT:6379}
+
+# Development values only. Never use them anywhere else.
+ticking:
+  auth:
+    jwt-secret: ${TICKING_JWT_SECRET:local-development-secret-not-for-production}
+    # Plain HTTP on localhost.
+    secure-cookies: false
+    seed-password: ticking-local

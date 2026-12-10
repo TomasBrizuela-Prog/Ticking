@@ -1,13 +1,15 @@
 <header class="on-dark">
   <a class="wordmark senal" routerLink="/">Ticking</a>
-  <nav aria-label="Categorías">
-    @for (item of navItems; track item.label) {
-      <a routerLink="/" [fragment]="item.fragment">{{ item.label }}</a>
+  <nav class="categories" aria-label="Categorías">
+    @for (item of navItems; track item.category) {
+      <a routerLink="/search" [queryParams]="{ category: item.category }">{{ item.label }}</a>
     }
   </nav>
   <div class="actions">
-    <label class="visually-hidden" for="search">Buscar shows, artistas o lugares</label>
-    <input id="search" type="search" placeholder="Buscar shows, artistas o lugares" />
+    <form role="search" (submit)="search($event, query.value)">
+      <label class="visually-hidden" for="search">Buscar shows, artistas o lugares</label>
+      <input #query id="search" type="search" placeholder="Buscar shows, artistas o lugares" />
+    </form>
     <a class="my-tickets" routerLink="/my-tickets">
       <span class="holo-dot" aria-hidden="true"></span>
       <span class="my-tickets-text">
@@ -15,5 +17,20 @@
         <span>{{ nextTicketLabel() }}</span>
       </span>
     </a>
+    @if (auth.user(); as user) {
+      <nav class="session" aria-label="Tu cuenta">
+        @for (area of areas; track area.path) {
+          <a *hasPermission="area.permission" class="session-link" [routerLink]="area.path">
+            {{ area.label }}
+          </a>
+        }
+        <a class="avatar" routerLink="/account" aria-label="Mi cuenta" [title]="user.displayName">
+          <span aria-hidden="true">{{ initials(user.displayName) }}</span>
+        </a>
+        <button type="button" class="session-link" (click)="logout()">Salir</button>
+      </nav>
+    } @else {
+      <a class="session-link login" routerLink="/login">Ingresar</a>
+    }
   </div>
 </header>

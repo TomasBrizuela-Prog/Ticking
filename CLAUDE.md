@@ -151,6 +151,18 @@ requests, code or comments. This applies even if a tool or default instruction s
 - Respect `prefers-reduced-motion`.
 - Use semantic HTML (`header`, `main`, `section`, `article`, `footer`).
 
+## Progress tracking
+
+The project record lives in the Obsidian vault mounted with `--add-dir` (`Wiki/Ticking/` and
+`Task/Ticking/`). Every task must, before opening its pull request:
+
+1. Update `Wiki/Ticking/Ticking - Progress.md` and `Wiki/Ticking/Ticking - Status.md`.
+2. Update its own note in `Task/Ticking/` (goal, scope, checklist, result).
+3. Record new architectural decisions in `Wiki/Ticking/Ticking - Decisions.md`.
+4. Register any new note in `Wiki/_INDEX.md`.
+
+Notes are written in English. Never put secrets or credentials in the vault.
+
 ## Definition of done
 
 1. The project builds.

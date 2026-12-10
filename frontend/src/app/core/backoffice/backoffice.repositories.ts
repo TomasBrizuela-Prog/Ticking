@@ -1,0 +1,50 @@
+import { InjectionToken } from '@angular/core';
+import { Observable } from 'rxjs';
+import { VenueSpec } from '../venue/venue-spec';
+import {
+  AdminDashboard,
+  BackofficeOrder,
+  DoorEvent,
+  EventDraft,
+  ProducerEvent,
+  QueueSetting,
+  SalesDashboard,
+  ScanResult,
+  VenueOption,
+  VenueSummary,
+} from './backoffice.models';
+
+/** What a producer can do. Every result is limited to their organization. */
+export interface ProducerRepository {
+  getDashboard(): Observable<SalesDashboard>;
+  getEvents(): Observable<ProducerEvent[]>;
+  getDraft(eventId: string): Observable<EventDraft>;
+  /** Idempotent: saving the same draft id again updates it. */
+  saveEvent(draft: EventDraft): Observable<EventDraft>;
+  getVenueOptions(): Observable<VenueOption[]>;
+  getOrders(): Observable<BackofficeOrder[]>;
+  resendTicket(orderId: string): Observable<BackofficeOrder>;
+}
+
+export interface AdminRepository {
+  getDashboard(): Observable<AdminDashboard>;
+  getVenues(): Observable<VenueSummary[]>;
+  getVenue(venueId: string): Observable<VenueSpec>;
+  saveVenue(spec: VenueSpec): Observable<VenueSpec>;
+  getOrders(): Observable<BackofficeOrder[]>;
+  /** Idempotent: refunding a refunded order changes nothing. */
+  refund(orderId: string): Observable<BackofficeOrder>;
+  getQueueSettings(): Observable<QueueSetting[]>;
+  saveQueueSetting(setting: QueueSetting): Observable<QueueSetting>;
+}
+
+/** What door staff can do, limited to the events they are assigned to. */
+export interface DoorRepository {
+  getAssignedEvents(): Observable<DoorEvent[]>;
+  /** Marks the ticket as used when it is valid for the event. */
+  validate(code: string, eventId: string): Observable<ScanResult>;
+}
+
+export const PRODUCER_REPOSITORY = new InjectionToken<ProducerRepository>('ProducerRepository');
+export const ADMIN_REPOSITORY = new InjectionToken<AdminRepository>('AdminRepository');
+export const DOOR_REPOSITORY = new InjectionToken<DoorRepository>('DoorRepository');
