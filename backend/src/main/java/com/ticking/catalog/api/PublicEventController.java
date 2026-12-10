@@ -1,5 +1,6 @@
 package com.ticking.catalog.api;
 
+import com.fasterxml.jackson.annotation.JsonRawValue;
 import com.ticking.catalog.domain.Event;
 import com.ticking.catalog.domain.EventRepository;
 import com.ticking.catalog.domain.EventStatus;
@@ -50,7 +51,8 @@ class PublicEventController {
             String venueName,
             String city,
             List<Instant> performances,
-            List<PublicPrice> prices) {
+            List<PublicPrice> prices,
+            @JsonRawValue String presentation) {
 
         static PublicEvent of(Event event) {
             return new PublicEvent(
@@ -66,7 +68,8 @@ class PublicEventController {
                     event.getPrices().stream()
                             .sorted(Comparator.comparing(ZonePrice::zoneId))
                             .map(price -> new PublicPrice(price.zoneId(), price.zoneName(), price.finalPrice()))
-                            .toList());
+                            .toList(),
+                    event.getPresentation());
         }
     }
 

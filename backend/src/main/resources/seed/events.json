@@ -1,0 +1,1045 @@
+[
+  {
+    "id": "20000000-0000-0000-0000-000000000001",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Bad Bunny: World Tour",
+    "category": "recitales",
+    "description": "El conejo malo llega a River con su gira mundial: más de dos horas de reggaetón, trap y salsa, con un segundo escenario en medio del campo.",
+    "venueId": "monumental",
+    "venueName": "Estadio Más Monumental",
+    "city": "CABA",
+    "startsAt": "2027-03-14T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 8400000
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 9454545
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 10181818
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 13272727
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 17181818
+      }
+    ],
+    "presentation": {
+      "shortName": "Bad Bunny",
+      "poster": {
+        "palette": {
+          "bg": "#FF5A1F",
+          "fg": "#161B30",
+          "accent": "#FFD23F"
+        },
+        "shape": "disc"
+      },
+      "hero": {
+        "tag": "Urbano",
+        "description": "El conejo malo llega a River con su gira mundial: más de dos horas de reggaetón, trap y salsa, con un segundo escenario en medio del campo.",
+        "whenLabel": "Sábado 13 de marzo de 2027, 21 h. Estadio Más Monumental, CABA",
+        "bandColor": "#3A1607",
+        "titleColor": "#FFB38F"
+      },
+      "featuredRank": 1,
+      "popularRank": 1
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000100",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "The Weeknd: After Hours Til Dawn",
+    "category": "recitales",
+    "description": "Un recorrido por toda su carrera, de las primeras mixtapes a los últimos discos, con una puesta de luces que cubre el estadio entero.",
+    "venueId": "monumental",
+    "venueName": "Estadio Más Monumental",
+    "city": "CABA",
+    "startsAt": "2027-03-06T01:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 6536364
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 7354545
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 7927273
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 10327273
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 13372727
+      }
+    ],
+    "presentation": {
+      "shortName": "The Weeknd",
+      "poster": {
+        "palette": {
+          "bg": "#1B1F5E",
+          "fg": "#F7F8FA",
+          "accent": "#7FDCEB"
+        },
+        "shape": "stripes"
+      },
+      "hero": {
+        "tag": "Pop",
+        "description": "Un recorrido por toda su carrera, de las primeras mixtapes a los últimos discos, con una puesta de luces que cubre el estadio entero.",
+        "whenLabel": "Viernes 5 de marzo de 2027, 22 h. Estadio Más Monumental, CABA",
+        "bandColor": "#10133A",
+        "titleColor": "#9DE6F2"
+      },
+      "highDemand": true,
+      "featuredRank": 2,
+      "popularRank": 2
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000101",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Dua Lipa: Radical Optimism",
+    "category": "recitales",
+    "description": "Por primera vez en Córdoba, con banda en vivo, cuerpo de baile y todos los hits de pista.",
+    "venueId": "quality-arena",
+    "venueName": "Quality Arena",
+    "city": "Córdoba",
+    "startsAt": "2027-03-07T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 4936364
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 5554545
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 5981818
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 7800000
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 10100000
+      }
+    ],
+    "presentation": {
+      "shortName": "Dua Lipa",
+      "poster": {
+        "palette": {
+          "bg": "#F2C9D6",
+          "fg": "#6B1033",
+          "accent": "#E8577E"
+        },
+        "shape": "arc"
+      },
+      "hero": {
+        "tag": "Pop",
+        "description": "Por primera vez en Córdoba, con banda en vivo, cuerpo de baile y todos los hits de pista.",
+        "whenLabel": "Sábado 6 de marzo de 2027, 21 h. Quality Arena, Córdoba",
+        "bandColor": "#4A0E25",
+        "titleColor": "#F6B8CB"
+      },
+      "featuredRank": 3,
+      "popularRank": 5
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000102",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "River Plate vs. Boca Juniors",
+    "category": "deportes",
+    "description": "El partido más esperado del año. Elegí platea y mirá la cancha desde tu butaca antes de comprar.",
+    "venueId": "monumental",
+    "venueName": "Estadio Más Monumental",
+    "city": "CABA",
+    "startsAt": "2027-02-28T20:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 4090909
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 4600000
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 4954545
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 6463636
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 8363636
+      }
+    ],
+    "presentation": {
+      "shortName": "River vs. Boca",
+      "poster": {
+        "palette": {
+          "bg": "#B4121B",
+          "fg": "#F7F8FA",
+          "accent": "#F7F8FA"
+        },
+        "shape": "stripes"
+      },
+      "hero": {
+        "tag": "Liga Profesional",
+        "description": "El partido más esperado del año. Elegí platea y mirá la cancha desde tu butaca antes de comprar.",
+        "whenLabel": "Domingo 28 de febrero de 2027, 17 h. Estadio Más Monumental, CABA",
+        "bandColor": "#3D060A",
+        "titleColor": "#FFA8AD"
+      },
+      "featuredRank": 4,
+      "popularRank": 3
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000103",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Real Madrid vs. Barcelona",
+    "category": "deportes",
+    "description": "El clásico de España se juega en Córdoba, con los dos planteles completos.",
+    "venueId": "kempes",
+    "venueName": "Estadio Mario A. Kempes",
+    "city": "Córdoba",
+    "startsAt": "2027-02-27T22:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 8090909
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 9109091
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 9809091
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 12781818
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 16545455
+      }
+    ],
+    "presentation": {
+      "shortName": "El Clásico",
+      "poster": {
+        "palette": {
+          "bg": "#0B3D91",
+          "fg": "#F7F8FA",
+          "accent": "#A50044"
+        },
+        "shape": "block"
+      },
+      "hero": {
+        "tag": "Amistoso internacional",
+        "description": "El clásico de España se juega en Córdoba, con los dos planteles completos.",
+        "whenLabel": "Sábado 27 de febrero de 2027, 19 h. Estadio Kempes, Córdoba",
+        "bandColor": "#07224F",
+        "titleColor": "#9FC0F5"
+      },
+      "popularRank": 4
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000002",
+    "organizationId": "10000000-0000-0000-0000-000000000002",
+    "name": "Cosquín Rock",
+    "category": "festivales",
+    "description": "Dos días de rock, pop y música urbana al pie de las sierras, con varios escenarios. Abono completo o entrada por día.",
+    "venueId": "aerodromo",
+    "venueName": "Aeródromo Santa María",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T17:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 5909091
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 6654545
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 7163636
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 9336364
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 12090909
+      }
+    ],
+    "presentation": {
+      "shortName": "Cosquín Rock",
+      "poster": {
+        "palette": {
+          "bg": "#2E5E3A",
+          "fg": "#FFF3B0",
+          "accent": "#F2A541"
+        },
+        "shape": "disc"
+      },
+      "hero": {
+        "tag": "Festival",
+        "description": "Dos días de rock, pop y música urbana al pie de las sierras, con varios escenarios. Abono completo o entrada por día.",
+        "whenLabel": "13 y 14 de febrero de 2027. Aeródromo Santa María de Punilla, Córdoba",
+        "bandColor": "#14301C",
+        "titleColor": "#FFE38A"
+      },
+      "popularRank": 6
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000104",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "El fantasma de la ópera",
+    "category": "teatro",
+    "description": "El clásico de Andrew Lloyd Webber en versión completa, con orquesta en vivo.",
+    "venueId": "gran-rex",
+    "venueName": "Teatro Gran Rex",
+    "city": "CABA",
+    "startsAt": "2027-02-20T23:30:00.000Z",
+    "prices": [
+      {
+        "zoneId": "pullman",
+        "zoneName": "Pullman",
+        "basePrice": 4363636
+      },
+      {
+        "zoneId": "platea-alta",
+        "zoneName": "Platea alta",
+        "basePrice": 5636364
+      },
+      {
+        "zoneId": "platea",
+        "zoneName": "Platea",
+        "basePrice": 7181818
+      }
+    ],
+    "presentation": {
+      "shortName": "El fantasma",
+      "poster": {
+        "palette": {
+          "bg": "#141414",
+          "fg": "#F2E8D5",
+          "accent": "#D7263D"
+        },
+        "shape": "block"
+      },
+      "hero": {
+        "tag": "Musical",
+        "description": "El clásico de Andrew Lloyd Webber en versión completa, con orquesta en vivo.",
+        "whenLabel": "Sábado 20 de febrero de 2027, 20.30 h. Teatro Gran Rex, CABA",
+        "bandColor": "#240A0E",
+        "titleColor": "#F0A0AA"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000105",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Argentina vs. Brasil",
+    "category": "deportes",
+    "description": "",
+    "venueId": "monumental",
+    "venueName": "Estadio Más Monumental",
+    "city": "CABA",
+    "startsAt": "2027-03-26T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 6818182
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 7672727
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 8263636
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 10772727
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 13945455
+      }
+    ],
+    "presentation": {
+      "shortName": "Argentina vs. Brasil",
+      "poster": {
+        "palette": {
+          "bg": "#7EC8F2",
+          "fg": "#10133A",
+          "accent": "#F7F8FA"
+        },
+        "shape": "stripes"
+      },
+      "highDemand": true
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000106",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Talleres vs. Belgrano",
+    "category": "deportes",
+    "description": "",
+    "venueId": "kempes",
+    "venueName": "Estadio Mario A. Kempes",
+    "city": "Córdoba",
+    "startsAt": "2027-03-20T22:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 2409091
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 2709091
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 2918182
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 3809091
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 4927273
+      }
+    ],
+    "presentation": {
+      "shortName": "Talleres vs. Belgrano",
+      "poster": {
+        "palette": {
+          "bg": "#0B2A5B",
+          "fg": "#F7F8FA",
+          "accent": "#7FB2F0"
+        },
+        "shape": "arc"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000107",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Rosario Central vs. Newell's",
+    "category": "deportes",
+    "description": "",
+    "venueId": "arroyito",
+    "venueName": "Gigante de Arroyito",
+    "city": "Rosario",
+    "startsAt": "2027-02-21T20:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 2636364
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 2963636
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 3200000
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 4163636
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 5390909
+      }
+    ],
+    "presentation": {
+      "shortName": "Clásico rosarino",
+      "poster": {
+        "palette": {
+          "bg": "#12306B",
+          "fg": "#FFD23F",
+          "accent": "#FFD23F"
+        },
+        "shape": "stripes"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000108",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Les Luthiers: Más tropiezos de Mastropiero",
+    "category": "teatro",
+    "description": "",
+    "venueId": "libertador",
+    "venueName": "Teatro del Libertador",
+    "city": "Córdoba",
+    "startsAt": "2027-02-26T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "pullman",
+        "zoneName": "Pullman",
+        "basePrice": 2000000
+      },
+      {
+        "zoneId": "platea-alta",
+        "zoneName": "Platea alta",
+        "basePrice": 2581818
+      },
+      {
+        "zoneId": "platea",
+        "zoneName": "Platea",
+        "basePrice": 3290909
+      }
+    ],
+    "presentation": {
+      "shortName": "Les Luthiers",
+      "poster": {
+        "palette": {
+          "bg": "#FFE14D",
+          "fg": "#161B30",
+          "accent": "#161B30"
+        },
+        "shape": "arc"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000109",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "El lago de los cisnes",
+    "category": "teatro",
+    "description": "",
+    "venueId": "opera",
+    "venueName": "Teatro Ópera",
+    "city": "CABA",
+    "startsAt": "2027-03-07T22:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "pullman",
+        "zoneName": "Pullman",
+        "basePrice": 5272727
+      },
+      {
+        "zoneId": "platea-alta",
+        "zoneName": "Platea alta",
+        "basePrice": 6809091
+      },
+      {
+        "zoneId": "platea",
+        "zoneName": "Platea",
+        "basePrice": 8681818
+      }
+    ],
+    "presentation": {
+      "shortName": "El lago",
+      "poster": {
+        "palette": {
+          "bg": "#DDE6F5",
+          "fg": "#23305C",
+          "accent": "#9DB1DE"
+        },
+        "shape": "disc"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000110",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Fito Páez",
+    "category": "recitales",
+    "description": "",
+    "venueId": "circulo",
+    "venueName": "Teatro El Círculo",
+    "city": "Rosario",
+    "startsAt": "2027-02-27T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "pullman",
+        "zoneName": "Pullman",
+        "basePrice": 2818182
+      },
+      {
+        "zoneId": "platea-alta",
+        "zoneName": "Platea alta",
+        "basePrice": 3636364
+      },
+      {
+        "zoneId": "platea",
+        "zoneName": "Platea",
+        "basePrice": 4636364
+      }
+    ],
+    "presentation": {
+      "shortName": "Fito Páez",
+      "poster": {
+        "palette": {
+          "bg": "#13294B",
+          "fg": "#F4D58D",
+          "accent": "#2B4C7E"
+        },
+        "shape": "arc"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000111",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "La Konga",
+    "category": "recitales",
+    "description": "",
+    "venueId": "metropolitano",
+    "venueName": "Metropolitano",
+    "city": "Rosario",
+    "startsAt": "2027-02-28T02:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 2590909
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 2918182
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 3136364
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 4090909
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 5300000
+      }
+    ],
+    "presentation": {
+      "shortName": "La Konga",
+      "poster": {
+        "palette": {
+          "bg": "#E83F6F",
+          "fg": "#FFF2F5",
+          "accent": "#FFBF00"
+        },
+        "shape": "stripes"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000112",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Duki",
+    "category": "recitales",
+    "description": "",
+    "venueId": "arena-maipu",
+    "venueName": "Arena Maipú",
+    "city": "Mendoza",
+    "startsAt": "2027-02-28T00:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "campo",
+        "zoneName": "Campo de pie",
+        "basePrice": 4272727
+      },
+      {
+        "zoneId": "belgrano-alta",
+        "zoneName": "Platea Belgrano alta",
+        "basePrice": 4809091
+      },
+      {
+        "zoneId": "sanmartin-alta",
+        "zoneName": "Platea San Martín alta",
+        "basePrice": 5181818
+      },
+      {
+        "zoneId": "sanmartin-media",
+        "zoneName": "Platea San Martín media",
+        "basePrice": 6754545
+      },
+      {
+        "zoneId": "platea-baja",
+        "zoneName": "Platea baja",
+        "basePrice": 8736364
+      }
+    ],
+    "presentation": {
+      "shortName": "Duki",
+      "poster": {
+        "palette": {
+          "bg": "#5A3E7A",
+          "fg": "#F7F8FA",
+          "accent": "#8A6BB0"
+        },
+        "shape": "block"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000113",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "El cascanueces",
+    "category": "teatro",
+    "description": "",
+    "venueId": "independencia",
+    "venueName": "Teatro Independencia",
+    "city": "Mendoza",
+    "startsAt": "2027-02-28T23:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "pullman",
+        "zoneName": "Pullman",
+        "basePrice": 2181818
+      },
+      {
+        "zoneId": "platea-alta",
+        "zoneName": "Platea alta",
+        "basePrice": 2818182
+      },
+      {
+        "zoneId": "platea",
+        "zoneName": "Platea",
+        "basePrice": 3590909
+      }
+    ],
+    "presentation": {
+      "shortName": "El cascanueces",
+      "poster": {
+        "palette": {
+          "bg": "#7A1E2C",
+          "fg": "#F6E7D7",
+          "accent": "#A33A4A"
+        },
+        "shape": "disc"
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000114",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Dune: Parte tres",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T21:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "Dune: Parte tres",
+      "poster": {
+        "palette": {
+          "bg": "#0E1A2B",
+          "fg": "#FFB703",
+          "accent": "#1F3A5F"
+        },
+        "shape": "arc"
+      },
+      "movie": {
+        "genreLabel": "Estreno, ciencia ficción",
+        "showtimes": [
+          "18:00",
+          "20:30",
+          "23:00"
+        ]
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000115",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "La odisea",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T20:15:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "La odisea",
+      "poster": {
+        "palette": {
+          "bg": "#C9D6C1",
+          "fg": "#1E3022",
+          "accent": "#9FB596"
+        },
+        "shape": "block"
+      },
+      "movie": {
+        "genreLabel": "Épica",
+        "showtimes": [
+          "17:15",
+          "21:40"
+        ]
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000116",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Avengers: Doomsday",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T19:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "Avengers: Doomsday",
+      "poster": {
+        "palette": {
+          "bg": "#E9A23B",
+          "fg": "#2B1600",
+          "accent": "#F6C66B"
+        },
+        "shape": "disc"
+      },
+      "movie": {
+        "genreLabel": "Estreno, acción",
+        "showtimes": [
+          "16:00",
+          "19:10",
+          "22:20"
+        ]
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000117",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Spider-Man: Un nuevo día",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T23:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "Spider-Man: Un nuevo día",
+      "poster": {
+        "palette": {
+          "bg": "#1A1A1D",
+          "fg": "#E8EBF0",
+          "accent": "#4E4E57"
+        },
+        "shape": "stripes"
+      },
+      "movie": {
+        "genreLabel": "Acción",
+        "showtimes": [
+          "20:00",
+          "23:30"
+        ]
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000118",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Toy Story 5",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T17:30:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "Toy Story 5",
+      "poster": {
+        "palette": {
+          "bg": "#B7E3F0",
+          "fg": "#14324A",
+          "accent": "#FFFFFF"
+        },
+        "shape": "disc"
+      },
+      "movie": {
+        "genreLabel": "Animación",
+        "showtimes": [
+          "14:30",
+          "16:45"
+        ]
+      }
+    }
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000119",
+    "organizationId": "10000000-0000-0000-0000-000000000001",
+    "name": "Super Mario Galaxy",
+    "category": "cine",
+    "description": "",
+    "venueId": "cinema-room-1",
+    "venueName": "Cine Sala 1",
+    "city": "Córdoba",
+    "startsAt": "2027-02-13T22:00:00.000Z",
+    "prices": [
+      {
+        "zoneId": "general",
+        "zoneName": "General",
+        "basePrice": 890909
+      },
+      {
+        "zoneId": "preferencial",
+        "zoneName": "Preferencial",
+        "basePrice": 1136364
+      }
+    ],
+    "presentation": {
+      "shortName": "Super Mario Galaxy",
+      "poster": {
+        "palette": {
+          "bg": "#5B1A2E",
+          "fg": "#F7D6DF",
+          "accent": "#7E2A44"
+        },
+        "shape": "arc"
+      },
+      "movie": {
+        "genreLabel": "Animación",
+        "showtimes": [
+          "19:00",
+          "22:00"
+        ]
+      }
+    }
+  }
+]

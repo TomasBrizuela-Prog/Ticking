@@ -20,6 +20,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "events")
@@ -52,6 +54,10 @@ public class Event {
     /** The first performance; null while a draft has no date. */
     @Column(name = "starts_at")
     private Instant startsAt;
+
+    /** JSON describing how the public site shows the event; null uses the default design. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String presentation;
 
     @Enumerated(EnumType.STRING)
     private EventStatus status = EventStatus.DRAFT;
@@ -105,6 +111,10 @@ public class Event {
     public void price(Collection<ZonePrice> zonePrices) {
         prices.clear();
         prices.addAll(zonePrices);
+    }
+
+    public void present(String newPresentation) {
+        this.presentation = newPresentation;
     }
 
     public void changeStatus(EventStatus newStatus) {
