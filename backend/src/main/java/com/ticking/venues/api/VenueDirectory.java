@@ -1,6 +1,7 @@
 package com.ticking.venues.api;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.ticking.venues.domain.SeatMapGenerator;
 import com.ticking.venues.domain.Venue;
 import com.ticking.venues.domain.VenueStore;
 import java.util.ArrayList;
@@ -18,6 +19,10 @@ public class VenueDirectory {
 
     public Optional<VenueInfo> find(String id) {
         return venues.find(id).map(VenueDirectory::describe);
+    }
+
+    public Optional<SeatMap> seatMap(String id) {
+        return venues.find(id).map(venue -> SeatMapGenerator.generate(venue.id(), venue.spec()));
     }
 
     static VenueInfo describe(Venue venue) {
