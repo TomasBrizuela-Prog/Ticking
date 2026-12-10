@@ -12,7 +12,7 @@ describe('HeroCarousel autoplay', () => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     state = new HeroCarouselState();
-    state.setSlides(['lumbre', 'noche'].map(findMockEvent));
+    state.setSlides(['bad-bunny', 'the-weeknd'].map(findMockEvent));
     const fixture = TestBed.createComponent(HeroCarousel);
     fixture.componentRef.setInput('state', state);
     element = fixture.nativeElement as HTMLElement;
@@ -24,7 +24,7 @@ describe('HeroCarousel autoplay', () => {
   it('advances every seven seconds', () => {
     vi.advanceTimersByTime(AUTOPLAY_INTERVAL_MS);
 
-    expect(state.active()?.id).toBe('noche');
+    expect(state.active()?.id).toBe('the-weeknd');
   });
 
   it('waits while the pointer is over it', () => {
@@ -32,6 +32,6 @@ describe('HeroCarousel autoplay', () => {
     TestBed.tick();
     vi.advanceTimersByTime(AUTOPLAY_INTERVAL_MS * 2);
 
-    expect(state.active()?.id).toBe('lumbre');
+    expect(state.active()?.id).toBe('bad-bunny');
   });
 });

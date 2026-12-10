@@ -11,7 +11,7 @@ describe('SeatSelectionStore', () => {
     vi.useFakeTimers({ now: new Date('2027-01-01T12:00:00Z') });
     TestBed.configureTestingModule({ providers: [...provideTestData(), SeatSelectionStore] });
     store = TestBed.inject(SeatSelectionStore);
-    store.load('lumbre');
+    store.load('bad-bunny');
   });
 
   afterEach(() => vi.useRealTimers());

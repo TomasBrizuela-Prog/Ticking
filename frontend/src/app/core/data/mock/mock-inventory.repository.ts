@@ -13,7 +13,7 @@ export const HOLD_DURATION_MS = 10 * 60 * 1000;
 const SOLD_PERCENTAGE = 30;
 const STANDING_REMAINING = 120;
 /** Events whose standing area is sold out. */
-const STANDING_SOLD_OUT = new Set(['noche']);
+const STANDING_SOLD_OUT = new Set(['the-weeknd']);
 
 /** Scales the venue reference prices so the cheapest zone costs the event's "from" price. */
 export function priceZonesFor(event: EventSummary, layout: VenueLayout): PriceZone[] {

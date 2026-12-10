@@ -20,6 +20,7 @@ const VENUES: Record<string, VenueEntry> = {
   kempes: { file: BOWL, name: 'Estadio Mario A. Kempes' },
   aerodromo: { file: BOWL, name: 'Aeródromo Santa María' },
   metropolitano: { file: BOWL, name: 'Metropolitano' },
+  arroyito: { file: BOWL, name: 'Gigante de Arroyito' },
   'arena-maipu': { file: BOWL, name: 'Arena Maipú' },
   'gran-rex': { file: THEATRE, name: 'Teatro Gran Rex' },
   libertador: { file: THEATRE, name: 'Teatro del Libertador' },

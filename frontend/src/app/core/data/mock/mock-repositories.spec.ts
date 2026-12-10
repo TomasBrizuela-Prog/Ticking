@@ -24,7 +24,7 @@ describe('mock repositories', () => {
     events = TestBed.inject(EVENTS_REPOSITORY);
     inventory = TestBed.inject(INVENTORY_REPOSITORY);
     orders = TestBed.inject(ORDERS_REPOSITORY);
-    const { soldSeatIds } = await firstValueFrom(inventory.getInventory('lumbre'));
+    const { soldSeatIds } = await firstValueFrom(inventory.getInventory('bad-bunny'));
     const sold = new Set(soldSeatIds);
     freeSeats = Array.from({ length: 30 }, (_, i) => `monumental:platea-baja:1:${i + 1}`).filter(
       (id) => !sold.has(id),
@@ -34,7 +34,7 @@ describe('mock repositories', () => {
   afterEach(() => vi.useRealTimers());
 
   const hold = (seats: string[], key: string) =>
-    firstValueFrom(inventory.createHold('lumbre', seats, key));
+    firstValueFrom(inventory.createHold('bad-bunny', seats, key));
 
   it('filters this week by city', async () => {
     for (const city of ['Córdoba', 'CABA', 'Rosario', 'Mendoza'] as const) {
@@ -46,7 +46,7 @@ describe('mock repositories', () => {
   });
 
   it('prices the cheapest zone at the event "from" price', async () => {
-    const { priceZones } = await firstValueFrom(inventory.getInventory('lumbre'));
+    const { priceZones } = await firstValueFrom(inventory.getInventory('bad-bunny'));
 
     expect(priceZones.map((zone) => zone.price)).toEqual([
       9_240_000, 10_400_000, 11_200_000, 14_600_000, 18_900_000,
@@ -64,7 +64,7 @@ describe('mock repositories', () => {
     const first = await hold([freeSeats[0]], 'key-1');
     const second = await hold([freeSeats[1]], 'key-2');
 
-    expect((await firstValueFrom(inventory.getActiveHold('lumbre')))?.id).toBe(second.id);
+    expect((await firstValueFrom(inventory.getActiveHold('bad-bunny')))?.id).toBe(second.id);
     await expect(firstValueFrom(orders.createOrder(first.id))).rejects.toThrow('HOLD_EXPIRED');
   });
 
@@ -74,7 +74,7 @@ describe('mock repositories', () => {
 
     vi.advanceTimersByTime(HOLD_DURATION_MS);
 
-    expect(await firstValueFrom(inventory.getActiveHold('lumbre'))).toBeNull();
+    expect(await firstValueFrom(inventory.getActiveHold('bad-bunny'))).toBeNull();
     await expect(firstValueFrom(orders.createOrder(created.id))).rejects.toThrow('HOLD_EXPIRED');
   });
 
@@ -93,7 +93,7 @@ describe('mock repositories', () => {
     await firstValueFrom(orders.pay(order.id, { buyerEmail: 'a@b.com' }));
 
     expect(await firstValueFrom(orders.getMyTickets())).toHaveLength(before + 2);
-    const { soldSeatIds } = await firstValueFrom(inventory.getInventory('lumbre'));
+    const { soldSeatIds } = await firstValueFrom(inventory.getInventory('bad-bunny'));
     expect(soldSeatIds).toEqual(expect.arrayContaining(freeSeats.slice(0, 2)));
   });
 

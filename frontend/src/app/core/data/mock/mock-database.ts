@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Hold, Order, Ticket } from '../models';
 import { createTicketToken } from './ticket-token';
 
-const STORAGE_KEY = 'ticking.mock.tickets';
+const STORAGE_KEY = 'ticking.mock.tickets.v2';
 
 function seedTicket(ticket: Omit<Ticket, 'token' | 'buyerEmail'>): Ticket {
   return {
@@ -12,12 +12,12 @@ function seedTicket(ticket: Omit<Ticket, 'token' | 'buyerEmail'>): Ticket {
   };
 }
 
-function lumbreTicket(number: number): Ticket {
+function badBunnyTicket(number: number): Ticket {
   return seedTicket({
-    id: `lumbre-12-${number}`,
-    orderId: 'seed-lumbre',
-    eventId: 'lumbre',
-    eventName: 'Lumbre: Marea alta',
+    id: `bad-bunny-12-${number}`,
+    orderId: 'seed-bad-bunny',
+    eventId: 'bad-bunny',
+    eventName: 'Bad Bunny: World Tour',
     startsAt: '2027-03-13T21:00:00-03:00',
     whenLabel: 'Sábado 13 de marzo de 2027, 21 h',
     dateLabel: 'Sáb 13 mar',
@@ -33,10 +33,10 @@ function lumbreTicket(number: number): Ticket {
 function seedTickets(): Ticket[] {
   return [
     seedTicket({
-      id: 'tango-F-9',
-      orderId: 'seed-tango',
-      eventId: 'tango',
-      eventName: 'La Ruta del Tango',
+      id: 'fantasma-F-9',
+      orderId: 'seed-fantasma',
+      eventId: 'fantasma',
+      eventName: 'El fantasma de la ópera',
       startsAt: '2027-02-20T20:30:00-03:00',
       whenLabel: 'Sábado 20 de febrero de 2027, 20.30 h',
       dateLabel: 'Sáb 20 feb',
@@ -47,8 +47,8 @@ function seedTickets(): Ticket[] {
       number: 9,
       gate: '2',
     }),
-    lumbreTicket(7),
-    lumbreTicket(8),
+    badBunnyTicket(7),
+    badBunnyTicket(8),
   ];
 }
 

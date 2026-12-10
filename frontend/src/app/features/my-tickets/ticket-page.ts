@@ -44,7 +44,7 @@ export class TicketPage {
     };
   });
 
-  /** "Lumbre: Marea alta" is shown on two lines. */
+  /** "Bad Bunny: World Tour" is shown on two lines. */
   protected readonly titleLines = computed(() => this.ticket()?.eventName.split(': ') ?? []);
 
   protected readonly resent = computed(() => this.resentId() === this.ticketId());
