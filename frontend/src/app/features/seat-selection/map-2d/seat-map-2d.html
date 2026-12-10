@@ -1,0 +1,64 @@
+@let venue = layout();
+<svg
+  [attr.viewBox]="viewBox()"
+  role="group"
+  [attr.aria-label]="
+    'Plano de ' + venue.name + '. Usá las flechas para moverte y Enter para elegir un asiento.'
+  "
+>
+  <defs>
+    <linearGradient id="seat-holo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="holo-1" />
+      <stop offset="0.5" class="holo-2" />
+      <stop offset="1" class="holo-3" />
+    </linearGradient>
+  </defs>
+
+  @if (venue.field; as field) {
+    <ellipse class="field" [attr.rx]="field.radiusX" [attr.ry]="field.radiusZ" />
+    <text class="field-label senal" [attr.x]="field.radiusX * 0.15" y="14">{{ field.label }}</text>
+  }
+
+  <rect
+    class="stage"
+    rx="4"
+    [attr.x]="venue.stage.position.x - venue.stage.width / 2"
+    [attr.y]="venue.stage.position.z - venue.stage.depth / 2"
+    [attr.width]="venue.stage.width"
+    [attr.height]="venue.stage.depth"
+  />
+  <text
+    class="stage-label senal"
+    [class.beside]="venue.stage.kind === 'screen'"
+    [attr.transform]="
+      'translate(' +
+      venue.stage.position.x +
+      ' ' +
+      (venue.stage.kind === 'screen' ? venue.stage.position.z + 30 : venue.stage.position.z) +
+      ')' +
+      (venue.stage.depth > venue.stage.width ? ' rotate(90)' : '')
+    "
+  >
+    {{ venue.stage.label }}
+  </text>
+
+  @for (seat of venue.seats; track seat.id) {
+    @let status = seatStatuses().get(seat.id) ?? 'available';
+    <circle
+      [attr.class]="'seat seat--' + status"
+      [attr.cx]="seat.position.x"
+      [attr.cy]="seat.position.z"
+      [attr.r]="status === 'selected' ? venue.seatRadius * 1.5 : venue.seatRadius"
+      [attr.data-seat]="seat.id"
+      [attr.tabindex]="seat.id === tabbableId() ? 0 : -1"
+      role="button"
+      [attr.aria-label]="label(seat)"
+      [attr.aria-pressed]="status === 'selected'"
+      [attr.aria-disabled]="status === 'sold' ? true : null"
+      (click)="toggle(seat)"
+      (keydown)="onKeydown($event, seat)"
+    >
+      <title>{{ label(seat) }}</title>
+    </circle>
+  }
+</svg>

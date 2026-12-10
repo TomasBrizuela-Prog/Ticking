@@ -1,0 +1,76 @@
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: var(--space-2) var(--space-2) 56px;
+  overflow: auto;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 560px;
+}
+
+.field {
+  fill: var(--color-model-field);
+  stroke: var(--color-niebla);
+  stroke-width: 2;
+  stroke-dasharray: 10 7;
+}
+
+.field-label {
+  fill: var(--color-grafito);
+  font-size: 44px;
+  text-anchor: middle;
+}
+
+.stage {
+  fill: var(--color-tinta);
+}
+
+.stage-label {
+  fill: var(--color-on-dark);
+  font-size: 20px;
+  text-anchor: middle;
+  dominant-baseline: central;
+
+  &.beside {
+    fill: var(--color-tinta);
+  }
+}
+
+.seat {
+  fill: var(--color-tinta);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    stroke: var(--color-alerta);
+    stroke-width: 4;
+  }
+}
+
+.seat--sold {
+  fill: var(--color-niebla);
+  cursor: not-allowed;
+}
+
+.seat--selected {
+  fill: url('#seat-holo');
+  stroke: var(--color-tinta);
+  stroke-width: 2;
+}
+
+.holo-1 {
+  stop-color: var(--color-holo-cian);
+}
+
+.holo-2 {
+  stop-color: var(--color-holo-lila);
+}
+
+.holo-3 {
+  stop-color: var(--color-holo-durazno);
+}
