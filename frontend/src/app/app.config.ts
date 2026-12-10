@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   provideRouter,
@@ -8,12 +8,16 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { provideAuth } from './core/auth/provide-auth';
+import { provideBackoffice } from './core/backoffice/provide-backoffice';
 import { provideMockData } from './core/data/mock/provide-mock-data';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideAuth(),
     provideRouter(
       routes,
       withComponentInputBinding(),
@@ -24,5 +28,6 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
     ),
     ...provideMockData(),
+    ...provideBackoffice(),
   ],
 };
