@@ -1,4 +1,4 @@
-// "Maqueta + holograma" design system.
+// "Maqueta + holograma" design system. Reference: docs/design/README.md.
 //
 // Components must consume these custom properties. Never write raw hex values in a component.
 // Token names are the official names of the design system, so they stay untranslated.
@@ -11,15 +11,17 @@
 :root {
   // Surfaces and text
   --color-perla: #e8ebf0; // Page background
-  --color-yeso: #f7f8fa; // Raised surfaces (cards, panels)
-  --color-tinta: #161b30; // Primary text
+  --color-yeso: #f7f8fa; // Raised surfaces (cards, panels), the 3D model material
+  --color-tinta: #161b30; // Primary text, primary button, available seats
   --color-grafito: #545b73; // Secondary text
-  --color-niebla: #c5cbd8; // Borders and dividers (not for text)
+  --color-niebla: #c5cbd8; // Borders, dividers, sold seats (never text)
+  --color-niebla-suave: #dde1e9; // Hairline dividers inside panels
 
   // Holographic palette: only for what belongs to the user
   --color-holo-cian: #7fdceb;
   --color-holo-lila: #b7a4ff;
   --color-holo-durazno: #ffbfa3;
+  --color-holo-wash: #eeeafe; // Background of the row that contains the user's seats
   --gradient-holo: linear-gradient(
     135deg,
     var(--color-holo-cian),
@@ -28,7 +30,27 @@
   );
 
   // Feedback
-  --color-alerta: #b4372f; // Errors and destructive actions
+  --color-alerta: #b4372f; // Errors, low availability, last minute of a hold
+
+  // Dark bands (header, footer, hero)
+  --color-tinta-raised: #232a47; // Inputs on dark
+  --color-tinta-line: #3a4163; // Borders on dark
+  --color-tinta-stage: #2a3152; // Side faces of the 3D stage
+  --color-on-dark: #f7f8fa;
+  --color-on-dark-soft: #e3e6ee;
+  --color-on-dark-muted: #c9cdda;
+  --color-on-dark-faint: #b9bed0;
+
+  // 3D venue model: plaster tones
+  --color-model-1: #ffffff;
+  --color-model-2: #f1f3f7;
+  --color-model-3: #fafbfc;
+  --color-model-4: #eef0f5;
+  --color-model-edge: #d5dae3;
+  --color-model-field: #eef0f4;
+  --color-model-shadow: #c9cfda;
+  --color-scene-center: #f2f4f8;
+  --color-scene-edge: #e3e7ee;
 
   // Spacing
   --space-1: 8px;
@@ -37,16 +59,52 @@
   --space-4: 40px;
 
   // Corner radius
-  --radius-sm: 4px;
-  --radius-md: 12px;
-  --radius-pill: 999px;
+  --radius-sm: 4px; // Inputs, chips
+  --radius-md: 12px; // Panels, posters, ticket
+  --radius-pill: 999px; // Buttons, quantity stepper
 
-  // Elevation
+  // Elevation: only the plaster panels and the model cast a shadow
   --shadow-maqueta: 0 1px 2px rgba(22, 27, 48, 0.08), 0 12px 32px rgba(22, 27, 48, 0.1);
+  --shadow-poster: 0 1px 2px rgba(22, 27, 48, 0.08), 0 12px 32px rgba(22, 27, 48, 0.14);
 
   // Typography
-  // Display is ONLY for show, venue and sector names, always uppercase (weights 700/800/900).
-  --font-display: 'Big Shoulders Display', sans-serif;
-  // Body is used for everything else (weights 400/500/600/700).
+  // Display is ONLY for show, venue, sector and gate names, always uppercase (700/800/900).
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  // Body is used for everything else (400/500/600/700).
   --font-body: 'Albert Sans', system-ui, sans-serif;
+
+  // Type scale: signage
+  --size-senal-xl: 96px;
+  --line-senal-xl: 88px;
+  --size-senal-l: 56px;
+  --line-senal-l: 52px;
+  --size-senal-m: 32px;
+  --line-senal-m: 32px;
+
+  // Type scale: text
+  --size-texto-l: 18px;
+  --line-texto-l: 28px;
+  --size-texto: 16px;
+  --line-texto: 24px;
+  --size-ui: 14px;
+  --line-ui: 20px;
+  --size-small: 13px;
+  --line-small: 18px;
+  --size-precio: 24px;
+  --line-precio: 28px;
+
+  // Layout
+  --page-max-width: 1440px;
+  --page-gutter: 40px;
+
+  // Keyboard focus. Dark surfaces override it through the .on-dark class.
+  --focus-ring: var(--color-tinta);
+}
+
+@media (max-width: 860px) {
+  :root {
+    --page-gutter: 16px;
+    --size-senal-l: 40px;
+    --line-senal-l: 40px;
+  }
 }

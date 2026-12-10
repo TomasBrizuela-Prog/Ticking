@@ -1,0 +1,18 @@
+@if (imageUrl(); as url) {
+  <img [src]="url" alt="" loading="lazy" />
+  <span class="scrim" aria-hidden="true"></span>
+} @else {
+  <app-poster-shape [shape]="shape()" [color]="palette().accent" />
+}
+<span class="text">
+  @if (date() && size() !== 'movie') {
+    <span class="date">{{ date() }}</span>
+  }
+  <span class="name senal">{{ name() }}</span>
+  @if (date() && size() === 'movie') {
+    <span class="date">{{ date() }}</span>
+  }
+  @if (venue()) {
+    <span class="venue">{{ venue() }}</span>
+  }
+</span>

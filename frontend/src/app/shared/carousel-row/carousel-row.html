@@ -1,0 +1,29 @@
+<div
+  #track
+  class="track scrollbar-hidden"
+  role="group"
+  [attr.aria-label]="label()"
+  (scroll)="updateEdges()"
+>
+  <ng-content />
+</div>
+@if (canScrollBack()) {
+  <button
+    type="button"
+    class="nav nav--back hoja"
+    aria-label="Ver anteriores"
+    (click)="scrollPage(-1)"
+  >
+    <app-chevron direction="left" />
+  </button>
+}
+@if (canScrollForward()) {
+  <button
+    type="button"
+    class="nav nav--forward hoja"
+    aria-label="Ver siguientes"
+    (click)="scrollPage(1)"
+  >
+    <app-chevron direction="right" />
+  </button>
+}

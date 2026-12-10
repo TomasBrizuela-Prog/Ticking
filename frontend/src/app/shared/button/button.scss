@@ -1,0 +1,50 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:host(.btn--large) {
+  min-height: 52px;
+  padding: 0 32px;
+  font-size: var(--size-texto);
+}
+
+:host(.btn--primary) {
+  background: var(--color-tinta);
+  color: var(--color-yeso);
+}
+
+:host(.btn--quiet) {
+  background: transparent;
+  border-color: var(--color-niebla);
+  color: var(--color-tinta);
+}
+
+:host(.btn--inverse) {
+  background: var(--color-yeso);
+  color: var(--color-tinta);
+}
+
+:host(.btn--outline-inverse) {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--color-yeso) 40%, transparent);
+  color: var(--color-yeso);
+}
+
+:host(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

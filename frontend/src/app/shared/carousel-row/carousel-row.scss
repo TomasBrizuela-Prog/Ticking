@@ -1,0 +1,41 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.track {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--page-gutter);
+  padding: var(--space-1) var(--page-gutter) var(--space-3);
+}
+
+.track ::ng-deep > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.nav--back {
+  left: var(--space-1);
+}
+
+.nav--forward {
+  right: var(--space-1);
+}
