@@ -40,6 +40,12 @@ public class SeatHolds {
         holds.markSold(holdId);
     }
 
+    /** Puts sold seats back on sale, after a refund. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelSale(UUID holdId) {
+        holds.cancelSale(holdId);
+    }
+
     private static HeldPurchase describe(Hold hold) {
         List<Seat> seats = hold.seats().stream()
                 .map(seat -> new Seat(

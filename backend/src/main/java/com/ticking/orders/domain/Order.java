@@ -21,7 +21,8 @@ public record Order(
     public enum Status {
         PENDING,
         PAID,
-        REJECTED
+        REJECTED,
+        REFUNDED
     }
 
     /** One seat of the order. Row and number are null for standing places. */

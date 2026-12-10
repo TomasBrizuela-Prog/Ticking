@@ -40,6 +40,9 @@ class DoorController {
         if (!ticket.eventId().equals(eventId)) {
             return new ValidationResponse("wrongEvent", "Es para " + ticket.eventName());
         }
+        if (ticket.voided()) {
+            return new ValidationResponse("invalid", "Se reembolsó");
+        }
         boolean entered = tickets.use(ticket.id(), scope.userId(authentication));
         return new ValidationResponse(entered ? "valid" : "used", describeSeat(ticket));
     }

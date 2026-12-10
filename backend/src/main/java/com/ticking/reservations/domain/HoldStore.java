@@ -102,6 +102,16 @@ public class HoldStore {
         jdbc.sql("update holds set status = 'SOLD' where id = ?").param(holdId).update();
     }
 
+    /** Puts the seats of a sold hold back on sale, after a refund. */
+    public void cancelSale(UUID holdId) {
+        int cancelled = jdbc.sql("update holds set status = 'RELEASED' where id = ? and status = 'SOLD'")
+                .param(holdId)
+                .update();
+        if (cancelled == 1) {
+            jdbc.sql("delete from seat_claims where hold_id = ?").param(holdId).update();
+        }
+    }
+
     /** Seats nobody else can take: sold, or held by another user and not expired. */
     public Set<String> takenSeatIds(UUID eventId, UUID viewerId) {
         return new HashSet<>(jdbc.sql("""

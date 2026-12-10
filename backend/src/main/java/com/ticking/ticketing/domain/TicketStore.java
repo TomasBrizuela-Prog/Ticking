@@ -16,7 +16,7 @@ public class TicketStore {
 
     private static final String SELECT = """
             select id, order_id, user_id, event_id, seat_id, sector_name, row_label, seat_number, gate,
-                   price, buyer_email, event_name, venue_label, starts_at, used_at
+                   price, buyer_email, event_name, venue_label, starts_at, used_at, voided_at
             from tickets
             """;
 
@@ -36,7 +36,7 @@ public class TicketStore {
     }
 
     public List<Ticket> findByUser(UUID userId) {
-        return jdbc.sql(SELECT + "where user_id = ? order by starts_at, sector_name, row_label, seat_number")
+        return jdbc.sql(SELECT + "where user_id = ? and voided_at is null order by starts_at, sector_name, row_label, seat_number")
                 .param(userId)
                 .query(TicketStore::map)
                 .list();
@@ -48,14 +48,30 @@ public class TicketStore {
 
     /** Marks the ticket as used. Returns false if it already was, even by a simultaneous scan. */
     public boolean use(UUID id, UUID staffId) {
-        return jdbc.sql("update tickets set used_at = now(), used_by = ? where id = ? and used_at is null")
+        return jdbc.sql("update tickets set used_at = now(), used_by = ? where id = ? and used_at is null and voided_at is null")
                         .params(staffId, id)
                         .update()
                 == 1;
     }
 
+    /** Locks the tickets of an order until the transaction ends, and says if any was used. */
+    public boolean anyUsed(UUID orderId) {
+        return jdbc.sql("select used_at is not null from tickets where order_id = ? for update")
+                .param(orderId)
+                .query(Boolean.class)
+                .list()
+                .contains(true);
+    }
+
+    public void voidOrder(UUID orderId) {
+        jdbc.sql("update tickets set voided_at = now() where order_id = ? and voided_at is null")
+                .param(orderId)
+                .update();
+    }
+
     private static Ticket map(ResultSet row, int index) throws SQLException {
         Timestamp usedAt = row.getTimestamp("used_at");
+        Timestamp voidedAt = row.getTimestamp("voided_at");
         return new Ticket(
                 row.getObject("id", UUID.class),
                 row.getObject("order_id", UUID.class),
@@ -71,6 +87,7 @@ public class TicketStore {
                 row.getString("event_name"),
                 row.getString("venue_label"),
                 row.getTimestamp("starts_at").toInstant(),
-                usedAt == null ? null : usedAt.toInstant());
+                usedAt == null ? null : usedAt.toInstant(),
+                voidedAt != null);
     }
 }

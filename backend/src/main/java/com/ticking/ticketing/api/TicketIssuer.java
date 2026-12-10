@@ -1,11 +1,13 @@
 package com.ticking.ticketing.api;
 
+import com.ticking.shared.api.ApiException;
 import com.ticking.ticketing.domain.Ticket;
 import com.ticking.ticketing.domain.TicketStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +36,17 @@ public class TicketIssuer {
                 order.eventName(),
                 order.venueLabel(),
                 order.startsAt(),
-                null)));
+                null,
+                false)));
+    }
+
+    /** Voids the tickets of a refunded order. Fails if someone already got in with one of them. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void voidTickets(UUID orderId) {
+        if (tickets.anyUsed(orderId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "A ticket of this order was already used.");
+        }
+        tickets.voidOrder(orderId);
     }
 
     public record PaidOrder(

@@ -335,6 +335,85 @@ class PurchaseTests extends ApiTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void aRefundPutsTheSeatBackOnSaleAndVoidsTheTicket() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order, false);
+        String token = read(authorized(get("/api/tickets/mine"), buyer)).get(0).get("token").asText();
+        Session office = signIn(admin);
+
+        refund(office, order, 200);
+        refund(office, order, 200);
+
+        assertThat(read(authorized(get("/api/tickets/mine"), buyer))).isEmpty();
+        assertThat(scan(office, eventId, token)).isEqualTo("invalid");
+        // Someone else can buy that seat now.
+        Session next = buyer();
+        assertThat(pay(next, order(next, hold(next, seat(1))), false).get("status").asText()).isEqualTo("paid");
+    }
+
+    @Test
+    void anOrderWithAUsedTicketCannotBeRefunded() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order, false);
+        Session office = signIn(admin);
+        scan(office, eventId, read(authorized(get("/api/tickets/mine"), buyer)).get(0).get("token").asText());
+
+        refund(office, order, 409);
+
+        assertThat(read(authorized(get("/api/tickets/mine"), buyer))).hasSize(1);
+    }
+
+    @Test
+    void buyersCannotRefundNorReadSales() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order, false);
+
+        refund(buyer, order, 403);
+        mockMvc.perform(authorized(get("/api/admin/sales"), buyer)).andExpect(status().isForbidden());
+        mockMvc.perform(authorized(get("/api/producer/orders"), buyer)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void salesCountWhatWasPaid() throws Exception {
+        Session buyer = buyer();
+        pay(buyer, order(buyer, hold(buyer, seat(1), seat(2), standing(1))), false);
+
+        JsonNode report = read(authorized(get("/api/admin/sales"), signIn(admin)));
+
+        JsonNode mine = null;
+        for (JsonNode event : report.get("events")) {
+            if (event.get("eventId").asText().equals(eventId.toString())) {
+                mine = event;
+            }
+        }
+        assertThat(mine).isNotNull();
+        assertThat(mine.get("sold").asInt()).isEqualTo(3);
+        assertThat(mine.get("revenue").asLong()).isEqualTo(3 * FINAL_PRICE);
+        assertThat(mine.get("net").asLong()).isEqualTo(3_000_000);
+        assertThat(report.get("days")).hasSize(7);
+    }
+
+    @Test
+    void aProducerOnlySeesTheOrdersOfTheirOwnEvents() throws Exception {
+        Session buyer = buyer();
+        pay(buyer, order(buyer, hold(buyer, seat(1))), false);
+        User outsider = createUser(Role.PRODUCER);
+        UUID other = UUID.randomUUID();
+        organizations.createOrganization(other, "Organization " + other);
+        organizations.addMember(other, outsider.getId());
+
+        assertThat(read(authorized(get("/api/producer/orders"), signIn(outsider)))).isEmpty();
+    }
+
+    private void refund(Session session, JsonNode order, int expected) throws Exception {
+        mockMvc.perform(authorized(post("/api/admin/orders/{id}/refund", order.get("id").asText()), session))
+                .andExpect(status().is(expected));
+    }
+
     private String scan(Session staff, UUID event, String code) throws Exception {
         return read(authorized(json(post("/api/staff/events/{id}/validations", event), Map.of("code", code)), staff))
                 .get("outcome")

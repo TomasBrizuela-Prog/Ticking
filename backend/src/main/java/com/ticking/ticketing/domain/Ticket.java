@@ -19,4 +19,5 @@ public record Ticket(
         String eventName,
         String venueLabel,
         Instant startsAt,
-        Instant usedAt) {}
+        Instant usedAt,
+        boolean voided) {}

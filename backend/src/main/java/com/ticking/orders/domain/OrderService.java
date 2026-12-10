@@ -75,10 +75,7 @@ public class OrderService {
             return order;
         }
         holds.lockActive(order.holdId(), userId).orElseThrow(OrderService::expired);
-        PaymentGateway payments = gateway.getIfAvailable();
-        if (payments == null) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Payments are not available yet.");
-        }
+        PaymentGateway payments = paymentGateway();
         if (payments.charge(new PaymentGateway.Charge(orderId, order.total(), buyerEmail, simulateRejection))) {
             holds.sell(order.holdId());
             orders.markPaid(orderId, buyerEmail);
@@ -87,6 +84,35 @@ public class OrderService {
             orders.markRejected(orderId);
         }
         return orders.find(orderId).orElseThrow();
+    }
+
+    /**
+     * Returns the money, puts the seats back on sale and voids the tickets. Refunding a refunded
+     * order changes nothing.
+     */
+    @Transactional
+    public Order refund(UUID orderId) {
+        Order order = orders.findForUpdate(orderId).orElseThrow(OrderService::notFound);
+        if (order.status() == Order.Status.REFUNDED) {
+            return order;
+        }
+        if (order.status() != Order.Status.PAID) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only paid orders can be refunded.");
+        }
+        PaymentGateway payments = paymentGateway();
+        tickets.voidTickets(orderId);
+        holds.cancelSale(order.holdId());
+        orders.markRefunded(orderId);
+        payments.refund(orderId, order.total());
+        return orders.find(orderId).orElseThrow();
+    }
+
+    private PaymentGateway paymentGateway() {
+        PaymentGateway payments = gateway.getIfAvailable();
+        if (payments == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Payments are not available yet.");
+        }
+        return payments;
     }
 
     /** Prices include a 10% service fee over the base price. */

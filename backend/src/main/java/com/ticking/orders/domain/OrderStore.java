@@ -80,6 +80,12 @@ public class OrderStore {
         jdbc.sql("update orders set status = 'REJECTED' where id = ?").param(id).update();
     }
 
+    public void markRefunded(UUID id) {
+        jdbc.sql("update orders set status = 'REFUNDED', refunded_at = now() where id = ?")
+                .param(id)
+                .update();
+    }
+
     private Order map(ResultSet row, int index) throws SQLException {
         UUID id = row.getObject("id", UUID.class);
         List<Order.Line> lines = jdbc.sql("""
