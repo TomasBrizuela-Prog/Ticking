@@ -1,0 +1,171 @@
+// Mobile first: a single column, centered on wider screens.
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 390px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: var(--space-3);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--size-ui);
+  color: var(--color-grafito);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+h1 {
+  font-size: 44px;
+  line-height: 40px;
+
+  span {
+    display: block;
+  }
+}
+
+.when {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-grafito);
+}
+
+.ticket {
+  overflow: hidden;
+  flex: none;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px var(--space-2);
+  margin: 0;
+  padding: 20px;
+
+  dt {
+    font-size: var(--size-small);
+    color: var(--color-grafito);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 30px;
+    line-height: 32px;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .sector {
+    font-size: 26px;
+    line-height: 28px;
+    font-weight: 700;
+  }
+}
+
+// Tear line with a notch on each side.
+.perforation {
+  position: relative;
+  height: 16px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    border-radius: var(--radius-pill);
+    background: var(--color-perla);
+  }
+
+  &::before {
+    left: -8px;
+  }
+
+  &::after {
+    right: -8px;
+  }
+
+  background: linear-gradient(90deg, var(--color-niebla) 40%, transparent 0) center / 6px 2px
+    repeat-x content-box;
+  padding: 0 var(--space-2);
+}
+
+.code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 20px 20px;
+
+  p {
+    font-size: var(--size-small);
+    line-height: var(--line-small);
+    color: var(--color-grafito);
+    text-align: center;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: auto;
+
+  p {
+    font-size: var(--size-ui);
+    text-align: center;
+  }
+
+  button {
+    min-height: 48px;
+  }
+}
+
+@media print {
+  main {
+    min-height: 0;
+  }
+
+  .top,
+  .actions {
+    display: none;
+  }
+
+  // Keep the holographic strip and the QR code colors on paper.
+  :host {
+    print-color-adjust: exact;
+  }
+
+  .ticket {
+    box-shadow: none;
+    border: 1px solid var(--color-niebla);
+  }
+}

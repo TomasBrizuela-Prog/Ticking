@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegir lugar en el estadio 3D</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E8EBF0}
+a{color:#161B30}a:hover{color:#545B73}
+.senal{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 24px;border-radius:999px;font:600 15px/1 "Albert Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;box-sizing:border-box;border:1px solid transparent}
+.btn:focus-visible,button:focus-visible{outline:2px solid #161B30;outline-offset:2px}
+.hoja{background:#F7F8FA;border-radius:12px;box-shadow:0 1px 2px rgba(22,27,48,.08),0 12px 32px rgba(22,27,48,.10)}
+.escena{position:relative;height:640px;perspective:1700px;perspective-origin:50% 26%;overflow:hidden}
+.plano,.plano *{transform-style:preserve-3d}
+.plano{position:absolute;left:50%;top:50%;width:1000px;height:620px;margin:-310px 0 0 -500px;transition:transform 1.4s cubic-bezier(.2,.7,.15,1);animation:entrar 1.8s cubic-bezier(.2,.7,.15,1) .5s backwards}
+.anillo{position:absolute;inset:0;animation:subir .9s cubic-bezier(.2,.8,.2,1) backwards}
+.asiento{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:999px;transform:translateZ(1px)}
+.tuyo{width:16px;height:16px;margin:-8px 0 0 -8px;background:linear-gradient(135deg,#7FDCEB,#B7A4FF,#FFBFA3);border:2px solid #161B30;box-sizing:border-box;transform:translateZ(6px);animation:latido 1.6s ease-in-out infinite}
+.telon{position:absolute;inset:0;background:#161B30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#F7F8FA;animation:telon 1.1s ease .2s forwards;pointer-events:none;z-index:5}
+@keyframes entrar{from{transform:rotateX(0deg) translate3d(0,0,0) rotateZ(-35deg) scale(.42) translate(0,0);opacity:0}30%{opacity:1}}
+@keyframes subir{from{transform:translateZ(0);opacity:0}}
+@keyframes telon{to{opacity:0;visibility:hidden}}
+@keyframes latido{50%{box-shadow:0 0 0 6px rgba(183,164,255,.35)}}
+@media (max-width:900px){.cuerpo{flex-direction:column}.panel{width:auto !important}}
+@media (prefers-reduced-motion:reduce){.plano,.anillo,.tuyo,.telon{animation:none !important;transition:none !important}.telon{display:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#E8EBF0;color:#161B30;font-family:'Albert Sans',system-ui,sans-serif;display:flex;flex-direction:column">
+  <header style="padding:16px 40px;display:flex;align-items:center;gap:32px;flex-wrap:wrap;background:#161B30;color:#F7F8FA">
+    <a href="Main.dc.html" class="senal" style="font-size:28px;font-weight:900;text-decoration:none;color:#F7F8FA">Ticking</a>
+    <div style="flex:1 1 300px;min-width:0">
+      <div class="senal" style="font-size:26px;line-height:26px;font-weight:800">Lumbre: Marea alta</div>
+      <div style="font-size:14px;line-height:20px;color:#C9CDDA">Sábado 13 de marzo de 2027, 21 h. Estadio Más Monumental, CABA</div>
+    </div>
+    <ol style="display:flex;gap:24px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:500;color:#C9CDDA">
+      <li>1. Cantidad</li>
+      <li style="color:#F7F8FA;font-weight:700">2. Lugar</li>
+      <li>3. Pago</li>
+    </ol>
+  </header>
+
+  <div class="cuerpo" style="flex:1;display:flex;gap:24px;padding:24px 40px;min-height:0">
+    <aside class="panel hoja" style="width:340px;flex:none;padding:24px;display:flex;flex-direction:column;gap:24px;box-sizing:border-box;align-self:flex-start">
+      <div>
+        <div style="font-size:14px;line-height:20px;color:#545B73;margin-bottom:8px">Cuántas entradas</div>
+        <div style="display:inline-flex;align-items:center;gap:8px;border:1px solid #C5CBD8;border-radius:999px;padding:4px">
+          <button aria-label="Una entrada menos" onClick="{{menos}}" style="width:40px;height:40px;border-radius:999px;border:0;background:#E8EBF0;color:#161B30;font:600 20px 'Albert Sans',sans-serif;cursor:pointer">−</button>
+          <span style="min-width:48px;text-align:center;font-size:22px;font-weight:700;font-feature-settings:'tnum'">{{cantidad}}</span>
+          <button aria-label="Una entrada más" onClick="{{mas}}" style="width:40px;height:40px;border-radius:999px;border:0;background:#E8EBF0;color:#161B30;font:600 20px 'Albert Sans',sans-serif;cursor:pointer">+</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:14px;line-height:20px;color:#545B73;margin-bottom:8px">Sectores con {{cantidad}} lugares juntos</div>
+        <sc-for list="{{sectores}}" as="s" hint-placeholder-count="5">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 8px;border-radius:4px;border-bottom:1px solid #DDE1E9;background:{{s.fondo}}">
+            <div style="min-width:0">
+              <div class="senal" style="font-size:20px;line-height:22px;font-weight:800">{{s.nombre}}</div>
+              <div style="font-size:13px;line-height:18px;color:{{s.estadoColor}}">{{s.estado}}</div>
+            </div>
+            <div style="font-size:17px;font-weight:700;font-feature-settings:'tnum';white-space:nowrap">{{s.precio}}</div>
+          </div>
+        </sc-for>
+        <div style="font-size:13px;line-height:18px;color:#545B73;margin-top:8px">Precio final por entrada, con cargo incluido.</div>
+      </div>
+      <button class="btn" style="background:transparent;border-color:#C5CBD8;color:#161B30;width:100%">Elegir los mejores {{cantidad}} juntos</button>
+    </aside>
+
+    <main style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div role="group" aria-label="Cámara" class="hoja" style="display:flex;padding:4px;border-radius:999px">
+          <button onClick="{{verGeneral}}" style="min-height:40px;padding:0 16px;border-radius:999px;border:0;background:{{tabGeneral.bg}};color:{{tabGeneral.fg}};font:600 14px 'Albert Sans',sans-serif;cursor:pointer">Vista general</button>
+          <button onClick="{{verAsiento}}" style="min-height:40px;padding:0 16px;border-radius:999px;border:0;background:{{tabAsiento.bg}};color:{{tabAsiento.fg}};font:600 14px 'Albert Sans',sans-serif;cursor:pointer">Desde mi asiento</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button aria-label="Girar a la izquierda" onClick="{{girarIzq}}" class="hoja" style="width:44px;height:44px;border:0;border-radius:999px;cursor:pointer;color:#161B30"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9a5 5 0 1 0 2-4M4 2v3h3" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
+          <button aria-label="Girar a la derecha" onClick="{{girarDer}}" class="hoja" style="width:44px;height:44px;border:0;border-radius:999px;cursor:pointer;color:#161B30"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M14 9a5 5 0 1 1-2-4M14 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg></button>
+          <button onClick="{{repetir}}" class="hoja" style="min-height:44px;padding:0 16px;border:0;border-radius:999px;cursor:pointer;font:600 14px 'Albert Sans',sans-serif;color:#161B30">Repetir entrada</button>
+        </div>
+      </div>
+
+      <div class="escena hoja" role="img" aria-label="Estadio Más Monumental en 3D. Asientos disponibles en azul noche, vendidos en gris y tus dos asientos tornasolados en platea San Martín alta" style="background:radial-gradient(ellipse at 50% 40%,#F2F4F8 0%,#E3E7EE 70%)">
+        <sc-if value="{{mostrar}}" hint-placeholder-val="{{ true }}">
+          <div class="plano" style="transform:{{camara}}">
+            <div style="position:absolute;left:30px;top:52px;width:940px;height:540px;border-radius:50%;background:#C9CFDA;filter:blur(10px);transform:translateZ(-2px)"></div>
+            <div style="position:absolute;left:250px;top:176px;width:500px;height:268px;border-radius:50%;background:#EEF0F4;border:2px dashed #C5CBD8;box-sizing:border-box;display:flex;align-items:center;justify-content:center">
+              <span class="senal" style="font-size:44px;font-weight:900;color:#D5DAE3">Campo</span>
+            </div>
+            <div style="position:absolute;left:262px;top:250px;width:84px;height:120px;background:#2A3152;border-radius:4px;transform:translateZ(14px)"></div>
+            <div style="position:absolute;left:262px;top:250px;width:84px;height:120px;background:#161B30;border-radius:4px;transform:translateZ(32px);display:flex;align-items:center;justify-content:center">
+              <span class="senal" style="font-size:18px;font-weight:800;color:#F7F8FA;transform:rotate(90deg);white-space:nowrap">Escenario</span>
+            </div>
+            <sc-for list="{{anillos}}" as="a" hint-placeholder-count="8">
+              <div class="anillo" style="transform:translateZ({{a.z}}px);animation-delay:{{a.delay}}s">
+                <div style="position:absolute;left:{{a.left}}px;top:{{a.top}}px;width:{{a.w}}px;height:{{a.h}}px;border-radius:50%;border:26px solid {{a.color}};box-sizing:border-box;box-shadow:0 0 0 1px #D5DAE3"></div>
+                <sc-for list="{{a.asientos}}" as="s" hint-placeholder-count="60">
+                  <div class="asiento" style="left:{{s.x}}px;top:{{s.y}}px;background:{{s.c}}"></div>
+                </sc-for>
+                <sc-for list="{{a.tuyos}}" as="s" hint-placeholder-count="0">
+                  <div class="asiento tuyo" style="left:{{s.x}}px;top:{{s.y}}px"></div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+          <div class="telon">
+            <span style="font-size:14px;color:#C9CDDA">Entrando a</span>
+            <span class="senal" style="font-size:64px;line-height:.9;font-weight:900">Estadio Más Monumental</span>
+          </div>
+        </sc-if>
+        <div style="position:absolute;left:16px;bottom:16px;display:flex;gap:16px;font-size:13px;color:#545B73;background:rgba(247,248,250,.9);padding:8px 12px;border-radius:999px">
+          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:999px;background:#161B30"></span>Disponible</span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:999px;background:#C5CBD8"></span>Vendido</span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:999px;background:linear-gradient(135deg,#7FDCEB,#B7A4FF,#FFBFA3);outline:1px solid #161B30"></span>Tus asientos</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="hoja" style="margin:0 40px 24px;padding:16px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1 1 360px">
+      <div style="display:flex;border-radius:4px;overflow:hidden;border:1px solid #C5CBD8">
+        <span aria-hidden="true" style="width:8px;background:linear-gradient(180deg,#7FDCEB,#B7A4FF,#FFBFA3)"></span>
+        <span style="padding:8px 12px;font-size:14px;line-height:20px">Platea San Martín alta, fila 12, asiento 7</span>
+      </div>
+      <div style="display:flex;border-radius:4px;overflow:hidden;border:1px solid #C5CBD8">
+        <span aria-hidden="true" style="width:8px;background:linear-gradient(180deg,#7FDCEB,#B7A4FF,#FFBFA3)"></span>
+        <span style="padding:8px 12px;font-size:14px;line-height:20px">Platea San Martín alta, fila 12, asiento 8</span>
+      </div>
+    </div>
+    <div style="font-size:14px;line-height:20px;color:#545B73">Reservados para vos por <strong style="color:#161B30;font-feature-settings:'tnum'">9:41</strong></div>
+    <div style="text-align:right">
+      <div style="font-size:13px;line-height:18px;color:#545B73">Total, 2 entradas</div>
+      <div style="font-size:24px;line-height:28px;font-weight:700;font-feature-settings:'tnum'">$224.000</div>
+    </div>
+    <a href="Entrada.dc.html" class="btn" style="background:#161B30;color:#F7F8FA;min-height:52px;padding:0 32px;font-size:16px">Pagar $224.000</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { cantidad: 2, vista: 'general', giro: 0, mostrar: true }; }
+  build() {
+    var cx = 500, cy = 310, anillos = [], seat = null;
+    var tonos = ['#FFFFFF', '#FFFFFF', '#F1F3F7', '#F1F3F7', '#FAFBFC', '#FAFBFC', '#FAFBFC', '#EEF0F5'];
+    for (var r = 0; r < 8; r++) {
+      var rx = 276 + r * 26, ry = 148 + r * 14, n = 60 + r * 6, asientos = [], tuyos = [];
+      for (var i = 0; i < n; i++) {
+        var ang = (i / n) * Math.PI * 2, deg = (ang * 180 / Math.PI) % 360;
+        if (deg > 150 && deg < 210) continue;
+        if (deg % 45 < 3.5) continue;
+        var x = +(cx + Math.cos(ang) * rx).toFixed(1), y = +(cy + Math.sin(ang) * ry).toFixed(1);
+        if (r === 5 && (i === 8 || i === 9)) { tuyos.push({ x: x, y: y }); if (!seat) seat = { x: x, y: y }; continue; }
+        var vendido = ((i * 7 + r * 3) % 5 === 0) || (r > 4 && deg > 60 && deg < 120 && i % 2 === 0);
+        asientos.push({ x: x, y: y, c: vendido ? '#C5CBD8' : '#161B30' });
+      }
+      anillos.push({ z: 10 + r * 13, delay: (1.1 + r * 0.09).toFixed(2), left: cx - rx - 13, top: cy - ry - 13, w: (rx + 13) * 2, h: (ry + 13) * 2, color: tonos[r], asientos: asientos, tuyos: tuyos });
+    }
+    return { anillos: anillos, seat: seat };
+  }
+  renderVals() {
+    var b = this.build(), st = this.state, c = st.cantidad, self = this;
+    var camara;
+    if (st.vista === 'asiento') {
+      var dx = (b.seat.x - 500).toFixed(1), dy = (b.seat.y - 310).toFixed(1);
+      camara = 'rotateX(74deg) translate3d(0,250px,-60px) rotateZ(' + (90 + st.giro) + 'deg) scale(2.3) translate(' + (-dx) + 'px,' + (-dy) + 'px)';
+    } else {
+      camara = 'rotateX(56deg) translate3d(0,10px,0) rotateZ(' + st.giro + 'deg) scale(.86) translate(0px,0px)';
+    }
+    var activo = { bg: '#161B30', fg: '#F7F8FA' }, quieto = { bg: 'transparent', fg: '#161B30' };
+    return {
+      anillos: b.anillos, camara: camara, mostrar: st.mostrar, cantidad: c,
+      tabGeneral: st.vista === 'general' ? activo : quieto,
+      tabAsiento: st.vista === 'asiento' ? activo : quieto,
+      verGeneral: function () { self.setState({ vista: 'general' }); },
+      verAsiento: function () { self.setState({ vista: 'asiento' }); },
+      girarIzq: function () { self.setState({ giro: st.giro - 30 }); },
+      girarDer: function () { self.setState({ giro: st.giro + 30 }); },
+      repetir: function () { self.setState({ mostrar: false, vista: 'general', giro: 0 }); setTimeout(function () { self.setState({ mostrar: true }); }, 60); },
+      menos: function () { self.setState({ cantidad: Math.max(1, c - 1) }); },
+      mas: function () { self.setState({ cantidad: Math.min(8, c + 1) }); },
+      sectores: [
+        { nombre: 'Campo de pie', estado: 'Quedan pocas', estadoColor: '#B4372F', precio: '$92.400', fondo: 'transparent' },
+        { nombre: 'Platea Belgrano alta', estado: '38 bloques disponibles', estadoColor: '#545B73', precio: '$104.000', fondo: 'transparent' },
+        { nombre: 'Platea San Martín alta', estado: 'Tus asientos están acá', estadoColor: '#545B73', precio: '$112.000', fondo: '#EEEAFE' },
+        { nombre: 'Platea San Martín media', estado: '14 bloques disponibles', estadoColor: '#545B73', precio: '$146.000', fondo: 'transparent' },
+        { nombre: 'Platea baja', estado: '6 bloques disponibles', estadoColor: '#545B73', precio: '$189.000', fondo: 'transparent' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

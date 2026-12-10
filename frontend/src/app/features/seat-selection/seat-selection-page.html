@@ -1,0 +1,235 @@
+@let event = store.event();
+<header class="flow-header on-dark">
+  <a class="wordmark senal" routerLink="/">Ticking</a>
+  <div class="show">
+    @if (event) {
+      <h1 class="senal">{{ event.name }}</h1>
+      <p>{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
+    }
+  </div>
+  <app-step-indicator [current]="2" />
+</header>
+
+@if (store.loadState() === 'notFound') {
+  <main class="not-found">
+    <h2 class="senal">No encontramos este show</h2>
+    <a appButton routerLink="/">Ver shows</a>
+  </main>
+} @else if (store.layout(); as layout) {
+  <div class="body">
+    <aside class="panel hoja" aria-label="Opciones de compra">
+      <div>
+        <p class="label" id="quantity-label">Cuántas entradas</p>
+        <div class="stepper" role="group" aria-labelledby="quantity-label">
+          <button
+            type="button"
+            aria-label="Una entrada menos"
+            [disabled]="store.quantity() <= minQuantity"
+            (click)="store.setQuantity(store.quantity() - 1)"
+          >
+            −
+          </button>
+          <output class="tabular" aria-live="polite">{{ store.quantity() }}</output>
+          <button
+            type="button"
+            aria-label="Una entrada más"
+            [disabled]="store.quantity() >= maxQuantity"
+            (click)="store.setQuantity(store.quantity() + 1)"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <p class="label">
+          {{
+            store.quantity() === 1
+              ? 'Sectores con lugar'
+              : 'Sectores con ' + store.quantity() + ' lugares juntos'
+          }}
+        </p>
+        <ul class="sectors">
+          @for (sector of store.sectorRows(); track sector.id) {
+            <li>
+              <button
+                type="button"
+                class="sector"
+                [class.mine]="sector.containsMine"
+                [attr.aria-pressed]="sector.standing ? null : store.focusedSectorId() === sector.id"
+                (click)="onSector(sector)"
+              >
+                <span>
+                  <span class="sector-name senal">{{ sector.name }}</span>
+                  <span class="sector-status" [class.is-low]="sector.isLow">{{
+                    sector.status
+                  }}</span>
+                </span>
+                <app-price class="sector-price" [amount]="sector.price" />
+              </button>
+            </li>
+          } @empty {
+            <li class="sector-status">No quedan lugares juntos. Probá con menos entradas.</li>
+          }
+        </ul>
+        <p class="note">Precio final por entrada, con cargo incluido.</p>
+      </div>
+
+      <button appButton variant="quiet" type="button" class="best" (click)="store.selectBest()">
+        {{
+          store.quantity() === 1
+            ? 'Elegir el mejor lugar'
+            : 'Elegir los mejores ' + store.quantity() + ' juntos'
+        }}
+      </button>
+    </aside>
+
+    <main class="stage-column">
+      <div class="toolbar">
+        @if (!flat()) {
+          <div class="segmented hoja" role="group" aria-label="Cámara">
+            <button
+              type="button"
+              [attr.aria-pressed]="mode() === 'general'"
+              (click)="setMode('general')"
+            >
+              Vista general
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="mode() === 'seat'"
+              [disabled]="!store.viewSeatId()"
+              [attr.title]="store.viewSeatId() ? null : 'Elegí un asiento primero'"
+              (click)="setMode('seat')"
+            >
+              Desde mi asiento
+            </button>
+          </div>
+        } @else {
+          <span class="flat-title">Plano desde arriba</span>
+        }
+        <div class="tools">
+          @if (!flat()) {
+            <button
+              type="button"
+              class="round hoja"
+              aria-label="Girar a la izquierda"
+              (click)="rotate(-1)"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                <path
+                  d="M4 9a5 5 0 1 0 2-4M4 2v3h3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="round hoja"
+              aria-label="Girar a la derecha"
+              (click)="rotate(1)"
+            >
+              <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                <path
+                  d="M14 9a5 5 0 1 1-2-4M14 2v3h-3"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                />
+              </svg>
+            </button>
+            <button type="button" class="pill hoja" (click)="replayIntro()">Repetir entrada</button>
+          }
+          @if (webGlAvailable()) {
+            <button
+              type="button"
+              class="pill hoja"
+              [attr.aria-pressed]="flat()"
+              (click)="toggle2d()"
+            >
+              Vista 2D
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="scene hoja">
+        @if (flat()) {
+          <app-seat-map-2d
+            [layout]="layout"
+            [seatStatuses]="store.seatStatuses()"
+            [prices]="store.prices()"
+            (seatToggled)="store.toggleSeat($event)"
+          />
+        } @else {
+          <app-venue-3d-view
+            [layout]="layout"
+            [seatStatuses]="store.seatStatuses()"
+            [prices]="store.prices()"
+            [mode]="mode()"
+            [viewSeatId]="store.viewSeatId()"
+            [description]="sceneDescription()"
+            (seatToggled)="store.toggleSeat($event)"
+            (unavailable)="useFlatFallback()"
+          />
+        }
+        <ul class="legend" aria-label="Referencias">
+          <li><span class="dot available"></span>Disponible</li>
+          <li><span class="dot sold"></span>Vendido</li>
+          <li><span class="dot mine"></span>Tus asientos</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <footer class="summary hoja">
+    <div class="selection">
+      <p class="message" role="status">{{ store.message() }}</p>
+      <ul>
+        @for (seat of seatLabels(); track seat.id) {
+          <li>
+            <app-holo-stripe [vertical]="true" />
+            <span>{{ seat.text }}</span>
+            <button
+              type="button"
+              [attr.aria-label]="'Quitar ' + seat.text"
+              (click)="store.toggleSeat(seat.id)"
+            >
+              ×
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">Tocá un asiento en el mapa o dejá que elijamos los mejores.</li>
+        }
+      </ul>
+    </div>
+    @if (store.hold()) {
+      <p class="hold" [class.is-last-minute]="store.countdown.lastMinute()">
+        Reservados para vos por
+        <strong class="tabular" role="timer">{{ store.countdown.label() }}</strong>
+      </p>
+    }
+    @if (seatLabels().length) {
+      <div class="total">
+        <span
+          >Total, {{ seatLabels().length }}
+          {{ seatLabels().length === 1 ? 'entrada' : 'entradas' }}</span
+        >
+        <strong class="tabular">{{ total() }}</strong>
+      </div>
+    }
+    <button
+      appButton
+      type="button"
+      [large]="true"
+      [disabled]="!store.hold() || store.holdPending() || paying()"
+      (click)="pay()"
+    >
+      {{ seatLabels().length ? 'Pagar ' + total() : 'Pagar' }}
+    </button>
+  </footer>
+} @else {
+  <p class="loading" role="status">Preparando el mapa…</p>
+}

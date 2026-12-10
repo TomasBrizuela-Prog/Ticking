@@ -1,0 +1,69 @@
+<main>
+  <div class="top">
+    <a routerLink="/my-tickets" class="back">Volver</a>
+    @if (ticket()) {
+      <div class="pager">
+        @if (position().previousId; as previous) {
+          <a [routerLink]="['/my-tickets', previous]" aria-label="Entrada anterior">
+            <app-chevron direction="left" />
+          </a>
+        }
+        <span>Entrada {{ position().number }} de {{ position().count }}</span>
+        @if (position().nextId; as next) {
+          <a [routerLink]="['/my-tickets', next]" aria-label="Entrada siguiente">
+            <app-chevron direction="right" />
+          </a>
+        }
+      </div>
+    }
+  </div>
+
+  @if (ticket(); as ticket) {
+    <h1 class="senal">
+      @for (line of titleLines(); track line) {
+        <span>{{ line }}</span>
+      }
+    </h1>
+    <p class="when">{{ ticket.whenLabel }}<br />{{ ticket.venue }}</p>
+
+    <article class="ticket hoja" aria-label="Tu entrada">
+      <app-holo-stripe />
+      <dl class="details">
+        <div class="wide">
+          <dt>Sector</dt>
+          <dd class="sector senal">{{ ticket.sectorName }}</dd>
+        </div>
+        <div>
+          <dt>Fila</dt>
+          <dd class="senal">{{ ticket.row ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Asiento</dt>
+          <dd class="senal">{{ ticket.number ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Puerta</dt>
+          <dd class="senal">{{ ticket.gate }}</dd>
+        </div>
+      </dl>
+      <div class="perforation" aria-hidden="true"></div>
+      <div class="code">
+        <app-qr-code label="Código QR de la entrada" [value]="ticket.token" />
+        <p>Mostralo en la puerta {{ ticket.gate }}. Funciona sin conexión.</p>
+      </div>
+    </article>
+
+    <div class="actions">
+      <p role="status">
+        {{ resent() ? 'Te reenviamos la entrada a ' + ticket.buyerEmail + '.' : '' }}
+      </p>
+      <button appButton type="button" (click)="print()">Descargar PDF</button>
+      <button appButton variant="quiet" type="button" (click)="resend()">Reenviar por mail</button>
+    </div>
+  } @else if (loading()) {
+    <p role="status">Cargando tu entrada…</p>
+  } @else {
+    <p>No encontramos esta entrada.</p>
+    <a appButton routerLink="/my-tickets">Ver mis entradas</a>
+  }
+</main>

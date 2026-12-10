@@ -1,0 +1,90 @@
+@let hero = state().active();
+<section
+  class="hero on-dark"
+  aria-roledescription="carrusel"
+  aria-label="Shows destacados"
+  [style.background-color]="hero?.hero?.bandColor"
+>
+  @if (hero) {
+    <div class="grid">
+      @for (current of [hero]; track current.id) {
+        <div class="copy">
+          <div class="chips">
+            @if (hero.hero; as content) {
+              <span>{{ content.tag }}</span>
+            }
+            <span>{{ hero.availability.label }}</span>
+          </div>
+          <h1
+            class="senal"
+            [class.is-long]="hero.name.length > 22"
+            [style.color]="hero.hero?.titleColor"
+          >
+            {{ hero.name }}
+          </h1>
+          <p class="description">{{ hero.hero?.description }}</p>
+          <p class="when">{{ hero.hero?.whenLabel }}</p>
+          <div class="buy">
+            <app-price class="price" fromLabel="Desde, precio final" [amount]="hero.fromPrice" />
+            <a
+              appButton
+              variant="inverse"
+              class="main-cta"
+              [routerLink]="['/events', hero.id, 'seats']"
+            >
+              Elegir mi lugar
+            </a>
+            <a appButton variant="outline-inverse" [routerLink]="['/events', hero.id]"
+              >Ver detalles</a
+            >
+          </div>
+        </div>
+      }
+      <div class="pile" aria-hidden="true">
+        @for (event of state().posters(); track event.id) {
+          <app-poster
+            size="hero"
+            [class]="'pile-' + (state().pile().get(event.id) ?? 'back')"
+            [name]="event.shortName"
+            [date]="event.dateLabel"
+            [venue]="event.venue"
+            [palette]="event.poster.palette"
+            [shape]="event.poster.shape"
+            [imageUrl]="event.poster.imageUrl"
+          />
+        }
+      </div>
+    </div>
+    <div class="controls">
+      <button type="button" class="arrow" aria-label="Show anterior" (click)="state().previous()">
+        <app-chevron direction="left" />
+      </button>
+      <button type="button" class="arrow" aria-label="Show siguiente" (click)="state().next()">
+        <app-chevron direction="right" />
+      </button>
+      <div class="thumbnails">
+        @for (slide of state().slides(); track slide.id; let index = $index) {
+          <button
+            type="button"
+            class="thumbnail"
+            [class.active]="state().activeThumbnail() === index"
+            [attr.aria-current]="state().activeThumbnail() === index ? 'true' : null"
+            (click)="state().goTo(index)"
+          >
+            <span class="bar">
+              @if (state().activeThumbnail() === index) {
+                @if (state().autoplaying()) {
+                  <span class="fill running" [style.animation-duration]="interval"></span>
+                } @else {
+                  <span class="fill"></span>
+                }
+              }
+            </span>
+            <span class="thumbnail-name senal">{{ slide.shortName }}</span>
+            <span class="thumbnail-venue">{{ slide.venue }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</section>

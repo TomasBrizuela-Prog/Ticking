@@ -1,0 +1,103 @@
+/** JSON description of a venue. Lengths are in plan units (the bowl is about 1000 wide). */
+
+export interface ZoneSpec {
+  id: string;
+  name: string;
+  /** Relative price in ARS cents. Each event scales it so the cheapest zone is its "from" price. */
+  referencePrice: number;
+}
+
+interface VenueSpecBase {
+  id: string;
+  name: string;
+  zones: ZoneSpec[];
+}
+
+export interface BowlSectorSpec {
+  id: string;
+  name: string;
+  zoneId: string;
+  gate: string;
+  /** Indexes into `tiers`, inner to outer. Each tier is one row of the sector. */
+  tiers: number[];
+  /** Angle ranges in degrees, in seat numbering order. 0 is opposite the stage end. */
+  arcs: [number, number][];
+  firstRow: number;
+}
+
+/** Stadium or arena: elliptical tiers around a field, with the stage at one end. */
+export interface BowlSpec extends VenueSpecBase {
+  generator: 'bowl';
+  stage: {
+    label: string;
+    x: number;
+    z: number;
+    width: number;
+    depth: number;
+    height: number;
+    /** Angle range left without seats because the stage is there. */
+    gap: [number, number];
+  };
+  /** Standing area: sold by capacity, not seat by seat. */
+  field: {
+    sectorId: string;
+    name: string;
+    label: string;
+    zoneId: string;
+    gate: string;
+    radiusX: number;
+    radiusZ: number;
+    capacity: number;
+  };
+  aisles: { everyDegrees: number; widthDegrees: number };
+  /** Width of a tier band at the ends of the ellipse (x axis). */
+  tierWidth: number;
+  /** Width of a tier band at its sides (z axis). */
+  tierDepth: number;
+  tiers: { radiusX: number; radiusZ: number; height: number; seatSlots: number }[];
+  sectors: BowlSectorSpec[];
+}
+
+export interface RowSectorSpec {
+  id: string;
+  name: string;
+  zoneId: string;
+  gate: string;
+  rows: string[];
+}
+
+/** Changes a room applies on top of its base template. Seats are written as "row-number". */
+export interface RoomPatch {
+  removed?: string[];
+  wheelchair?: string[];
+}
+
+/** Cinema or theatre: straight or curved rows facing a screen or stage. */
+export interface RowsSpec extends VenueSpecBase {
+  generator: 'cinema' | 'theatre';
+  front: { label: string; width: number; height: number; depth: number; distance: number };
+  /** Row labels from the front to the back. */
+  rows: string[];
+  seatsPerRow: number;
+  /** Seat numbers followed by an aisle. */
+  aisleAfter: number[];
+  seatSpacing: number;
+  rowSpacing: number;
+  rowRise: number;
+  /** How far the ends of each row bend towards the front. */
+  curve: number;
+  /** Position of the best row, from 0 (front) to 1 (back). */
+  bestRowDepth: number;
+  sectors: RowSectorSpec[];
+  patch?: RoomPatch;
+}
+
+export type VenueSpec = BowlSpec | RowsSpec;
+
+/** A room file: a base template plus the differences of this particular room. */
+export interface RoomSpec {
+  id: string;
+  name: string;
+  template: string;
+  patch: RoomPatch;
+}

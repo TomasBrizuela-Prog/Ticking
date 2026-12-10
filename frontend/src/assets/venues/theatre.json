@@ -1,0 +1,60 @@
+{
+  "id": "theatre",
+  "name": "Teatro",
+  "generator": "theatre",
+  "zones": [
+    {
+      "id": "pullman",
+      "name": "Pullman",
+      "referencePrice": 4800000
+    },
+    {
+      "id": "platea-alta",
+      "name": "Platea alta",
+      "referencePrice": 6200000
+    },
+    {
+      "id": "platea",
+      "name": "Platea",
+      "referencePrice": 7900000
+    }
+  ],
+  "front": {
+    "label": "Escenario",
+    "width": 420,
+    "height": 60,
+    "depth": 70,
+    "distance": 110
+  },
+  "rows": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  "seatsPerRow": 18,
+  "aisleAfter": [5, 13],
+  "seatSpacing": 30,
+  "rowSpacing": 40,
+  "rowRise": 9,
+  "curve": 50,
+  "bestRowDepth": 0.25,
+  "sectors": [
+    {
+      "id": "platea",
+      "name": "Platea",
+      "zoneId": "platea",
+      "gate": "1",
+      "rows": ["A", "B", "C", "D"]
+    },
+    {
+      "id": "platea-alta",
+      "name": "Platea alta",
+      "zoneId": "platea-alta",
+      "gate": "2",
+      "rows": ["E", "F", "G", "H"]
+    },
+    {
+      "id": "pullman",
+      "name": "Pullman",
+      "zoneId": "pullman",
+      "gate": "3",
+      "rows": ["I", "J", "K", "L"]
+    }
+  ]
+}

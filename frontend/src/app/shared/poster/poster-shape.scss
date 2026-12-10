@@ -1,0 +1,36 @@
+:host {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+:host(.shape--disc) {
+  width: 88%;
+  aspect-ratio: 1;
+  top: 6%;
+  right: -18%;
+  border-radius: var(--radius-pill);
+  background: var(--shape-color);
+}
+
+:host(.shape--stripes) {
+  inset: 0 0 42% 0;
+  background: repeating-linear-gradient(135deg, var(--shape-color) 0 16px, transparent 16px 34px);
+}
+
+:host(.shape--block) {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 52%;
+  background: var(--shape-color);
+}
+
+:host(.shape--arc) {
+  width: 150%;
+  aspect-ratio: 1;
+  left: -25%;
+  top: -78%;
+  border: 30px solid var(--shape-color);
+  border-radius: var(--radius-pill);
+}

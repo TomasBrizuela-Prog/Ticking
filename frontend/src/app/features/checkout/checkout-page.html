@@ -1,0 +1,113 @@
+@let event = store.event();
+@let order = store.order();
+<header class="flow-header on-dark">
+  <a class="wordmark senal" routerLink="/">Ticking</a>
+  <div class="show">
+    @if (event) {
+      <h1 class="senal">{{ event.name }}</h1>
+      <p>{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
+    }
+  </div>
+  <app-step-indicator [current]="3" />
+</header>
+
+<main>
+  @if (store.status() === 'loading') {
+    <p role="status">Cargando tu compra…</p>
+  } @else if (store.status() === 'notFound') {
+    <section class="message hoja">
+      <h2>No encontramos esta compra</h2>
+      <p>Las reservas duran 10 minutos. Elegí tus lugares de nuevo.</p>
+      <a appButton routerLink="/">Ver shows</a>
+    </section>
+  } @else if (store.status() === 'expired' && event) {
+    <section class="message hoja" role="alert">
+      <h2>Se venció tu reserva</h2>
+      <p>Pasaron los 10 minutos y liberamos los asientos. No te cobramos nada.</p>
+      <a appButton [routerLink]="['/events', event.id, 'seats']">Elegir de nuevo</a>
+    </section>
+  } @else if (order && event) {
+    <section class="order hoja" aria-labelledby="order-title">
+      <h2 id="order-title">Tu compra</h2>
+      <ul class="seats">
+        @for (seat of seats(); track seat.id) {
+          <li>
+            <app-holo-stripe [vertical]="true" />
+            <span>{{ seat.text }}</span>
+            <app-price [amount]="seat.price" />
+          </li>
+        }
+      </ul>
+      <dl class="breakdown">
+        <div>
+          <dt>Entradas</dt>
+          <dd><app-price [amount]="order.total - order.serviceFee" /></dd>
+        </div>
+        <div>
+          <dt>Cargo por servicio</dt>
+          <dd><app-price [amount]="order.serviceFee" /></dd>
+        </div>
+        <div class="total">
+          <dt>Total final</dt>
+          <dd><app-price [amount]="order.total" /></dd>
+        </div>
+      </dl>
+      <a class="back" [routerLink]="['/events', event.id, 'seats']">Cambiar mis lugares</a>
+    </section>
+
+    <section class="payment hoja" aria-labelledby="payment-title">
+      <h2 id="payment-title">Pago</h2>
+      <p class="hold" [class.is-last-minute]="store.countdown.lastMinute()">
+        Reservados para vos por
+        <strong class="tabular" role="timer">{{ store.countdown.label() }}</strong>
+      </p>
+
+      <div class="field">
+        <label for="email">Tu email</label>
+        <input
+          #emailField
+          id="email"
+          type="email"
+          autocomplete="email"
+          placeholder="nombre@ejemplo.com"
+          [value]="email()"
+          [attr.aria-invalid]="emailError()"
+          aria-describedby="email-help"
+          (input)="onEmail($event)"
+          (keydown.enter)="pay()"
+        />
+        <p id="email-help" [class.error]="emailError()">
+          {{
+            emailError()
+              ? 'Escribí un email válido para recibir tus entradas.'
+              : 'Ahí te mandamos las entradas.'
+          }}
+        </p>
+      </div>
+
+      @if (store.status() === 'rejected') {
+        <p class="alert" role="alert">
+          Mercado Pago rechazó el pago y no te cobramos nada. Probá de nuevo o usá otro medio de
+          pago: tus lugares siguen reservados.
+        </p>
+      }
+      @if (store.failed()) {
+        <p class="alert" role="alert">No pudimos conectar con Mercado Pago. Probá de nuevo.</p>
+      }
+
+      <button appButton type="button" [large]="true" [disabled]="!store.canPay()" (click)="pay()">
+        {{ store.status() === 'processing' ? 'Procesando pago…' : 'Pagar con Mercado Pago' }}
+      </button>
+      <button
+        appButton
+        variant="quiet"
+        type="button"
+        [disabled]="!store.canPay()"
+        (click)="pay(true)"
+      >
+        Simular un pago rechazado
+      </button>
+      <p class="demo">Es una demostración: no se cobra dinero real.</p>
+    </section>
+  }
+</main>

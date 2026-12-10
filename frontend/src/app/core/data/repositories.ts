@@ -1,0 +1,63 @@
+import { InjectionToken } from '@angular/core';
+import { Observable } from 'rxjs';
+import { VenueSpec } from '../venue/venue-spec';
+import {
+  Category,
+  CityName,
+  EventSummary,
+  Hold,
+  Movie,
+  Order,
+  PaymentRequest,
+  SeatInventory,
+  Ticket,
+} from './models';
+
+/**
+ * Data access contracts. Components depend on these tokens only, so the mock implementations
+ * can be swapped for HTTP ones in app.config.ts without touching any feature.
+ */
+export interface EventsRepository {
+  getFeatured(): Observable<EventSummary[]>;
+  getMostSearched(): Observable<EventSummary[]>;
+  getThisWeek(city: CityName): Observable<EventSummary[]>;
+  getCategories(): Observable<Category[]>;
+  getMovies(): Observable<Movie[]>;
+  getById(id: string): Observable<EventSummary>;
+}
+
+export interface VenuesRepository {
+  getSpec(venueId: string): Observable<VenueSpec>;
+}
+
+export interface InventoryRepository {
+  getInventory(eventId: string): Observable<SeatInventory>;
+  /** Idempotent: the same key returns the same hold. Replaces the user's previous hold. */
+  createHold(eventId: string, seatIds: string[], idempotencyKey: string): Observable<Hold>;
+  releaseHold(holdId: string): Observable<void>;
+  /** The user's hold for the event, if it has not expired. */
+  getActiveHold(eventId: string): Observable<Hold | null>;
+}
+
+export interface OrdersRepository {
+  /** Idempotent per hold. */
+  createOrder(holdId: string): Observable<Order>;
+  getOrder(orderId: string): Observable<Order>;
+  /** Paying an order that is already paid returns it unchanged. */
+  pay(orderId: string, payment: PaymentRequest): Observable<Order>;
+  getMyTickets(): Observable<Ticket[]>;
+}
+
+export const EVENTS_REPOSITORY = new InjectionToken<EventsRepository>('EventsRepository');
+export const VENUES_REPOSITORY = new InjectionToken<VenuesRepository>('VenuesRepository');
+export const INVENTORY_REPOSITORY = new InjectionToken<InventoryRepository>('InventoryRepository');
+export const ORDERS_REPOSITORY = new InjectionToken<OrdersRepository>('OrdersRepository');
+
+export type DataErrorCode = 'NOT_FOUND' | 'SEAT_UNAVAILABLE' | 'HOLD_EXPIRED';
+
+export class DataError extends Error {
+  constructor(readonly code: DataErrorCode) {
+    super(code);
+    this.name = 'DataError';
+  }
+}

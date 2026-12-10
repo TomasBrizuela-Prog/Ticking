@@ -1,0 +1,27 @@
+<canvas
+  #canvas
+  role="img"
+  [attr.aria-label]="description()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel($event)"
+  (pointerleave)="hideTooltip()"
+  (wheel)="onWheel($event)"
+></canvas>
+
+@if (tooltip(); as tip) {
+  <div class="tooltip" aria-hidden="true" [style.left.px]="tip.x" [style.top.px]="tip.y">
+    <strong>{{ tip.title }}</strong>
+    <span class="tabular">{{ tip.detail }}</span>
+  </div>
+}
+
+@for (run of [curtainRun()]; track run) {
+  @if (run > 0) {
+    <div class="curtain" aria-hidden="true">
+      <span class="curtain-lead">Entrando a</span>
+      <span class="curtain-name senal">{{ layout().name }}</span>
+    </div>
+  }
+}

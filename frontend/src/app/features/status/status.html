@@ -1,0 +1,12 @@
+<div class="status-page">
+  <section class="status-card hoja" aria-labelledby="status-title">
+    <h1 id="status-title">Estado del sistema</h1>
+    <p class="status" role="status">
+      Backend:
+      <strong [class.is-down]="state() === 'down'">{{ stateLabel() }}</strong>
+    </p>
+    <button appButton type="button" [disabled]="state() === 'checking'" (click)="retry()">
+      Volver a consultar
+    </button>
+  </section>
+</div>

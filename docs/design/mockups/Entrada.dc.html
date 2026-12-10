@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tu entrada en el celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Big+Shoulders+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E8EBF0}
+a{color:#161B30}a:hover{color:#545B73}
+.senal{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font:600 15px/1 "Albert Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.btn:focus-visible{outline:2px solid #161B30;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#E8EBF0;color:#161B30;font-family:'Albert Sans',system-ui,sans-serif;padding:24px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <a href="Main.dc.html" style="font-size:15px;font-weight:500">Volver</a>
+    <span style="font-size:14px;color:#545B73">Entrada 1 de 2</span>
+  </div>
+  <h1 class="senal" style="margin:0;font-size:44px;line-height:40px;font-weight:800">Lumbre<br>Marea alta</h1>
+  <p style="margin:0;font-size:15px;line-height:22px;color:#545B73">Sábado 13 de marzo de 2027, 21 h<br>Estadio Más Monumental, CABA</p>
+
+  <article style="background:#F7F8FA;border-radius:12px;box-shadow:0 1px 2px rgba(22,27,48,.08),0 12px 32px rgba(22,27,48,.10);overflow:hidden">
+    <div aria-hidden="true" style="height:14px;background:linear-gradient(90deg,#7FDCEB,#B7A4FF,#FFBFA3)"></div>
+    <div style="padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px">
+      <div style="grid-column:1 / -1">
+        <div style="font-size:13px;color:#545B73">Sector</div>
+        <div class="senal" style="font-size:26px;line-height:28px;font-weight:700">Platea San Martín alta</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:#545B73">Fila</div>
+        <div class="senal" style="font-size:30px;line-height:32px;font-weight:800">12</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:#545B73">Asiento</div>
+        <div class="senal" style="font-size:30px;line-height:32px;font-weight:800">7</div>
+      </div>
+      <div>
+        <div style="font-size:13px;color:#545B73">Puerta</div>
+        <div class="senal" style="font-size:30px;line-height:32px;font-weight:800">K</div>
+      </div>
+    </div>
+    <div aria-hidden="true" style="position:relative;height:16px">
+      <div style="position:absolute;left:-8px;top:0;width:16px;height:16px;border-radius:999px;background:#E8EBF0"></div>
+      <div style="position:absolute;right:-8px;top:0;width:16px;height:16px;border-radius:999px;background:#E8EBF0"></div>
+      <div style="position:absolute;left:16px;right:16px;top:7px;border-top:2px dotted #C5CBD8"></div>
+    </div>
+    <div style="padding:16px 20px 20px;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <svg viewBox="0 0 25 25" width="176" height="176" role="img" aria-label="Código QR de la entrada">
+        <rect width="25" height="25" fill="#F7F8FA"></rect>
+        <sc-for list="{{qr}}" as="q" hint-placeholder-count="200">
+          <rect x="{{q.x}}" y="{{q.y}}" width="1" height="1" fill="#161B30"></rect>
+        </sc-for>
+      </svg>
+      <div style="font-size:13px;line-height:18px;color:#545B73;text-align:center">Mostralo en la puerta K. Funciona sin conexión.</div>
+    </div>
+  </article>
+
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:auto">
+    <a href="#" class="btn" style="background:#161B30;color:#F7F8FA">Descargar PDF</a>
+    <a href="#" class="btn" style="border:1px solid #C5CBD8;color:#161B30">Reenviar por mail</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  qr() {
+    var cells = [], n = 25;
+    var finder = function (x, y, ox, oy) {
+      var dx = x - ox, dy = y - oy;
+      if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return null;
+      return (dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4));
+    };
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        var f = finder(x, y, 0, 0); if (f === null) f = finder(x, y, n - 7, 0); if (f === null) f = finder(x, y, 0, n - 7);
+        var on = f !== null ? f : (((x * 31 + y * 17 + x * y) % 7) < 3 && !(x < 8 && y < 8) && !(x > n - 9 && y < 8) && !(x < 8 && y > n - 9));
+        if (on) cells.push({ x: x, y: y });
+      }
+    }
+    return cells;
+  }
+  renderVals() { return { qr: this.qr() }; }
+}
+</script>
+</body>
+</html>

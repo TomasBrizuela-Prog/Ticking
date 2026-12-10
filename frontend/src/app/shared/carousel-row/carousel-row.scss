@@ -1,0 +1,59 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.track {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  // Proximity, not mandatory: snapping must not fight the swipe.
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--page-gutter);
+  padding: var(--space-1) var(--page-gutter) var(--space-3);
+}
+
+.track ::ng-deep > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  animation: nav-in var(--motion-medium) ease backwards;
+  transition: transform var(--motion-fast) ease;
+
+  &:hover {
+    transform: scale(1.1);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes nav-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.nav--back {
+  left: var(--space-1);
+}
+
+.nav--forward {
+  right: var(--space-1);
+}

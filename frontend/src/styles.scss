@@ -12,7 +12,19 @@ body {
   background: var(--color-perla);
   color: var(--color-tinta);
   font-family: var(--font-body);
-  line-height: 1.5;
+  font-size: var(--size-texto);
+  line-height: var(--line-texto);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--color-tinta);
 }
 
 button,
@@ -22,18 +34,74 @@ textarea {
   font: inherit;
 }
 
-// Reserved for show, venue and sector names.
-.display-name {
+button {
+  color: inherit;
+}
+
+// Signage type: only for show, venue, sector and gate names (and section headings).
+.senal {
   font-family: var(--font-display);
   font-weight: 800;
   text-transform: uppercase;
-  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+// Plaster sheet: the only surface style with a shadow.
+.hoja {
+  background: var(--color-yeso);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-maqueta);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scrollbar-hidden {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Dark surfaces switch the focus ring to cyan so it stays visible.
+.on-dark {
+  --focus-ring: var(--color-holo-cian);
+  color: var(--color-on-dark);
+
+  a {
+    color: var(--color-on-dark);
+  }
 }
 
 // Accessibility: keyboard focus must always be visible.
 :focus-visible {
-  outline: 3px solid var(--color-tinta);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+// Set by the appReveal directive on blocks that fade in as they scroll into view.
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity var(--motion-slow) ease,
+    transform var(--motion-slow) var(--ease-out);
+
+  &.is-visible {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 // Accessibility: honor the user's motion preference.
@@ -42,8 +110,15 @@ textarea {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
