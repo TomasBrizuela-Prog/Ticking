@@ -2,17 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { StoredVenue } from '../data/http/catalog-venues.repository';
+import { DataError } from '../data/repositories';
 import { generateVenue } from '../venue/venue-generator';
 import { VenueSpec } from '../venue/venue-spec';
 import { AdminDashboard, BackofficeOrder, QueueSetting, VenueSummary } from './backoffice.models';
 import { AdminRepository } from './backoffice.repositories';
-import { MockAdminRepository } from './mock-admin.repository';
+import { QUEUE_SETTINGS } from './mock-backoffice.data';
+import { SalesReport, SoldOrder, sum, toBackofficeOrder, toDayValues } from './sales';
 
-/** Venues come from the backend. Figures, orders and queues are still sample data. */
+const TOP_EVENTS = 4;
+
+/** Venues, sales and orders come from the backend. The virtual queue is still simulated. */
 @Injectable()
 export class HttpAdminRepository implements AdminRepository {
   private readonly http = inject(HttpClient);
-  private readonly samples = inject(MockAdminRepository);
+  private queues = [...QUEUE_SETTINGS];
 
   getVenues(): Observable<VenueSummary[]> {
     return this.http.get<{ id: string }[]>('/api/venues').pipe(
@@ -46,22 +50,47 @@ export class HttpAdminRepository implements AdminRepository {
   }
 
   getDashboard(): Observable<AdminDashboard> {
-    return this.samples.getDashboard();
+    return this.http.get<SalesReport>('/api/admin/sales').pipe(
+      map((sales) => ({
+        revenue: sum(sales.events, (event) => event.revenue),
+        ticketsSold: sum(sales.events, (event) => event.sold),
+        salesPerDay: toDayValues(sales.days),
+        topEvents: sales.events
+          .filter((event) => event.sold > 0)
+          .sort((a, b) => b.sold - a.sold)
+          .slice(0, TOP_EVENTS)
+          .map(({ name, sold, capacity }) => ({ name, sold, capacity })),
+      })),
+    );
   }
 
   getOrders(): Observable<BackofficeOrder[]> {
-    return this.samples.getOrders();
+    return this.http
+      .get<SoldOrder[]>('/api/admin/orders')
+      .pipe(map((orders) => orders.map(toBackofficeOrder)));
   }
 
   refund(orderId: string): Observable<BackofficeOrder> {
-    return this.samples.refund(orderId);
+    return this.http.post(`/api/admin/orders/${encodeURIComponent(orderId)}/refund`, {}).pipe(
+      switchMap(() => this.getOrders()),
+      map((orders) => {
+        const refunded = orders.find((order) => order.id === orderId);
+        if (!refunded) {
+          throw new DataError('NOT_FOUND');
+        }
+        return refunded;
+      }),
+    );
   }
 
   getQueueSettings(): Observable<QueueSetting[]> {
-    return this.samples.getQueueSettings();
+    return of(this.queues);
   }
 
   saveQueueSetting(setting: QueueSetting): Observable<QueueSetting> {
-    return this.samples.saveQueueSetting(setting);
+    this.queues = this.queues.map((candidate) =>
+      candidate.performanceId === setting.performanceId ? setting : candidate,
+    );
+    return of(setting);
   }
 }

@@ -32,7 +32,7 @@ import { Price } from '../../shared/price/price';
               <tbody>
                 @for (order of list; track order.id) {
                   <tr>
-                    <td>{{ order.id }}</td>
+                    <td>{{ order.id.slice(0, 8) }}</td>
                     <td>{{ order.eventName }}</td>
                     <td>{{ order.buyerEmail }}</td>
                     <td>{{ order.placedOn }}</td>
@@ -95,11 +95,15 @@ export class AdminOrders {
 
   protected refund(order: BackofficeOrder): void {
     this.confirming.set('');
-    this.repository.refund(order.id).subscribe((refunded) => {
-      this.orders.update(
-        (list) => list?.map((item) => (item.id === refunded.id ? refunded : item)) ?? null,
-      );
-      this.message.set(`Reembolsamos la orden ${refunded.id}.`);
+    this.repository.refund(order.id).subscribe({
+      next: (refunded) => {
+        this.orders.update(
+          (list) => list?.map((item) => (item.id === refunded.id ? refunded : item)) ?? null,
+        );
+        this.message.set(`Reembolsamos la orden ${refunded.id.slice(0, 8)}.`);
+      },
+      error: () =>
+        this.message.set('No pudimos reembolsarla. Si ya usaron alguna entrada, no se puede.'),
     });
   }
 }

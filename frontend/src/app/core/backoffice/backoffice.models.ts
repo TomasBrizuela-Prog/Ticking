@@ -12,8 +12,6 @@ export interface SalesDashboard {
   activeEvents: number;
   occupancy: { sector: string; sold: number; capacity: number }[];
   salesPerDay: DayValue[];
-  /** From the first step to the purchase, in order. */
-  funnel: { step: string; count: number }[];
 }
 
 export type EventStatus = 'draft' | 'published';
@@ -78,8 +76,6 @@ export interface BackofficeOrder {
 export interface AdminDashboard {
   revenue: Cents;
   ticketsSold: number;
-  publishedEvents: number;
-  organizations: number;
   salesPerDay: DayValue[];
   topEvents: { name: string; sold: number; capacity: number }[];
 }

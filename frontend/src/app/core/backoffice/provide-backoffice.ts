@@ -6,19 +6,11 @@ import { ADMIN_REPOSITORY, DOOR_REPOSITORY, PRODUCER_REPOSITORY } from './backof
 import { HttpAdminRepository } from './http-admin.repository';
 import { HttpDoorRepository } from './http-door.repository';
 import { HttpProducerRepository } from './http-producer.repository';
-import { MockAdminRepository } from './mock-admin.repository';
-import { MockProducerRepository } from './mock-producer.repository';
 import { HttpOrganizationsRepository, ORGANIZATIONS_REPOSITORY } from './organizations.repository';
 
-/**
- * Users, organizations, venues, events, staff and the door talk to the backend. Sales figures,
- * back-office orders and the queue use sample data until their endpoints exist; the HTTP
- * repositories delegate those calls to the mocks.
- */
+/** The back office talks to the backend. Only the virtual queue is still simulated. */
 export function provideBackoffice(): Provider[] {
   return [
-    MockProducerRepository,
-    MockAdminRepository,
     { provide: ADMIN_USERS_REPOSITORY, useClass: HttpAdminUsersRepository },
     { provide: ORGANIZATIONS_REPOSITORY, useClass: HttpOrganizationsRepository },
     { provide: PRODUCER_REPOSITORY, useClass: HttpProducerRepository },

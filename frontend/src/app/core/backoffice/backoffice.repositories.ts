@@ -23,7 +23,6 @@ export interface ProducerRepository {
   saveEvent(draft: EventDraft): Observable<EventDraft>;
   getVenueOptions(): Observable<VenueOption[]>;
   getOrders(): Observable<BackofficeOrder[]>;
-  resendTicket(orderId: string): Observable<BackofficeOrder>;
 }
 
 export interface AdminRepository {

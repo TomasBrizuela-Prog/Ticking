@@ -22,7 +22,7 @@ function orNull<T>(request: Observable<T>): Observable<T | null> {
   return request.pipe(catchError(() => of(null)));
 }
 
-/** The admin's home: the real state of the platform first, then the sample sales figures. */
+/** The admin's home: the state of the platform and how it is selling. */
 @Component({
   selector: 'app-admin-dashboard',
   imports: [BarChart, Button, EmptyState, MeterList, RouterLink],
@@ -52,7 +52,7 @@ export class AdminDashboard {
         .pipe(map((page) => page.total)),
     ),
   );
-  protected readonly sales = toSignal(this.repository.getDashboard());
+  protected readonly sales = toSignal(orNull(this.repository.getDashboard()));
 
   protected readonly listed = computed(() => this.events()?.slice(0, LISTED_EVENTS) ?? []);
 
@@ -76,7 +76,7 @@ export class AdminDashboard {
     (this.sales()?.topEvents ?? []).map(({ name, sold, capacity }) => ({
       label: name,
       ratio: sold / capacity,
-      detail: `${Math.round((sold / capacity) * 100)} % vendido`,
+      detail: `${sold.toLocaleString('es-AR')} de ${capacity.toLocaleString('es-AR')}`,
     })),
   );
 

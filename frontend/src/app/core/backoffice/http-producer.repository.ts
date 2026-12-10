@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { forkJoin, map, Observable } from 'rxjs';
 import { shortDate } from '../data/http/published-event';
 import {
   BackofficeOrder,
@@ -11,7 +11,7 @@ import {
   VenueOption,
 } from './backoffice.models';
 import { ProducerRepository } from './backoffice.repositories';
-import { MockProducerRepository } from './mock-producer.repository';
+import { SalesReport, SoldOrder, sum, toBackofficeOrder, toDayValues } from './sales';
 
 interface EventRow {
   id: string;
@@ -21,28 +21,25 @@ interface EventRow {
   status: EventStatus;
 }
 
-/**
- * Events and venues come from the backend. Sales figures and orders are still sample data:
- * there are no real orders yet.
- */
+/** Everything is limited by the backend to the events of the producer's organizations. */
 @Injectable()
 export class HttpProducerRepository implements ProducerRepository {
   private readonly http = inject(HttpClient);
-  private readonly samples = inject(MockProducerRepository);
 
   getEvents(): Observable<ProducerEvent[]> {
-    return this.http.get<EventRow[]>('/api/producer/events').pipe(
-      map((rows) =>
-        rows.map((row) => ({
+    return forkJoin([this.http.get<EventRow[]>('/api/producer/events'), this.getSales()]).pipe(
+      map(([rows, sales]) => {
+        const sold = new Map(sales.events.map((event) => [event.eventId, event]));
+        return rows.map((row) => ({
           id: row.id,
           name: row.name,
           venueName: row.venueName || 'Sin sala',
           dateLabel: row.startsAt ? shortDate(row.startsAt) : 'Sin fecha',
           status: row.status,
-          sold: 0,
-          capacity: 0,
-        })),
-      ),
+          sold: sold.get(row.id)?.sold ?? 0,
+          capacity: sold.get(row.id)?.capacity ?? 0,
+        }));
+      }),
     );
   }
 
@@ -69,15 +66,25 @@ export class HttpProducerRepository implements ProducerRepository {
   }
 
   getDashboard(): Observable<SalesDashboard> {
-    return this.samples.getDashboard();
+    return forkJoin([this.http.get<EventRow[]>('/api/producer/events'), this.getSales()]).pipe(
+      map(([rows, sales]) => ({
+        ticketsSold: sum(sales.events, (event) => event.sold),
+        revenue: sum(sales.events, (event) => event.net),
+        activeEvents: rows.filter((row) => row.status === 'published').length,
+        occupancy: sales.sectors,
+        salesPerDay: toDayValues(sales.days),
+      })),
+    );
   }
 
   getOrders(): Observable<BackofficeOrder[]> {
-    return this.samples.getOrders();
+    return this.http
+      .get<SoldOrder[]>('/api/producer/orders')
+      .pipe(map((orders) => orders.map(toBackofficeOrder)));
   }
 
-  resendTicket(orderId: string): Observable<BackofficeOrder> {
-    return this.samples.resendTicket(orderId);
+  private getSales(): Observable<SalesReport> {
+    return this.http.get<SalesReport>('/api/producer/sales');
   }
 
   private url(eventId: string): string {
