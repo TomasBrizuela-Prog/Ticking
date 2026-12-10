@@ -1,6 +1,17 @@
 import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, Observable, of, Subject, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  concatMap,
+  defer,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { EventSummary, HeldSeat, Hold, Order, SeatInventory } from '../../core/data/models';
 import {
   EVENTS_REPOSITORY,
@@ -53,6 +64,8 @@ export class SeatSelectionStore {
   private readonly selectedIds = signal<string[]>([]);
   private readonly holdRequests = new Subject<string[]>();
   private eventId = '';
+  /** Hold requests not answered yet. */
+  private waiting = 0;
 
   readonly loadState = signal<LoadState>('loading');
   readonly event = signal<EventSummary | null>(null);
@@ -167,14 +180,18 @@ export class SeatSelectionStore {
   constructor() {
     this.holdRequests
       .pipe(
-        tap(() => this.holdPending.set(true)),
-        // A newer selection cancels the request in flight.
-        switchMap((seatIds) => this.syncHold(seatIds)),
+        tap(() => {
+          this.waiting++;
+          this.holdPending.set(true);
+        }),
+        // One at a time: the server always ends with the latest selection.
+        concatMap((seatIds) => defer(() => this.syncHold(seatIds))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((hold) => {
         this.hold.set(hold);
-        this.holdPending.set(false);
+        this.waiting--;
+        this.holdPending.set(this.waiting > 0);
       });
 
     effect(() => {
@@ -307,7 +324,13 @@ export class SeatSelectionStore {
         this.message.set(TAKEN_MESSAGE);
         this.selectedIds.set([]);
         this.refreshInventory();
-        return of(null);
+        // Nothing is selected any more, so the previous hold is given back too.
+        return current
+          ? this.inventories.releaseHold(current.id).pipe(
+              catchError(() => of(undefined)),
+              map(() => null),
+            )
+          : of(null);
       }),
     );
   }

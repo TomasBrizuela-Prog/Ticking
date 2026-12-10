@@ -1,5 +1,18 @@
 import { GENERATED_POSTER_PALETTE } from '../../backoffice/mock-backoffice.data';
-import { CategoryId, CityName, EventSummary } from '../models';
+import { CategoryId, CityName, EventSummary, HeroContent, PosterArt } from '../models';
+
+/** How the site shows an event. Events created by organizers have none yet. */
+export interface EventPresentation {
+  shortName?: string;
+  poster?: PosterArt;
+  hero?: HeroContent;
+  highDemand?: boolean;
+  /** Position in the home carousel, from 1. */
+  featuredRank?: number;
+  /** Position in the "most searched" ranking, from 1. */
+  popularRank?: number;
+  movie?: { genreLabel: string; showtimes: string[] };
+}
 
 /** A published event as `/api/events` returns it. Prices are final, in cents. */
 export interface PublishedEvent {
@@ -14,6 +27,7 @@ export interface PublishedEvent {
   /** ISO instants, soonest first. */
   performances: string[];
   prices: { zoneId: string; zoneName: string; price: number }[];
+  presentation?: EventPresentation | null;
 }
 
 const DAY = new Intl.DateTimeFormat('es-AR', {
@@ -31,10 +45,15 @@ export function shortDate(instant: string): string {
 
 export function toEventSummary(event: PublishedEvent): EventSummary {
   const startsAt = event.performances[0];
+  const presentation = event.presentation ?? {};
+  const poster = presentation.poster ?? {
+    palette: GENERATED_POSTER_PALETTE,
+    shape: 'stripes' as const,
+  };
   return {
     id: event.id,
     name: event.name,
-    shortName: event.name,
+    shortName: presentation.shortName ?? event.name,
     category: event.category,
     city: event.city,
     venue: `${event.venueName}, ${event.city}`,
@@ -43,11 +62,9 @@ export function toEventSummary(event: PublishedEvent): EventSummary {
     startsAt,
     fromPrice: Math.min(...event.prices.map((price) => price.price)),
     availability: { label: 'Lugares disponibles', level: 'available' },
-    poster: {
-      palette: GENERATED_POSTER_PALETTE,
-      shape: 'stripes',
-      imageUrl: event.flyerUrl ?? undefined,
-    },
+    poster: { ...poster, imageUrl: event.flyerUrl ?? undefined },
+    hero: presentation.hero,
+    highDemand: presentation.highDemand,
     description: event.description || undefined,
     zonePrices: event.prices.map(({ zoneId, zoneName, price }) => ({
       id: zoneId,

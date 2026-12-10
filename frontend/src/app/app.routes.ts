@@ -120,23 +120,27 @@ export const routes: Routes = [
   {
     path: 'events/:id/seats',
     title: 'Elegí tu lugar | Ticking',
-    canActivate: [queueGuard],
+    // Buying needs an account: the server holds the seats in the buyer's name.
+    canActivate: [permissionGuard(), queueGuard],
     loadComponent: () =>
       import('./features/seat-selection/seat-selection-page').then((m) => m.SeatSelectionPage),
   },
   {
     path: 'queue/:id',
     title: 'Fila virtual | Ticking',
+    canActivate: [permissionGuard()],
     loadComponent: () => import('./features/queue/queue-page').then((m) => m.QueuePage),
   },
   {
     path: 'checkout/:orderId',
     title: 'Pago | Ticking',
+    canActivate: [permissionGuard()],
     loadComponent: () => import('./features/checkout/checkout-page').then((m) => m.CheckoutPage),
   },
   {
     path: 'my-tickets/:ticketId',
     title: 'Tu entrada | Ticking',
+    canActivate: [permissionGuard()],
     loadComponent: () => import('./features/my-tickets/ticket-page').then((m) => m.TicketPage),
   },
   {
@@ -188,6 +192,7 @@ export const routes: Routes = [
       {
         path: 'my-tickets',
         title: 'Mis entradas | Ticking',
+        canActivate: [permissionGuard()],
         loadComponent: () => import('./features/my-tickets/ticket-list').then((m) => m.TicketList),
       },
       {

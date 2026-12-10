@@ -1,13 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
-import { MOCK_LATENCY } from '../mock/mock-latency';
+import { firstValueFrom, forkJoin } from 'rxjs';
 import { EVENTS_REPOSITORY } from '../repositories';
 import { provideCatalog } from './provide-catalog';
 import { PublishedEvent, toEventSummary } from './published-event';
 
-const PUBLISHED: PublishedEvent = {
+const ORGANIZER_EVENT: PublishedEvent = {
   id: '3f2a9c1e-5b7d-4e8a-9f10-2c6d8b4a1e55',
   name: 'Mi show',
   category: 'teatro',
@@ -23,15 +22,30 @@ const PUBLISHED: PublishedEvent = {
   ],
 };
 
+function curated(id: string, featuredRank?: number): PublishedEvent {
+  return {
+    ...ORGANIZER_EVENT,
+    id,
+    name: id,
+    category: 'recitales',
+    presentation: { shortName: id.toUpperCase(), featuredRank },
+  };
+}
+
+const MOVIE: PublishedEvent = {
+  ...ORGANIZER_EVENT,
+  id: 'movie',
+  name: 'Una película',
+  category: 'cine',
+  presentation: { movie: { genreLabel: 'Épica', showtimes: ['17:15'] } },
+};
+
+const ALL = [ORGANIZER_EVENT, curated('second', 2), curated('first', 1), MOVIE];
+
 describe('CatalogEventsRepository', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        ...provideCatalog(),
-        { provide: MOCK_LATENCY, useValue: 0 },
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting(), ...provideCatalog()],
     });
   });
 
@@ -39,7 +53,7 @@ describe('CatalogEventsRepository', () => {
   const server = () => TestBed.inject(HttpTestingController);
 
   it('shows the cheapest final price and the date in Argentina', () => {
-    const summary = toEventSummary(PUBLISHED);
+    const summary = toEventSummary(ORGANIZER_EVENT);
 
     expect(summary.fromPrice).toBe(1_100_000);
     // Midnight UTC is still the previous evening in Argentina.
@@ -47,26 +61,43 @@ describe('CatalogEventsRepository', () => {
     expect(summary.zonePrices?.map((zone) => zone.id)).toEqual(['platea', 'pullman']);
   });
 
-  it('lists published events together with the samples', async () => {
-    const search = firstValueFrom(repository().search({ text: 'mi show' }));
-    server().expectOne('/api/events').flush([PUBLISHED]);
+  it('builds every home section from a single request', async () => {
+    const sections = firstValueFrom(
+      forkJoin({
+        featured: repository().getFeatured(),
+        published: repository().getPublished(),
+        movies: repository().getMovies(),
+        categories: repository().getCategories(),
+      }),
+    );
+    server().expectOne('/api/events').flush(ALL);
+    const { featured, published, movies, categories } = await sections;
 
-    expect((await search).map((event) => event.id)).toEqual([PUBLISHED.id]);
+    expect(featured.map((event) => event.shortName)).toEqual(['FIRST', 'SECOND']);
+    expect(published.map((event) => event.id)).toEqual([ORGANIZER_EVENT.id]);
+    expect(movies.map((movie) => movie.title)).toEqual(['Una película']);
+    expect(categories.find((category) => category.id === 'recitales')?.countLabel).toBe('2 shows');
+    server().verify();
   });
 
-  it('still shows the samples when the backend is down', async () => {
+  it('searches the published events', async () => {
+    const search = firstValueFrom(repository().search({ text: 'mi show' }));
+    server().expectOne('/api/events').flush(ALL);
+
+    expect((await search).map((event) => event.id)).toEqual([ORGANIZER_EVENT.id]);
+  });
+
+  it('shows empty lists when the backend is down', async () => {
     const search = firstValueFrom(repository().search({}));
     server().expectOne('/api/events').error(new ProgressEvent('error'));
 
-    expect((await search).length).toBeGreaterThan(0);
+    expect(await search).toEqual([]);
   });
 
-  it('reads a published event from the backend and a sample one locally', async () => {
-    const published = firstValueFrom(repository().getById(PUBLISHED.id));
-    server().expectOne(`/api/events/${PUBLISHED.id}`).flush(PUBLISHED);
+  it('says an unknown event was not found', async () => {
+    const missing = firstValueFrom(repository().getById('nope'));
+    server().expectOne('/api/events/nope').flush(null, { status: 404, statusText: 'Not Found' });
 
-    expect((await published).name).toBe('Mi show');
-    expect((await firstValueFrom(repository().getById('bad-bunny'))).id).toBe('bad-bunny');
-    server().verify();
+    await expect(missing).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

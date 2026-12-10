@@ -3,6 +3,7 @@ import { map, mergeMap, Observable } from 'rxjs';
 import { generateVenue } from '../../venue/venue-generator';
 import { VenueLayout } from '../../venue/venue-layout';
 import { EventSummary, Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
+import { formatWhen } from '../format-when';
 import { DataError, EVENTS_REPOSITORY, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
 import { MockDatabase } from './mock-database';
 import { findMockEvent } from './mock-events.repository';
@@ -11,31 +12,6 @@ import { createTicketToken } from './ticket-token';
 
 /** Share of the base price charged as service fee. It is already inside every price. */
 const SERVICE_FEE_RATE = 0.1;
-const TIME_ZONE = 'America/Argentina/Cordoba';
-
-const DATE_FORMAT = new Intl.DateTimeFormat('es-AR', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: TIME_ZONE,
-});
-
-const TIME_FORMAT = new Intl.DateTimeFormat('es-AR', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: TIME_ZONE,
-});
-
-/** "Sábado 13 de marzo de 2027, 21 h" */
-export function formatWhen(startsAt: string): string {
-  const date = new Date(startsAt);
-  const day = DATE_FORMAT.format(date).replace(',', '');
-  const time = TIME_FORMAT.format(date).replace(/:00$/, '').replace(':', '.');
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${time} h`;
-}
-
 export function serviceFeeIncludedIn(total: number): number {
   return Math.round((total * SERVICE_FEE_RATE) / (1 + SERVICE_FEE_RATE) / 100) * 100;
 }

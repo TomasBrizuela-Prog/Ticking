@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { catchError, combineLatest, filter, of, startWith, switchMap } from 'rxjs';
 import { Permission } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { HasPermission } from '../auth/has-permission.directive';
@@ -36,9 +37,21 @@ export class AppHeader {
   protected readonly initials = initials;
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly tickets = toSignal(inject(ORDERS_REPOSITORY).getMyTickets(), {
-    initialValue: [],
-  });
+  private readonly orders = inject(ORDERS_REPOSITORY);
+  private readonly tickets = toSignal(
+    combineLatest([
+      toObservable(this.auth.user),
+      this.router.events.pipe(
+        filter((event) => event instanceof NavigationEnd && event.url.startsWith('/my-tickets')),
+        startWith(null),
+      ),
+    ]).pipe(
+      switchMap(([user]) =>
+        user ? this.orders.getMyTickets().pipe(catchError(() => of([]))) : of([]),
+      ),
+    ),
+    { initialValue: [] },
+  );
 
   protected readonly nextTicketLabel = computed(() => {
     const next = this.tickets().find((ticket) => Date.parse(ticket.startsAt) >= Date.now());
