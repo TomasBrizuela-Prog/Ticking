@@ -1,0 +1,112 @@
+import { CategoryId, Cents } from '../data/models';
+import { VenueSpec } from '../venue/venue-spec';
+
+export interface DayValue {
+  label: string;
+  value: number;
+}
+
+export interface SalesDashboard {
+  ticketsSold: number;
+  revenue: Cents;
+  activeEvents: number;
+  occupancy: { sector: string; sold: number; capacity: number }[];
+  salesPerDay: DayValue[];
+  /** From the first step to the purchase, in order. */
+  funnel: { step: string; count: number }[];
+}
+
+export type EventStatus = 'draft' | 'published';
+
+export interface ProducerEvent {
+  id: string;
+  name: string;
+  venueName: string;
+  dateLabel: string;
+  status: EventStatus;
+  sold: number;
+  capacity: number;
+}
+
+export interface Performance {
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:mm */
+  time: string;
+}
+
+export interface ZonePrice {
+  zoneId: string;
+  zoneName: string;
+  /** What the producer receives, before the service fee. */
+  basePrice: Cents;
+}
+
+export interface EventDraft {
+  id: string;
+  name: string;
+  category: CategoryId;
+  description: string;
+  /** Uploaded flyer as a data URL; null draws a generated poster. */
+  flyerUrl: string | null;
+  performances: Performance[];
+  venueId: string;
+  prices: ZonePrice[];
+  status: EventStatus;
+}
+
+export interface VenueOption {
+  id: string;
+  name: string;
+  zones: { id: string; name: string }[];
+}
+
+export type OrderState = 'paid' | 'refunded';
+
+export interface BackofficeOrder {
+  id: string;
+  eventName: string;
+  buyerEmail: string;
+  tickets: number;
+  total: Cents;
+  state: OrderState;
+  placedOn: string;
+}
+
+export interface AdminDashboard {
+  revenue: Cents;
+  ticketsSold: number;
+  publishedEvents: number;
+  organizations: number;
+  salesPerDay: DayValue[];
+  topEvents: { name: string; sold: number; capacity: number }[];
+}
+
+export interface VenueSummary {
+  id: string;
+  name: string;
+  kind: VenueSpec['generator'];
+  seats: number;
+}
+
+export interface QueueSetting {
+  performanceId: string;
+  eventName: string;
+  when: string;
+  enabled: boolean;
+  admittedPerMinute: number;
+}
+
+export type ScanOutcome = 'valid' | 'used' | 'invalid' | 'wrongEvent';
+
+export interface ScanResult {
+  outcome: ScanOutcome;
+  /** Who and where, when the ticket was recognized. */
+  detail: string | null;
+}
+
+export interface DoorEvent {
+  id: string;
+  name: string;
+  venue: string;
+}
