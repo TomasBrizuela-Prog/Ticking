@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthError } from '../../core/auth/auth.repository';
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/button/button';
+import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
 import { GoogleButton } from './google-button';
 import { safeReturnUrl } from './return-url';
 
@@ -15,7 +16,7 @@ const EXTERNAL_ERRORS: Record<string, string> = {
 
 @Component({
   selector: 'app-login-page',
-  imports: [Button, GoogleButton, ReactiveFormsModule, RouterLink],
+  imports: [Button, GoogleButton, PasswordToggle, ReactiveFormsModule, RouterLink],
   template: `
     <section class="panel" aria-labelledby="login-title">
       <h1 id="login-title" class="page-title">Ingresá a tu cuenta</h1>
@@ -35,18 +36,22 @@ const EXTERNAL_ERRORS: Record<string, string> = {
             <span class="field-error">Escribí un email válido.</span>
           }
         </label>
-        <label class="field">
-          Contraseña
-          <input
-            type="password"
-            formControlName="password"
-            autocomplete="current-password"
-            [attr.aria-invalid]="invalid('password')"
-          />
+        <div class="field">
+          <label for="login-password">Contraseña</label>
+          <span class="password-box">
+            <input
+              id="login-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              [attr.aria-invalid]="invalid('password')"
+            />
+            <app-password-toggle [(visible)]="showPassword" />
+          </span>
           @if (invalid('password')) {
             <span class="field-error">Escribí tu contraseña.</span>
           }
-        </label>
+        </div>
         <button appButton [large]="true" type="submit" [disabled]="pending()">
           {{ pending() ? 'Ingresando…' : 'Ingresar' }}
         </button>
@@ -74,6 +79,7 @@ export class LoginPage {
     password: ['', Validators.required],
   });
   protected readonly pending = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly message = signal('');
   private readonly submitted = signal(false);
 
