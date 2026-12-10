@@ -1,0 +1,201 @@
+// Dense layout shared by the account, listing and back-office screens. Same design system:
+// perla background, yeso panels, one soft shadow. Headings use the body face, because the
+// display face is reserved for show, venue and sector names.
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--page-gutter) var(--space-4);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.page-title {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-yeso);
+  box-shadow: var(--shadow-maqueta);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: var(--size-texto);
+  font-weight: 700;
+}
+
+.muted-text {
+  font-size: var(--size-ui);
+  line-height: var(--line-ui);
+  color: var(--color-grafito);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--space-2);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-2);
+
+  .panel {
+    gap: 4px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  dt {
+    font-size: var(--size-ui);
+    color: var(--color-grafito);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-ui);
+  line-height: var(--line-ui);
+
+  th,
+  td {
+    padding: 10px 12px 10px 0;
+    border-bottom: 1px solid var(--color-niebla-suave);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    font-weight: 600;
+    color: var(--color-grafito);
+    white-space: nowrap;
+  }
+
+  .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--color-niebla);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-small);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.is-strong {
+    border-color: var(--color-tinta);
+    background: var(--color-tinta);
+    color: var(--color-yeso);
+  }
+
+  &.is-alert {
+    border-color: var(--color-alerta);
+    color: var(--color-alerta);
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--size-ui);
+  font-weight: 600;
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-niebla);
+    border-radius: var(--radius-sm);
+    background: var(--color-yeso);
+    color: var(--color-tinta);
+    font-weight: 400;
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--color-alerta);
+  }
+}
+
+.field-error,
+.form-error {
+  font-size: var(--size-ui);
+  font-weight: 500;
+  color: var(--color-alerta);
+}
+
+.notice {
+  padding: 12px var(--space-2);
+  border: 1px solid var(--color-niebla);
+  border-radius: var(--radius-sm);
+  background: var(--color-yeso);
+  font-size: var(--size-ui);
+}
+
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.link-button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--size-ui);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--color-grafito);
+    cursor: not-allowed;
+  }
+}
