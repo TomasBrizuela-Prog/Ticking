@@ -1,0 +1,151 @@
+{
+  "id": "monumental",
+  "name": "Estadio Más Monumental",
+  "generator": "bowl",
+  "zones": [
+    {
+      "id": "campo",
+      "name": "Campo de pie",
+      "referencePrice": 9240000
+    },
+    {
+      "id": "belgrano-alta",
+      "name": "Platea Belgrano alta",
+      "referencePrice": 10400000
+    },
+    {
+      "id": "sanmartin-alta",
+      "name": "Platea San Martín alta",
+      "referencePrice": 11200000
+    },
+    {
+      "id": "sanmartin-media",
+      "name": "Platea San Martín media",
+      "referencePrice": 14600000
+    },
+    {
+      "id": "platea-baja",
+      "name": "Platea baja",
+      "referencePrice": 18900000
+    }
+  ],
+  "stage": {
+    "label": "Escenario",
+    "x": -196,
+    "z": 0,
+    "width": 84,
+    "depth": 120,
+    "height": 32,
+    "gap": [150, 210]
+  },
+  "field": {
+    "sectorId": "campo",
+    "name": "Campo de pie",
+    "label": "Campo",
+    "zoneId": "campo",
+    "gate": "A",
+    "radiusX": 250,
+    "radiusZ": 134,
+    "capacity": 4000
+  },
+  "aisles": {
+    "everyDegrees": 45,
+    "widthDegrees": 3.5
+  },
+  "tierWidth": 26,
+  "tierDepth": 22,
+  "tiers": [
+    {
+      "radiusX": 276,
+      "radiusZ": 160,
+      "height": 8,
+      "seatSlots": 60
+    },
+    {
+      "radiusX": 302,
+      "radiusZ": 182,
+      "height": 16,
+      "seatSlots": 66
+    },
+    {
+      "radiusX": 328,
+      "radiusZ": 204,
+      "height": 24,
+      "seatSlots": 72
+    },
+    {
+      "radiusX": 354,
+      "radiusZ": 226,
+      "height": 32,
+      "seatSlots": 78
+    },
+    {
+      "radiusX": 380,
+      "radiusZ": 248,
+      "height": 40,
+      "seatSlots": 84
+    },
+    {
+      "radiusX": 406,
+      "radiusZ": 270,
+      "height": 48,
+      "seatSlots": 90
+    },
+    {
+      "radiusX": 432,
+      "radiusZ": 292,
+      "height": 56,
+      "seatSlots": 96
+    },
+    {
+      "radiusX": 458,
+      "radiusZ": 314,
+      "height": 64,
+      "seatSlots": 102
+    }
+  ],
+  "sectors": [
+    {
+      "id": "belgrano-alta",
+      "name": "Platea Belgrano alta",
+      "zoneId": "belgrano-alta",
+      "gate": "C",
+      "tiers": [4, 5, 6, 7],
+      "arcs": [[210, 360]],
+      "firstRow": 11
+    },
+    {
+      "id": "sanmartin-alta",
+      "name": "Platea San Martín alta",
+      "zoneId": "sanmartin-alta",
+      "gate": "K",
+      "tiers": [4, 5, 6, 7],
+      "arcs": [[0, 150]],
+      "firstRow": 11
+    },
+    {
+      "id": "sanmartin-media",
+      "name": "Platea San Martín media",
+      "zoneId": "sanmartin-media",
+      "gate": "J",
+      "tiers": [2, 3],
+      "arcs": [
+        [210, 360],
+        [0, 150]
+      ],
+      "firstRow": 6
+    },
+    {
+      "id": "platea-baja",
+      "name": "Platea baja",
+      "zoneId": "platea-baja",
+      "gate": "F",
+      "tiers": [0, 1],
+      "arcs": [
+        [210, 360],
+        [0, 150]
+      ],
+      "firstRow": 1
+    }
+  ]
+}

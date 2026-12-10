@@ -1,0 +1,48 @@
+{
+  "id": "cinema-base",
+  "name": "Sala base",
+  "generator": "cinema",
+  "zones": [
+    {
+      "id": "general",
+      "name": "General",
+      "referencePrice": 980000
+    },
+    {
+      "id": "preferencial",
+      "name": "Preferencial",
+      "referencePrice": 1250000
+    }
+  ],
+  "front": {
+    "label": "Pantalla",
+    "width": 480,
+    "height": 150,
+    "depth": 14,
+    "distance": 140
+  },
+  "rows": ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"],
+  "seatsPerRow": 14,
+  "aisleAfter": [3, 11],
+  "seatSpacing": 34,
+  "rowSpacing": 46,
+  "rowRise": 12,
+  "curve": 0,
+  "bestRowDepth": 0.65,
+  "sectors": [
+    {
+      "id": "general",
+      "name": "General",
+      "zoneId": "general",
+      "gate": "1",
+      "rows": ["A", "B", "C", "D", "I", "J"]
+    },
+    {
+      "id": "preferencial",
+      "name": "Preferencial",
+      "zoneId": "preferencial",
+      "gate": "1",
+      "rows": ["E", "F", "G", "H"]
+    }
+  ]
+}

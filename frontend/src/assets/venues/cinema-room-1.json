@@ -1,0 +1,9 @@
+{
+  "id": "cinema-room-1",
+  "name": "Cine Sala 1",
+  "template": "cinema-base",
+  "patch": {
+    "removed": ["A-1", "A-2", "A-13", "A-14", "J-7", "J-8"],
+    "wheelchair": ["A-3", "A-12"]
+  }
+}
