@@ -21,6 +21,14 @@ management:
         include: health
 
 ticking:
+  reservations:
+    hold-duration: 10m
+  ticketing:
+    # Signs the QR codes. At least 32 characters; defaults to the JWT secret.
+    signing-secret: ${TICKING_TICKET_SECRET:${ticking.auth.jwt-secret}}
+  payments:
+    # Approves payments without charging. Never enable it where money is expected.
+    simulated: false
   auth:
     # Required: a random string of at least 32 characters.
     jwt-secret: ${TICKING_JWT_SECRET:}
