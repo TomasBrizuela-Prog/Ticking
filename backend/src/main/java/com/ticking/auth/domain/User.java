@@ -74,6 +74,14 @@ public class User {
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
+    public void grant(Role role) {
+        roles.add(role);
+    }
+
+    public void changePasswordHash(String newPasswordHash) {
+        passwordHash = newPasswordHash;
+    }
+
     public void replaceRoles(Set<Role> newRoles) {
         roles.clear();
         roles.addAll(newRoles);

@@ -34,11 +34,20 @@ With the `local` profile the backend creates these accounts. They all use the pa
 | `producer2@ticking.local` | Producer | Producer area (organization "Sur Live") |
 | `admin@ticking.local` | Admin | Everything |
 
+### Your own accounts
+
+Copy `.env.example` to `.env` and fill in the email and password (8 to 72 characters) of the
+admin, staff and producer accounts you want. The backend creates them on startup and keeps
+their password and role matching the file. The `local` profile reads `.env` by itself and
+links them to the sample organization and event; elsewhere, set them as environment
+variables. `.env` is ignored by git.
+
 ## Configuration
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `TICKING_JWT_SECRET` | Outside the `local` profile | Signs access tokens; at least 32 random characters |
+| `TICKING_{ADMIN,STAFF,PRODUCER}_{EMAIL,PASSWORD}` | No | Accounts created at startup |
 | `TICKING_FRONTEND_URL` | No (`http://localhost:4200`) | Where Google sign-in returns to |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Enable "Continuar con Google" |
 

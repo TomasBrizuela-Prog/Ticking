@@ -28,6 +28,17 @@ ticking:
     refresh-token-ttl: 14d
     secure-cookies: true
     frontend-url: ${TICKING_FRONTEND_URL:http://localhost:4200}
+    # Accounts created at startup when their email and password are provided.
+    accounts:
+      admin:
+        email: ${TICKING_ADMIN_EMAIL:}
+        password: ${TICKING_ADMIN_PASSWORD:}
+      staff:
+        email: ${TICKING_STAFF_EMAIL:}
+        password: ${TICKING_STAFF_PASSWORD:}
+      producer:
+        email: ${TICKING_PRODUCER_EMAIL:}
+        password: ${TICKING_PRODUCER_PASSWORD:}
     # Google sign-in is enabled only when a client id is provided.
     google:
       client-id: ${GOOGLE_CLIENT_ID:}
