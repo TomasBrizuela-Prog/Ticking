@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Home de Ticking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E8EBF0}
+a{color:#161B30}a:hover{color:#545B73}
+.senal{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 24px;border-radius:999px;font:600 15px/1 "Albert Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;border:1px solid transparent;box-sizing:border-box}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #7FDCEB;outline-offset:2px}
+.fila{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 40px 24px;scrollbar-width:none}
+.fila::-webkit-scrollbar{display:none}
+.fila > *{scroll-snap-align:start;flex:none}
+.afiche{position:relative;overflow:hidden;border-radius:12px;aspect-ratio:3/4;box-shadow:0 1px 2px rgba(22,27,48,.08),0 12px 32px rgba(22,27,48,.14)}
+.afiche .txt{position:absolute;left:16px;right:16px;bottom:16px}
+.afiche .nom{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:900;line-height:.88;margin-top:4px}
+.tarjeta:hover .afiche{transform:translateY(-4px)}
+.afiche{transition:transform .2s ease}
+.tit{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 40px;margin-bottom:8px}
+@media (max-width:860px){.hero-grid{grid-template-columns:1fr !important}.pila{display:none !important}.cats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.nav{display:none !important}}
+@media (prefers-reduced-motion:reduce){.afiche{transition:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#E8EBF0;color:#161B30;font-family:'Albert Sans',system-ui,sans-serif">
+
+  <header style="padding:20px 40px;display:flex;align-items:center;gap:40px;flex-wrap:wrap;background:#161B30;color:#F7F8FA">
+    <a href="#" class="senal" style="font-size:30px;font-weight:900;text-decoration:none;color:#F7F8FA">Ticking</a>
+    <nav class="nav" style="display:flex;gap:24px;font-size:15px;font-weight:500">
+      <a href="#" style="text-decoration:none;color:#F7F8FA">Recitales</a>
+      <a href="#" style="text-decoration:none;color:#F7F8FA">Deportes</a>
+      <a href="#" style="text-decoration:none;color:#F7F8FA">Teatro</a>
+      <a href="#" style="text-decoration:none;color:#F7F8FA">Cine</a>
+      <a href="#" style="text-decoration:none;color:#F7F8FA">Festivales</a>
+    </nav>
+    <div style="flex:1 1 240px;display:flex;justify-content:flex-end;gap:12px;align-items:center">
+      <label for="buscar" style="position:absolute;left:-9999px">Buscar shows, artistas o lugares</label>
+      <input id="buscar" type="search" placeholder="Buscar shows, artistas o lugares" style="width:300px;max-width:100%;height:44px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1px solid #3A4163;background:#232A47;font:400 15px 'Albert Sans',sans-serif;color:#F7F8FA">
+      <a href="Entrada.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#F7F8FA;border:1px solid #3A4163;border-radius:999px;padding:4px 16px 4px 4px;min-height:44px;box-sizing:border-box">
+        <span aria-hidden="true" style="width:34px;height:34px;border-radius:999px;background:linear-gradient(135deg,#7FDCEB,#B7A4FF,#FFBFA3)"></span>
+        <span style="font-size:14px;line-height:18px"><strong style="display:block">Mis entradas</strong><span style="color:#B9BED0">Próxima: sáb 20 feb</span></span>
+      </a>
+    </div>
+  </header>
+
+  <section aria-roledescription="carrusel" aria-label="Shows destacados" style="background:{{hero.banda}};color:#F7F8FA;transition:background .4s ease">
+    <div class="hero-grid" style="max-width:1440px;margin:0 auto;padding:48px 40px 40px;display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:40px;align-items:center;box-sizing:border-box">
+      <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span style="padding:6px 12px;border-radius:999px;background:rgba(247,248,250,.14);font-size:13px;font-weight:600">{{hero.etiqueta}}</span>
+          <span style="padding:6px 12px;border-radius:999px;background:rgba(247,248,250,.14);font-size:13px;font-weight:600">{{hero.disponibilidad}}</span>
+        </div>
+        <h1 class="senal" style="margin:0;font-size:132px;line-height:.86;font-weight:900;color:{{hero.titulo}}">{{hero.nombre}}</h1>
+        <p style="margin:0;font-size:18px;line-height:28px;max-width:48ch;color:#E3E6EE">{{hero.bajada}}</p>
+        <p style="margin:0;font-size:16px;line-height:24px;color:#C9CDDA">{{hero.cuando}}</p>
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:8px">
+          <div>
+            <div style="font-size:13px;line-height:18px;color:#C9CDDA">Desde, precio final</div>
+            <div style="font-size:34px;line-height:38px;font-weight:700;font-feature-settings:'tnum'">{{hero.precio}}</div>
+          </div>
+          <a href="Selector.dc.html" class="btn" style="background:#F7F8FA;color:#161B30;min-height:56px;padding:0 32px;font-size:16px">Elegir mi lugar</a>
+          <a href="#" class="btn" style="color:#F7F8FA;border-color:rgba(247,248,250,.4)">Ver detalles</a>
+        </div>
+      </div>
+      <div class="pila" style="position:relative;height:540px">
+        <sc-for list="{{pila}}" as="p" hint-placeholder-count="3">
+          <div class="afiche" style="position:absolute;top:0;left:0;width:380px;{{p.pos}};{{p.fondo}}">
+            <div style="{{p.forma}}"></div>
+            <div class="txt" style="color:{{p.tinta}}">
+              <div style="font-size:14px;font-weight:700">{{p.fecha}}</div>
+              <div class="nom" style="font-size:76px">{{p.corto}}</div>
+              <div style="font-size:14px;font-weight:600;margin-top:8px">{{p.lugar}}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="max-width:1440px;margin:0 auto;padding:0 40px 32px;display:flex;align-items:center;gap:16px;box-sizing:border-box">
+      <button aria-label="Show anterior" onClick="{{prev}}" style="width:44px;height:44px;border-radius:999px;border:1px solid rgba(247,248,250,.4);background:transparent;color:#F7F8FA;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>
+      </button>
+      <button aria-label="Show siguiente" onClick="{{next}}" style="width:44px;height:44px;border-radius:999px;border:1px solid rgba(247,248,250,.4);background:transparent;color:#F7F8FA;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"></path></svg>
+      </button>
+      <div style="flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+        <sc-for list="{{miniaturas}}" as="m" hint-placeholder-count="4">
+          <button onClick="{{m.ir}}" style="display:flex;flex-direction:column;gap:8px;background:transparent;border:0;padding:0;color:#F7F8FA;text-align:left;cursor:pointer;font:inherit">
+            <span style="height:3px;width:100%;border-radius:999px;background:{{m.barra}}"></span>
+            <span class="senal" style="font-size:20px;line-height:22px;font-weight:800;opacity:{{m.op}}">{{m.nombre}}</span>
+            <span style="font-size:13px;color:#C9CDDA;opacity:{{m.op}}">{{m.lugar}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:56px 0 16px">
+    <div class="tit">
+      <h2 class="senal" style="margin:0;font-size:56px;line-height:52px;font-weight:900">Lo más buscado</h2>
+      <a href="#" style="font-size:15px;font-weight:600">Ver ranking completo</a>
+    </div>
+    <div class="fila">
+      <sc-for list="{{ranking}}" as="p" hint-placeholder-count="6">
+        <button onClick="{{p.elegir}}" aria-label="Ver {{p.nombre}} en destacado" class="tarjeta" style="width:300px;text-decoration:none;color:#161B30;position:relative;padding:0 0 0 56px;background:transparent;border:0;text-align:left;font:inherit;cursor:pointer">
+          <span aria-hidden="true" class="senal" style="position:absolute;left:0;top:-8px;font-size:200px;line-height:1;font-weight:900;color:transparent;-webkit-text-stroke:2px #161B30">{{p.puesto}}</span>
+          <div class="afiche" style="{{p.fondo}}">
+            <div style="{{p.forma}}"></div>
+            <div class="txt" style="color:{{p.tinta}}">
+              <div style="font-size:13px;font-weight:700">{{p.fecha}}</div>
+              <div class="nom" style="font-size:48px">{{p.corto}}</div>
+            </div>
+          </div>
+          <div style="padding:12px 2px 0;display:flex;justify-content:space-between;gap:12px;align-items:baseline">
+            <span style="font-size:14px;line-height:20px;color:#545B73">{{p.lugar}}</span>
+            <span style="font-size:17px;font-weight:700;font-feature-settings:'tnum';white-space:nowrap">{{p.precio}}</span>
+          </div>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:24px 40px 40px">
+    <div class="cats" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+      <sc-for list="{{categorias}}" as="c" hint-placeholder-count="4">
+        <a href="#" style="position:relative;overflow:hidden;height:180px;border-radius:12px;padding:20px;box-sizing:border-box;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;{{c.fondo}}">
+          <div style="{{c.forma}}"></div>
+          <span style="position:relative;font-size:14px;font-weight:600;color:{{c.tinta}}">{{c.cantidad}}</span>
+          <span class="senal" style="position:relative;font-size:56px;line-height:.9;font-weight:900;color:{{c.tinta}}">{{c.nombre}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:16px 0 16px">
+    <div class="tit">
+      <div>
+        <h2 class="senal" style="margin:0;font-size:56px;line-height:52px;font-weight:900">Esta semana en {{ciudad}}</h2>
+        <p style="margin:6px 0 0;font-size:14px;color:#545B73;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13s4.5-4.2 4.5-7.5a4.5 4.5 0 1 0-9 0C2.5 8.8 7 13 7 13z" fill="none" stroke="currentColor" stroke-width="1.4"></path><circle cx="7" cy="5.5" r="1.6" fill="currentColor"></circle></svg>{{ubicacionTxt}}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <sc-for list="{{ciudades}}" as="c" hint-placeholder-count="4">
+          <button onClick="{{c.ir}}" aria-pressed="{{c.activa}}" style="min-height:44px;padding:0 16px;border-radius:999px;border:1px solid {{c.borde}};background:{{c.bg}};color:{{c.fg}};font:500 14px 'Albert Sans',sans-serif;cursor:pointer">{{c.nombre}}</button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="fila">
+      <sc-for list="{{semana}}" as="p" hint-placeholder-count="5">
+        <a href="Selector.dc.html" class="tarjeta" style="width:440px;display:flex;gap:16px;background:#F7F8FA;border-radius:12px;padding:12px;text-decoration:none;color:#161B30;box-sizing:border-box">
+          <div class="afiche" style="width:150px;{{p.fondo}};box-shadow:none">
+            <div style="{{p.forma}}"></div>
+            <div class="txt" style="left:10px;right:10px;bottom:10px;color:{{p.tinta}}">
+              <div class="nom" style="font-size:30px">{{p.corto}}</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;min-width:0;padding:4px 4px 4px 0;flex:1">
+            <span style="font-size:13px;font-weight:700;color:#545B73">{{p.fecha}}</span>
+            <span class="senal" style="font-size:28px;line-height:28px;font-weight:800">{{p.nombre}}</span>
+            <span style="font-size:14px;line-height:20px;color:#545B73">{{p.lugar}}</span>
+            <span style="margin-top:auto;display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+              <span style="font-size:13px;color:{{p.estadoColor}}">{{p.estado}}</span>
+              <span style="font-size:18px;font-weight:700;font-feature-settings:'tnum'">{{p.precio}}</span>
+            </span>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding:56px 0 48px">
+    <div class="tit">
+      <h2 class="senal" style="margin:0;font-size:56px;line-height:52px;font-weight:900">En cartelera</h2>
+      <a href="#" style="font-size:15px;font-weight:600">Todas las películas</a>
+    </div>
+    <div class="fila">
+      <sc-for list="{{cine}}" as="p" hint-placeholder-count="6">
+        <a href="Selector.dc.html" class="tarjeta" style="width:220px;text-decoration:none;color:#161B30">
+          <div class="afiche" style="aspect-ratio:2/3;{{p.fondo}}">
+            <div style="{{p.forma}}"></div>
+            <div class="txt" style="color:{{p.tinta}}">
+              <div class="nom" style="font-size:40px">{{p.corto}}</div>
+              <div style="font-size:12px;font-weight:700;margin-top:6px">{{p.fecha}}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;padding-top:12px">
+            <sc-for list="{{p.horarios}}" as="h" hint-placeholder-count="3">
+              <span style="padding:6px 10px;border-radius:4px;border:1px solid #C5CBD8;font-size:13px;font-weight:600;font-feature-settings:'tnum'">{{h}}</span>
+            </sc-for>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <footer style="background:#161B30;color:#C9CDDA;padding:32px 40px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:14px">
+    <span class="senal" style="font-size:24px;font-weight:900;color:#F7F8FA">Ticking</span>
+    <span>Todos los precios son finales e incluyen el cargo por servicio.</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { slide: 0, sel: null, ciudad: 'Córdoba' }; }
+  forma(tipo, c) {
+    if (tipo === 'disco') return 'position:absolute;width:88%;aspect-ratio:1;border-radius:999px;top:6%;right:-18%;background:' + c;
+    if (tipo === 'franjas') return 'position:absolute;inset:0 0 42% 0;background:repeating-linear-gradient(135deg,' + c + ' 0 16px,transparent 16px 34px)';
+    if (tipo === 'bloque') return 'position:absolute;left:0;right:0;top:0;height:52%;background:' + c;
+    return 'position:absolute;width:150%;aspect-ratio:1;border-radius:999px;left:-25%;top:-78%;border:30px solid ' + c + ';box-sizing:border-box';
+  }
+  afiche(e) {
+    return Object.assign({}, e, { fondo: 'background:' + e.bg, forma: this.forma(e.tipo, e.acento), tinta: e.fg });
+  }
+  eventos() {
+    return [
+      { id: 'lumbre', ciudad: 'CABA', nombre: 'Lumbre: Marea alta', corto: 'Lumbre', fecha: 'Sáb 13 mar', lugar: 'Estadio Más Monumental, CABA', precio: '$92.400', bg: '#FF5A1F', fg: '#161B30', acento: '#FFD23F', tipo: 'disco', banda: '#3A1607', titulo: '#FFB38F', etiqueta: 'Recital', disponibilidad: 'Quedan pocas en campo', bajada: 'La banda cordobesa cierra su gira en River con su show más grande: dos horas y media, escenario con pasarela al campo y los invitados de Marea alta.', cuando: 'Sábado 13 de marzo de 2027, 21 h. Estadio Más Monumental, CABA' },
+      { id: 'noche', ciudad: 'CABA', nombre: 'Noche Eléctrica', corto: 'Noche Eléctrica', fecha: 'Vie 5 mar', lugar: 'Movistar Arena, CABA', precio: '$71.900', bg: '#1B1F5E', fg: '#F7F8FA', acento: '#7FDCEB', tipo: 'franjas', banda: '#10133A', titulo: '#9DE6F2', etiqueta: 'Electrónica', disponibilidad: 'Campo agotado', bajada: 'Seis horas de electrónica con escenario 360 en el centro de la arena. Cuatro artistas, un solo set continuo.', cuando: 'Viernes 5 de marzo de 2027, 22 h. Movistar Arena, CABA' },
+      { id: 'vera', ciudad: 'Córdoba', nombre: 'Vera Solís', corto: 'Vera Solís', fecha: 'Sáb 6 mar', lugar: 'Quality Arena, Córdoba', precio: '$54.300', bg: '#F2C9D6', fg: '#6B1033', acento: '#E8577E', tipo: 'arco', banda: '#4A0E25', titulo: '#F6B8CB', etiqueta: 'Pop', disponibilidad: 'Plateas disponibles', bajada: 'Presenta su segundo disco en Córdoba con banda completa, cuerdas y un bloque acústico en el centro de la arena.', cuando: 'Sábado 6 de marzo de 2027, 21 h. Quality Arena, Córdoba' },
+      { id: 'clasico', ciudad: 'Córdoba', nombre: 'Talleres vs. Belgrano', corto: 'El clásico', fecha: 'Sáb 27 feb', lugar: 'Estadio Mario A. Kempes, Córdoba', precio: '$26.500', bg: '#0B3D91', fg: '#F7F8FA', acento: '#F7F8FA', tipo: 'franjas', banda: '#07224F', titulo: '#9FC0F5', etiqueta: 'Fútbol', disponibilidad: 'Quedan 320 en platea alta', bajada: 'El clásico cordobés por la fecha 6. Elegí platea con vista a todo el campo y mirá la cancha desde tu butaca antes de comprar.', cuando: 'Sábado 27 de febrero de 2027, 19 h. Estadio Kempes, Córdoba' },
+      { id: 'tango', ciudad: 'CABA', nombre: 'La Ruta del Tango', corto: 'Ruta del Tango', fecha: 'Sáb 20 feb', lugar: 'Teatro Gran Rex, CABA', precio: '$48.000', bg: '#141414', fg: '#F2E8D5', acento: '#D7263D', tipo: 'bloque', banda: '#240A0E', titulo: '#F0A0AA', etiqueta: 'Teatro', disponibilidad: 'Plateas disponibles', bajada: 'Orquesta típica, doce bailarines y un recorrido por cien años de tango porteño en una sola noche.', cuando: 'Sábado 20 de febrero de 2027, 20.30 h. Teatro Gran Rex, CABA' },
+      { id: 'sierras', ciudad: 'Córdoba', nombre: 'Festival Sierras', corto: 'Festival Sierras', fecha: '12 al 14 feb', lugar: 'Aeródromo Santa María, Córdoba', precio: '$65.000', bg: '#2E5E3A', fg: '#FFF3B0', acento: '#F2A541', tipo: 'disco', banda: '#14301C', titulo: '#FFE38A', etiqueta: 'Festival', disponibilidad: 'Abono 3 días disponible', bajada: 'Tres días, tres escenarios y más de cuarenta bandas al pie de las sierras. Abono completo o entrada por día.', cuando: 'Del 12 al 14 de febrero de 2027. Aeródromo Santa María de Punilla, Córdoba' },
+      { id: 'risa', ciudad: 'Córdoba', nombre: 'Risa Federal', corto: 'Risa Federal', fecha: 'Jue 25 feb', lugar: 'Teatro del Libertador, Córdoba', precio: '$22.000', bg: '#FFE14D', fg: '#161B30', acento: '#161B30', tipo: 'arco' },
+      { id: 'lago', ciudad: 'CABA', nombre: 'El lago de los cisnes', corto: 'El lago', fecha: 'Dom 7 mar', lugar: 'Teatro Ópera, CABA', precio: '$58.000', bg: '#DDE6F5', fg: '#23305C', acento: '#9DB1DE', tipo: 'disco' },
+      { id: 'puerto', ciudad: 'Rosario', nombre: 'Jazz en el Puerto', corto: 'Jazz Puerto', fecha: 'Vie 26 feb', lugar: 'Teatro El Círculo, Rosario', precio: '$31.000', bg: '#13294B', fg: '#F4D58D', acento: '#2B4C7E', tipo: 'arco' },
+      { id: 'rio', ciudad: 'Rosario', nombre: 'Noche de Cumbia', corto: 'Cumbia', fecha: 'Sáb 27 feb', lugar: 'Metropolitano, Rosario', precio: '$28.500', bg: '#E83F6F', fg: '#FFF2F5', acento: '#FFBF00', tipo: 'franjas' },
+      { id: 'andes', ciudad: 'Mendoza', nombre: 'Cordillera Rock', corto: 'Cordillera', fecha: 'Sáb 27 feb', lugar: 'Arena Maipú, Mendoza', precio: '$47.000', bg: '#5A3E7A', fg: '#F7F8FA', acento: '#8A6BB0', tipo: 'bloque' },
+      { id: 'vino', ciudad: 'Mendoza', nombre: 'Orquesta de los Andes', corto: 'Orquesta', fecha: 'Dom 28 feb', lugar: 'Teatro Independencia, Mendoza', precio: '$24.000', bg: '#7A1E2C', fg: '#F6E7D7', acento: '#A33A4A', tipo: 'disco' }
+    ];
+  }
+  renderVals() {
+    var evs = this.eventos(), self = this, st = this.state;
+    var porId = function (id) { return evs.filter(function (x) { return x.id === id; })[0]; };
+    var destacados = evs.slice(0, 4), s = st.slide, n = destacados.length;
+    var hero = st.sel ? porId(st.sel) : destacados[s];
+    var cola = destacados.filter(function (e) { return e.id !== hero.id; });
+    var pila = [cola[1], cola[0], hero].map(function (e, k) {
+      var pos = k === 2 ? 'z-index:3;transform:translate(0,0) rotate(-2deg)' : (k === 1 ? 'z-index:2;transform:translate(96px,24px) rotate(4deg) scale(.9);opacity:.85' : 'z-index:1;transform:translate(176px,48px) rotate(9deg) scale(.8);opacity:.6');
+      return Object.assign(self.afiche(e), { pos: pos });
+    });
+    var miniaturas = destacados.map(function (e, i) {
+      var activa = !st.sel && i === s;
+      return { nombre: e.corto, lugar: e.lugar, barra: activa ? '#F7F8FA' : 'rgba(247,248,250,.25)', op: activa ? 1 : 0.6, ir: function () { self.setState({ slide: i, sel: null }); } };
+    });
+    var ranking = ['lumbre', 'noche', 'clasico', 'vera', 'sierras', 'tango'].map(function (id, i) {
+      return Object.assign(self.afiche(porId(id)), {
+        puesto: String(i + 1),
+        elegir: function () { self.setState({ sel: id }); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {} }
+      });
+    });
+    var estados = { clasico: ['Quedan 320 en platea alta', '#B4372F'], lago: ['Últimas filas de pullman', '#B4372F'], noche: ['Campo agotado', '#B4372F'], sierras: ['Abono 3 días', '#545B73'] };
+    var semana = evs.filter(function (e) { return e.ciudad === st.ciudad; }).map(function (e) {
+      var est = estados[e.id] || ['Lugares disponibles', '#545B73'];
+      return Object.assign(self.afiche(e), { estado: est[0], estadoColor: est[1] });
+    });
+    var ciudades = ['Córdoba', 'CABA', 'Rosario', 'Mendoza'].map(function (c) {
+      var a = c === st.ciudad;
+      return { nombre: c, activa: a ? 'true' : 'false', bg: a ? '#161B30' : 'transparent', fg: a ? '#F7F8FA' : '#161B30', borde: a ? '#161B30' : '#C5CBD8', ir: function () { self.setState({ ciudad: c }); } };
+    });
+    var cat = function (nombre, cantidad, bg, fg, acento, tipo) { return { nombre: nombre, cantidad: cantidad, fondo: 'background:' + bg, forma: self.forma(tipo, acento), tinta: fg }; };
+    var categorias = [
+      cat('Recitales', '48 shows', '#FF5A1F', '#161B30', '#FF8A5C', 'disco'),
+      cat('Deportes', '23 partidos', '#0B3D91', '#F7F8FA', '#16509F', 'franjas'),
+      cat('Teatro', '31 obras', '#141414', '#F2E8D5', '#2A2A2A', 'bloque'),
+      cat('Cine', '19 películas', '#B7A4FF', '#161B30', '#C9BBFF', 'arco')
+    ];
+    var peli = function (corto, fecha, bg, fg, acento, tipo, horarios) { return { corto: corto, fecha: fecha, fondo: 'background:' + bg, forma: self.forma(tipo, acento), tinta: fg, horarios: horarios }; };
+    var cine = [
+      peli('Órbita 9', 'Estreno, ciencia ficción', '#0E1A2B', '#FFB703', '#1F3A5F', 'arco', ['18:00', '20:30', '23:00']),
+      peli('La casa del puerto', 'Drama', '#C9D6C1', '#1E3022', '#9FB596', 'bloque', ['17:15', '21:40']),
+      peli('Pampa salvaje', 'Aventura', '#E9A23B', '#2B1600', '#F6C66B', 'disco', ['16:00', '19:10', '22:20']),
+      peli('Niebla', 'Terror', '#1A1A1D', '#E8EBF0', '#4E4E57', 'franjas', ['20:00', '23:30']),
+      peli('Viaje a la luna', 'Animación', '#B7E3F0', '#14324A', '#FFFFFF', 'disco', ['14:30', '16:45']),
+      peli('El último tren', 'Suspenso', '#5B1A2E', '#F7D6DF', '#7E2A44', 'arco', ['19:00', '22:00'])
+    ];
+    return {
+      hero: hero, pila: pila, miniaturas: miniaturas, ranking: ranking, semana: semana,
+      ciudad: st.ciudad, ciudades: ciudades,
+      ubicacionTxt: st.ciudad === 'Córdoba' ? 'Según tu ubicación' : 'Elegiste otra ciudad',
+      categorias: categorias, cine: cine,
+      prev: function () { self.setState({ slide: (s - 1 + n) % n, sel: null }); },
+      next: function () { self.setState({ slide: (s + 1) % n, sel: null }); }
+    };
+  }
+}
+</script>
+
+</body>
+</html>
