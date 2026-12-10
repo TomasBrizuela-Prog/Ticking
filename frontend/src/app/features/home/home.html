@@ -1,0 +1,15 @@
+<main class="home">
+  <header>
+    <h1>Ticking</h1>
+    <p class="tagline">Event tickets with 3D seat selection. Coming soon.</p>
+  </header>
+
+  <section class="status-card" aria-labelledby="status-title">
+    <h2 id="status-title">System status</h2>
+    <p class="status" role="status">
+      Backend:
+      <strong [class.is-down]="state() === 'down'">{{ stateLabel() }}</strong>
+    </p>
+    <button type="button" [disabled]="state() === 'checking'" (click)="retry()">Check again</button>
+  </section>
+</main>
