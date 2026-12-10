@@ -1,0 +1,105 @@
+<header class="door-head">
+  <a routerLink="/" class="back">Ticking</a>
+  <h1>Control de puerta</h1>
+</header>
+
+<main class="door">
+  @if (store.events(); as events) {
+    @if (events.length === 0) {
+      <app-empty-state
+        heading="No tenés shows asignados"
+        text="Pedile a la productora que te asigne a un show para validar entradas."
+      />
+    } @else {
+      <label class="field">
+        Show
+        <select #event (change)="store.selectEvent(event.value)">
+          @for (item of events; track item.id) {
+            <option [value]="item.id" [selected]="item.id === store.eventId()">
+              {{ item.name }} · {{ item.venue }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <section class="result-area" aria-live="assertive">
+        @if (store.last(); as last) {
+          <!-- A new element per scan, so two equal results are announced twice. -->
+          @for (record of [last]; track record.id) {
+            <div class="result" [class]="'result is-' + record.outcome">
+              <span class="mark" aria-hidden="true">{{
+                record.outcome === 'valid' ? '✓' : '✕'
+              }}</span>
+              <strong>{{ labels[record.outcome] }}</strong>
+              @if (record.detail) {
+                <span>{{ record.detail }}</span>
+              }
+            </div>
+          }
+        } @else {
+          <p class="muted-text">Escaneá un QR o escribí el código de la entrada.</p>
+        }
+        @if (store.failed()) {
+          <p class="form-error">No pudimos validar. Probá de nuevo.</p>
+        }
+      </section>
+
+      <section class="scanner" aria-label="Cámara">
+        <video #video playsinline muted [hidden]="camera() !== 'on'"></video>
+        @if (camera() === 'on') {
+          <button appButton variant="quiet" type="button" (click)="stopCamera()">
+            Apagar cámara
+          </button>
+        } @else {
+          <button
+            appButton
+            [large]="true"
+            type="button"
+            [disabled]="camera() === 'starting'"
+            (click)="startCamera()"
+          >
+            Escanear con la cámara
+          </button>
+        }
+        @if (camera() === 'denied') {
+          <p class="form-error" role="alert">
+            No pudimos usar la cámara. Revisá el permiso del navegador o escribí el código.
+          </p>
+        }
+      </section>
+
+      <form class="manual" (submit)="$event.preventDefault(); submit(code)">
+        <label class="field">
+          Código de la entrada
+          <input #code type="text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </label>
+        <button appButton variant="quiet" type="submit" [disabled]="store.checking()">
+          Validar
+        </button>
+      </form>
+
+      <section aria-labelledby="history">
+        <h2 id="history" class="panel-title">Últimos escaneos</h2>
+        @if (store.history().length === 0) {
+          <app-empty-state heading="Todavía no escaneaste entradas" />
+        } @else {
+          <ol class="history">
+            @for (record of store.history(); track record.id) {
+              <li>
+                <span class="badge" [class.is-alert]="record.outcome !== 'valid'">
+                  {{ labels[record.outcome] }}
+                </span>
+                <span class="code">{{ record.detail ?? record.code }}</span>
+                <time>{{ record.time }}</time>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    }
+  } @else if (store.failed()) {
+    <app-empty-state heading="No pudimos cargar tus shows">
+      <button type="button" class="link-button" (click)="store.load()">Reintentar</button>
+    </app-empty-state>
+  }
+</main>
