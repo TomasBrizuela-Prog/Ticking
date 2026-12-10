@@ -25,6 +25,21 @@
     <form class="panel" (submit)="$event.preventDefault()">
       @switch (wizard.step()) {
         @case (0) {
+          @if (!id() && organizations().length > 1) {
+            <label class="field">
+              Productora
+              <select
+                #organization
+                (change)="wizard.update({ organizationId: organization.value })"
+              >
+                @for (option of organizations(); track option.id) {
+                  <option [value]="option.id" [selected]="option.id === draft.organizationId">
+                    {{ option.name }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
           <label class="field">
             Nombre del show
             <input #name [value]="draft.name" (input)="wizard.update({ name: name.value })" />
@@ -174,6 +189,9 @@
 
       @if (wizard.problem()) {
         <p class="muted-text" role="status">{{ wizard.problem() }}</p>
+      }
+      @if (saveError()) {
+        <p class="form-error" role="alert">{{ saveError() }}</p>
       }
       <div class="actions-row">
         @if (wizard.step() > 0) {

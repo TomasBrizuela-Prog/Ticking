@@ -12,6 +12,7 @@ const PRODUCER_RAIL: RailItem[] = [
 const ADMIN_RAIL: RailItem[] = [
   { label: 'Resumen', path: '/admin', permission: 'report:read:all', exact: true },
   { label: 'Salas', path: '/admin/venues', permission: 'venue:manage' },
+  { label: 'Productoras', path: '/admin/organizations', permission: 'user:manage' },
   { label: 'Usuarios y roles', path: '/admin/users', permission: 'user:manage' },
   { label: 'Órdenes', path: '/admin/orders', permission: 'order:refund' },
   { label: 'Filas virtuales', path: '/admin/queues', permission: 'queue:manage' },
@@ -51,6 +52,13 @@ const producerRoutes: Routes = [
       import('./features/producer/event-wizard-page').then((m) => m.EventWizardPage),
   },
   {
+    path: 'events/:id/staff',
+    title: 'Personal de puerta | Ticking',
+    canActivate: [permissionGuard('event:update:own')],
+    loadComponent: () =>
+      import('./features/producer/event-staff-page').then((m) => m.EventStaffPage),
+  },
+  {
     path: 'orders',
     title: 'Órdenes de mis shows | Ticking',
     canActivate: [permissionGuard('order:read:own')],
@@ -79,6 +87,13 @@ const adminRoutes: Routes = [
     canActivate: [permissionGuard('venue:manage')],
     loadComponent: () =>
       import('./features/admin/venue-editor-page').then((m) => m.VenueEditorPage),
+  },
+  {
+    path: 'organizations',
+    title: 'Productoras | Ticking',
+    canActivate: [permissionGuard('user:manage')],
+    loadComponent: () =>
+      import('./features/admin/admin-organizations').then((m) => m.AdminOrganizations),
   },
   {
     path: 'users',

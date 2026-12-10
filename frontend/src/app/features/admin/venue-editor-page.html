@@ -15,6 +15,14 @@
           <input #name [value]="values.name" (input)="set({ name: name.value })" />
         </label>
         <label class="field">
+          Ciudad
+          <select #citySelect (change)="city.set(citySelect.value)">
+            @for (name of cities; track name) {
+              <option [value]="name" [selected]="name === city()">{{ name }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
           Tipo
           <select #kind (change)="setKind(kind.value)">
             <option value="theatre" [selected]="values.kind === 'theatre'">Teatro</option>
@@ -67,6 +75,9 @@
               (input)="set({ curve: curve.valueAsNumber })"
             />
           </label>
+        }
+        @if (saveFailed()) {
+          <p class="form-error" role="alert">No pudimos guardar la sala. Probá de nuevo.</p>
         }
         <button appButton type="submit" [disabled]="!values.name.trim() || saving()">
           Guardar sala

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
+import { CITIES } from '../../core/location/cities';
 import { generateVenue } from '../../core/venue/venue-generator';
 import { VenueSpec } from '../../core/venue/venue-spec';
 import { Button } from '../../shared/button/button';
@@ -45,6 +46,9 @@ export class VenueEditorPage {
   protected readonly form = signal<VenueForm | null>(null);
   protected readonly notFound = signal(false);
   protected readonly saving = signal(false);
+  protected readonly saveFailed = signal(false);
+  protected readonly cities = CITIES.map((city) => city.name);
+  protected readonly city = signal<string>(CITIES[0].name);
   protected readonly renderFailed = signal(false);
   /** The stored spec, shown untouched until a field changes. */
   private readonly original = signal<VenueSpec | null>(null);
@@ -101,9 +105,13 @@ export class VenueEditorPage {
       return;
     }
     this.saving.set(true);
-    this.repository.saveVenue(spec).subscribe({
+    this.saveFailed.set(false);
+    this.repository.saveVenue({ ...spec, city: this.city() }).subscribe({
       next: () => void this.router.navigateByUrl('/admin/venues'),
-      error: () => this.saving.set(false),
+      error: () => {
+        this.saving.set(false);
+        this.saveFailed.set(true);
+      },
     });
   }
 
@@ -118,6 +126,7 @@ export class VenueEditorPage {
     this.repository.getVenue(id).subscribe({
       next: (spec) => {
         this.original.set(spec);
+        this.city.set(spec.city ?? this.city());
         this.form.set(formFromSpec(spec));
       },
       error: () => this.notFound.set(true),
