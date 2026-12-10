@@ -1,0 +1,1 @@
+-- Baseline migration. Intentionally empty: each module adds its own tables in later versions.

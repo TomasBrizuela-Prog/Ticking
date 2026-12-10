@@ -1,0 +1,10 @@
+# Local development against the services in docker-compose.yml.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${TICKING_POSTGRES_PORT:5433}/ticking
+    username: ticking
+    password: ticking
+  data:
+    redis:
+      host: localhost
+      port: ${TICKING_REDIS_PORT:6379}
