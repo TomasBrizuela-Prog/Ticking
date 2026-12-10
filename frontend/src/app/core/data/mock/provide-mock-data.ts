@@ -11,7 +11,7 @@ import { MockInventoryRepository } from './mock-inventory.repository';
 import { MockOrdersRepository } from './mock-orders.repository';
 import { MockVenuesRepository } from './mock-venues.repository';
 
-/** Replace these providers with HTTP implementations once the API exists. */
+/** In-memory fakes of the buying flow, for unit tests. The application uses the backend. */
 export function provideMockData(): Provider[] {
   return [
     MockDatabase,

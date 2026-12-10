@@ -15,12 +15,28 @@ spring:
         enabled: false
 
 management:
+  health:
+    # A mail server that is down delays e-mails; it does not make the application unhealthy.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
         include: health
 
 ticking:
+  mail:
+    from: ${TICKING_MAIL_FROM:entradas@ticking.local}
+    # How often pending e-mails are sent.
+    dispatch-interval: 5s
+  reservations:
+    hold-duration: 10m
+  ticketing:
+    # Signs the QR codes. At least 32 characters; defaults to the JWT secret.
+    signing-secret: ${TICKING_TICKET_SECRET:${ticking.auth.jwt-secret}}
+  payments:
+    # Approves payments without charging. Never enable it where money is expected.
+    simulated: false
   auth:
     # Required: a random string of at least 32 characters.
     jwt-secret: ${TICKING_JWT_SECRET:}

@@ -35,11 +35,11 @@ const COUNT = new Intl.NumberFormat('es-AR');
           </section>
           <section class="panel" aria-labelledby="occupancy">
             <h2 id="occupancy" class="panel-title">Ocupación por sector</h2>
-            <app-meter-list [items]="occupancy()" />
-          </section>
-          <section class="panel" aria-labelledby="funnel">
-            <h2 id="funnel" class="panel-title">Embudo de compra</h2>
-            <app-meter-list [items]="funnel()" />
+            @if (occupancy().length) {
+              <app-meter-list [items]="occupancy()" />
+            } @else {
+              <p class="muted-text">Todavía no vendiste entradas.</p>
+            }
           </section>
         </div>
       }
@@ -58,16 +58,6 @@ export class ProducerDashboard {
       detail: `${Math.round((sold / capacity) * 100)} % (${this.count(sold)} de ${this.count(capacity)})`,
     })),
   );
-
-  protected readonly funnel = computed(() => {
-    const steps = this.dashboard()?.funnel ?? [];
-    const first = steps[0]?.count || 1;
-    return steps.map(({ step, count }) => ({
-      label: step,
-      ratio: count / first,
-      detail: `${this.count(count)} (${Math.round((count / first) * 100)} %)`,
-    }));
-  });
 
   protected count(value: number): string {
     return COUNT.format(value);

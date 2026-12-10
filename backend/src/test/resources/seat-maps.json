@@ -1,0 +1,72 @@
+[
+  {
+    "id": "monumental",
+    "seats": 486,
+    "sha256": "13ff54d50c5f39c067c62764dfd594130300781f5639097e09ee6543bf03e600"
+  },
+  {
+    "id": "movistar-arena",
+    "seats": 486,
+    "sha256": "0ac524b71e3de78a438ecc7f3d6ec4fcdaac66cb9fc4de4243006a7ca75dec5a"
+  },
+  {
+    "id": "quality-arena",
+    "seats": 486,
+    "sha256": "576cccc70999e4a5ba2b45afcf5ca7fbc36ccedd05b94888316efece1c01d417"
+  },
+  {
+    "id": "kempes",
+    "seats": 486,
+    "sha256": "21abab8c7d161c69a63358c5f498aa640e877d56352ff87bf6f6868fe9c9070c"
+  },
+  {
+    "id": "aerodromo",
+    "seats": 486,
+    "sha256": "60c5c2ea6450d620cc3786809b63b9dee50afc7975c6364ce356a1de087ea95e"
+  },
+  {
+    "id": "metropolitano",
+    "seats": 486,
+    "sha256": "769e2249390b047655e15a865e825659b06344cc943c03c558713429f61ad07b"
+  },
+  {
+    "id": "arroyito",
+    "seats": 486,
+    "sha256": "0032a07c889ca8703e0981e6049a17310a321a57239207180e7dffeb1ac7cf6a"
+  },
+  {
+    "id": "arena-maipu",
+    "seats": 486,
+    "sha256": "96efd9f8f9e9ab482c03a139bee3101c293623bcb782ff4cf8733c4025bb5c94"
+  },
+  {
+    "id": "gran-rex",
+    "seats": 216,
+    "sha256": "7c49fad082dbe5be459b222d0f5402bf32edfd2ea3007bf94f3c3f08ddac7fcf"
+  },
+  {
+    "id": "libertador",
+    "seats": 216,
+    "sha256": "4fc57a16f71728f4ddf2e165536ae489cf6bae467c1fb207eb25de01eff2c618"
+  },
+  {
+    "id": "opera",
+    "seats": 216,
+    "sha256": "148e9e570d49c625dc91f51a7d825317c3e2c3e9d7c36b25a1adecebc5d1e69a"
+  },
+  {
+    "id": "circulo",
+    "seats": 216,
+    "sha256": "aeff4a119aa7c070ba5b20b9d1231c71456dcb8d5fa4a436670bf1db9a6f40e7"
+  },
+  {
+    "id": "independencia",
+    "seats": 216,
+    "sha256": "2cbd4e8109ca64ce8b44e4e172fb21aaf9a901959280d089cf9db8d77c699d63"
+  },
+  {
+    "id": "cinema-room-1",
+    "seats": 134,
+    "sha256": "1f3bbaff54d0be8714c3a6dc40895dc333cd070fc4eed591a27609310861b4b8"
+  }
+]

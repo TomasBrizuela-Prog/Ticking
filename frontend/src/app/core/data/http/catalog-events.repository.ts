@@ -1,73 +1,83 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
-import { MockEventsRepository } from '../mock/mock-events.repository';
+import { catchError, map, Observable, of, share, throwError } from 'rxjs';
+import { categoriesFor } from '../categories';
 import { Category, CityName, EventSummary, Movie, SearchFilters } from '../models';
 import { DataError, EventsRepository } from '../repositories';
 import { filterEvents } from '../search-events';
-import { PublishedEvent, toEventSummary } from './published-event';
+import { EventPresentation, PublishedEvent, toEventSummary } from './published-event';
 
-/** Events published by organizers have a UUID; the sample ones have a readable id. */
-const PUBLISHED_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+type Rank = 'featuredRank' | 'popularRank';
 
-/**
- * The public catalog: events published in the backend next to the sample content. If the
- * backend cannot be reached, the site still shows the samples.
- */
+/** The public catalog. If the backend cannot be reached, the lists come back empty. */
 @Injectable()
 export class CatalogEventsRepository implements EventsRepository {
   private readonly http = inject(HttpClient);
-  private readonly samples = inject(MockEventsRepository);
+  /** The home page asks for several lists at once: they share one request. */
+  private readonly all$ = this.http.get<PublishedEvent[]>('/api/events').pipe(
+    catchError(() => of<PublishedEvent[]>([])),
+    share(),
+  );
 
+  /** Events created by organizers, which have no place in the curated sections. */
   getPublished(): Observable<EventSummary[]> {
-    return this.http.get<PublishedEvent[]>('/api/events').pipe(
-      map((events) => events.map(toEventSummary)),
-      catchError(() => of([])),
-    );
+    return this.select((event) => !event.presentation);
   }
 
   getFeatured(): Observable<EventSummary[]> {
-    return this.samples.getFeatured();
+    return this.ranked('featuredRank');
   }
 
   getMostSearched(): Observable<EventSummary[]> {
-    return this.samples.getMostSearched();
+    return this.ranked('popularRank');
   }
 
   getThisWeek(city: CityName): Observable<EventSummary[]> {
-    return forkJoin([this.getPublished(), this.samples.getThisWeek(city)]).pipe(
-      map(([published, samples]) => [
-        ...published.filter((event) => event.city === city),
-        ...samples,
-      ]),
-    );
+    return this.select((event) => event.city === city && !event.presentation?.movie);
   }
 
   getCategories(): Observable<Category[]> {
-    return this.samples.getCategories();
+    return this.select(() => true).pipe(map(categoriesFor));
   }
 
   getMovies(): Observable<Movie[]> {
-    return this.samples.getMovies();
-  }
-
-  search(filters: SearchFilters): Observable<EventSummary[]> {
-    return forkJoin([this.getPublished(), this.samples.search(filters)]).pipe(
-      map(([published, samples]) =>
-        [...filterEvents(published, filters), ...samples].sort((a, b) =>
-          a.startsAt.localeCompare(b.startsAt),
-        ),
+    return this.all$.pipe(
+      map((events) =>
+        events.flatMap((event) => {
+          const movie = event.presentation?.movie;
+          return movie
+            ? [{ id: event.id, title: event.name, poster: toEventSummary(event).poster, ...movie }]
+            : [];
+        }),
       ),
     );
   }
 
+  search(filters: SearchFilters): Observable<EventSummary[]> {
+    return this.select(() => true).pipe(map((events) => filterEvents(events, filters)));
+  }
+
   getById(id: string): Observable<EventSummary> {
-    if (!PUBLISHED_ID.test(id)) {
-      return this.samples.getById(id);
-    }
-    return this.http.get<PublishedEvent>(`/api/events/${id}`).pipe(
+    return this.http.get<PublishedEvent>(`/api/events/${encodeURIComponent(id)}`).pipe(
       map(toEventSummary),
       catchError(() => throwError(() => new DataError('NOT_FOUND'))),
+    );
+  }
+
+  /** Soonest first, as the backend sends them. */
+  private select(keep: (event: PublishedEvent) => boolean): Observable<EventSummary[]> {
+    return this.all$.pipe(map((events) => events.filter(keep).map(toEventSummary)));
+  }
+
+  private ranked(rank: Rank): Observable<EventSummary[]> {
+    const position = (presentation: EventPresentation | null | undefined) => presentation?.[rank];
+    return this.all$.pipe(
+      map((events) =>
+        events
+          .filter((event) => position(event.presentation) !== undefined)
+          .sort((a, b) => position(a.presentation)! - position(b.presentation)!)
+          .map(toEventSummary),
+      ),
     );
   }
 }

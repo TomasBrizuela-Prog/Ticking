@@ -1,5 +1,9 @@
 # Local development against the services in docker-compose.yml.
 spring:
+  # Mailpit from docker-compose.yml. Read the mail at http://localhost:8025
+  mail:
+    host: localhost
+    port: 1025
   # Variables from the .env file at the repository root, if there is one.
   config:
     import: optional:file:../.env[.properties]
@@ -14,6 +18,8 @@ spring:
 
 # Development values only. Never use them anywhere else.
 ticking:
+  payments:
+    simulated: true
   auth:
     jwt-secret: ${TICKING_JWT_SECRET:local-development-secret-not-for-production}
     # Plain HTTP on localhost.

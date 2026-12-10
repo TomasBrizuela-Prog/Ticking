@@ -12,7 +12,6 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { provideAuth } from './core/auth/provide-auth';
 import { provideBackoffice } from './core/backoffice/provide-backoffice';
 import { provideCatalog } from './core/data/http/provide-catalog';
-import { provideMockData } from './core/data/mock/provide-mock-data';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,7 +27,6 @@ export const appConfig: ApplicationConfig = {
       // Lets a link to the current section scroll to it again.
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
     ),
-    ...provideMockData(),
     ...provideCatalog(),
     ...provideBackoffice(),
   ],

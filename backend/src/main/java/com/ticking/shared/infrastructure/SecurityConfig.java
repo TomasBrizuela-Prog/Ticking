@@ -45,7 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/providers")
                         .permitAll()
                         // The public catalog.
-                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/venues", "/api/venues/*")
+                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/events/*/inventory", "/api/venues", "/api/venues/*")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,

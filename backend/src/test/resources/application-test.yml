@@ -1,3 +1,8 @@
 ticking:
+  mail:
+    # Tests send the pending e-mails themselves.
+    dispatch-interval: 1h
   auth:
     jwt-secret: integration-test-secret-integration-test-secret
+  payments:
+    simulated: true

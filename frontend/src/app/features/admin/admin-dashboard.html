@@ -62,7 +62,6 @@
 
   @if (sales(); as data) {
     <h2 class="sales-title">Ventas</h2>
-    <p class="notice">Datos de ejemplo: las compras todavía no pasan por el servidor.</p>
     <dl class="stats">
       <div class="panel">
         <dt>Recaudación</dt>
@@ -80,7 +79,11 @@
       </section>
       <section class="panel" aria-labelledby="top">
         <h3 id="top" class="panel-title">Shows con más ventas</h3>
-        <app-meter-list [items]="topEvents()" />
+        @if (topEvents().length) {
+          <app-meter-list [items]="topEvents()" />
+        } @else {
+          <p class="muted-text">Todavía no hay ventas.</p>
+        }
       </section>
     </div>
   }
