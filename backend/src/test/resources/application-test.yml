@@ -1,0 +1,3 @@
+ticking:
+  auth:
+    jwt-secret: integration-test-secret-integration-test-secret
