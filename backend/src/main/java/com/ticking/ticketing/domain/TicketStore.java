@@ -42,6 +42,14 @@ public class TicketStore {
                 .list();
     }
 
+    /** The tickets of an order that still let someone in. */
+    public List<Ticket> findValidByOrder(UUID orderId) {
+        return jdbc.sql(SELECT + "where order_id = ? and voided_at is null order by sector_name, row_label, seat_number")
+                .param(orderId)
+                .query(TicketStore::map)
+                .list();
+    }
+
     public Optional<Ticket> find(UUID id) {
         return jdbc.sql(SELECT + "where id = ?").param(id).query(TicketStore::map).optional();
     }

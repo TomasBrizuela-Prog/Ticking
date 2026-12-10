@@ -12,6 +12,7 @@ public record Order(
         Status status,
         long total,
         long serviceFee,
+        String buyerEmail,
         String eventName,
         String venueLabel,
         Instant startsAt,

@@ -6,16 +6,21 @@ import com.ticking.catalog.api.EventDirectory.ManagedEvent;
 import com.ticking.orders.domain.OrderService;
 import com.ticking.orders.domain.SalesReports;
 import com.ticking.orders.domain.SalesStore;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Orders and sales for the people who run the events. */
@@ -57,6 +62,19 @@ class BackofficeOrderController {
     @PreAuthorize("hasAuthority('report:read:own')")
     SalesReports.Report ownSales(Authentication authentication) {
         return reports.report(visibleTo(authentication));
+    }
+
+    @PostMapping("/api/producer/orders/{id}/resend")
+    @PreAuthorize("hasAuthority('order:resend:own')")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void resend(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody ResendRequest request,
+            Authentication authentication) {
+        Set<UUID> visible = visibleTo(authentication).stream()
+                .map(ManagedEvent::id)
+                .collect(Collectors.toSet());
+        orders.resendForEvents(visible, id, request.idempotencyKey());
     }
 
     /** A producer sees the events of their organizations; an admin sees every one. */

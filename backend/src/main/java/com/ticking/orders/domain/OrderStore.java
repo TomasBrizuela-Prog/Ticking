@@ -15,8 +15,8 @@ import org.springframework.stereotype.Repository;
 public class OrderStore {
 
     private static final String SELECT = """
-            select id, user_id, event_id, hold_id, status, total, service_fee, event_name, venue_label,
-                   starts_at, expires_at
+            select id, user_id, event_id, hold_id, status, total, service_fee, buyer_email, event_name,
+                   venue_label, starts_at, expires_at
             from orders
             """;
 
@@ -109,6 +109,7 @@ public class OrderStore {
                 Order.Status.valueOf(row.getString("status")),
                 row.getLong("total"),
                 row.getLong("service_fee"),
+                row.getString("buyer_email"),
                 row.getString("event_name"),
                 row.getString("venue_label"),
                 row.getTimestamp("starts_at").toInstant(),

@@ -2,15 +2,18 @@ package com.ticking.orders.domain;
 
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.catalog.api.EventDirectory.EventOnSale;
+import com.ticking.orders.api.OrderEvents;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.reservations.api.SeatHolds.HeldPurchase;
 import com.ticking.shared.api.ApiException;
 import com.ticking.ticketing.api.TicketIssuer;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +27,7 @@ public class OrderService {
     private final EventDirectory events;
     private final TicketIssuer tickets;
     private final ObjectProvider<PaymentGateway> gateway;
+    private final ApplicationEventPublisher published;
 
     /** Idempotent per hold: asking again returns the same order. */
     @Transactional
@@ -46,6 +50,7 @@ public class OrderService {
                 Order.Status.PENDING,
                 hold.total(),
                 serviceFeeIncludedIn(hold.total()),
+                null,
                 event.name(),
                 event.venueLabel(),
                 event.startsAt(),
@@ -80,6 +85,7 @@ public class OrderService {
             holds.sell(order.holdId());
             orders.markPaid(orderId, buyerEmail);
             tickets.issue(paidOrder(order, buyerEmail));
+            published.publishEvent(new OrderEvents.Paid(receipt(order, buyerEmail)));
         } else {
             orders.markRejected(orderId);
         }
@@ -104,7 +110,35 @@ public class OrderService {
         holds.cancelSale(order.holdId());
         orders.markRefunded(orderId);
         payments.refund(orderId, order.total());
+        published.publishEvent(new OrderEvents.Refunded(receipt(order, order.buyerEmail())));
         return orders.find(orderId).orElseThrow();
+    }
+
+    /** Sends the buyer their tickets again. */
+    @Transactional
+    public void resend(UUID userId, UUID orderId, String requestKey) {
+        requestResend(ownedBy(orders.find(orderId).orElseThrow(OrderService::notFound), userId), requestKey);
+    }
+
+    /** The same, asked by who runs the event. Orders of other events do not exist for them. */
+    @Transactional
+    public void resendForEvents(Set<UUID> eventIds, UUID orderId, String requestKey) {
+        Order order = orders.find(orderId)
+                .filter(found -> eventIds.contains(found.eventId()))
+                .orElseThrow(OrderService::notFound);
+        requestResend(order, requestKey);
+    }
+
+    private void requestResend(Order order, String requestKey) {
+        if (order.status() != Order.Status.PAID) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only paid orders have tickets to send.");
+        }
+        published.publishEvent(new OrderEvents.ResendRequested(receipt(order, order.buyerEmail()), requestKey));
+    }
+
+    private static OrderEvents.Receipt receipt(Order order, String buyerEmail) {
+        return new OrderEvents.Receipt(
+                order.id(), buyerEmail, order.eventName(), order.venueLabel(), order.startsAt(), order.total());
     }
 
     private PaymentGateway paymentGateway() {

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -55,6 +57,15 @@ class OrderController {
             Authentication authentication) {
         return OrderResponse.of(orders.pay(
                 scope.userId(authentication), id, request.buyerEmail(), request.simulateRejection()));
+    }
+
+    @PostMapping("/{id}/resend")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void resend(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody ResendRequest request,
+            Authentication authentication) {
+        orders.resend(scope.userId(authentication), id, request.idempotencyKey());
     }
 
     record OrderRequest(@NotNull UUID holdId) {}

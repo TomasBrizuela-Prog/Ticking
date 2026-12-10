@@ -15,12 +15,20 @@ spring:
         enabled: false
 
 management:
+  health:
+    # A mail server that is down delays e-mails; it does not make the application unhealthy.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
         include: health
 
 ticking:
+  mail:
+    from: ${TICKING_MAIL_FROM:entradas@ticking.local}
+    # How often pending e-mails are sent.
+    dispatch-interval: 5s
   reservations:
     hold-duration: 10m
   ticketing:
