@@ -1,0 +1,58 @@
+import { GENERATED_POSTER_PALETTE } from '../../backoffice/mock-backoffice.data';
+import { CategoryId, CityName, EventSummary } from '../models';
+
+/** A published event as `/api/events` returns it. Prices are final, in cents. */
+export interface PublishedEvent {
+  id: string;
+  name: string;
+  category: CategoryId;
+  description: string;
+  flyerUrl: string | null;
+  venueId: string;
+  venueName: string;
+  city: CityName;
+  /** ISO instants, soonest first. */
+  performances: string[];
+  prices: { zoneId: string; zoneName: string; price: number }[];
+}
+
+const DAY = new Intl.DateTimeFormat('es-AR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'America/Argentina/Buenos_Aires',
+});
+
+/** "Sáb 1 may" */
+export function shortDate(instant: string): string {
+  const text = DAY.format(new Date(instant)).replace(/[.,]/g, '');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function toEventSummary(event: PublishedEvent): EventSummary {
+  const startsAt = event.performances[0];
+  return {
+    id: event.id,
+    name: event.name,
+    shortName: event.name,
+    category: event.category,
+    city: event.city,
+    venue: `${event.venueName}, ${event.city}`,
+    venueId: event.venueId,
+    dateLabel: shortDate(startsAt),
+    startsAt,
+    fromPrice: Math.min(...event.prices.map((price) => price.price)),
+    availability: { label: 'Lugares disponibles', level: 'available' },
+    poster: {
+      palette: GENERATED_POSTER_PALETTE,
+      shape: 'stripes',
+      imageUrl: event.flyerUrl ?? undefined,
+    },
+    description: event.description || undefined,
+    zonePrices: event.prices.map(({ zoneId, zoneName, price }) => ({
+      id: zoneId,
+      name: zoneName,
+      price,
+    })),
+  };
+}

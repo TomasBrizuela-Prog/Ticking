@@ -44,6 +44,35 @@
   }
 </section>
 
+@if (published().length) {
+  <section class="week" aria-labelledby="published-title">
+    <app-section-header heading="Recién publicados" headingId="published-title" />
+    <app-carousel-row label="Shows recién publicados">
+      @for (event of published(); track event.id; let index = $index) {
+        <a class="week-card tarjeta" [style.--order]="index" [routerLink]="['/events', event.id]">
+          <app-poster
+            size="thumb"
+            aria-hidden="true"
+            [name]="event.shortName"
+            [palette]="event.poster.palette"
+            [shape]="event.poster.shape"
+            [imageUrl]="event.poster.imageUrl"
+          />
+          <span class="week-info">
+            <span class="week-date">{{ event.dateLabel }}</span>
+            <span class="week-name senal">{{ event.name }}</span>
+            <span class="muted">{{ event.venue }}</span>
+            <span class="week-footer">
+              <span class="availability">{{ event.availability.label }}</span>
+              <app-price class="week-price" [amount]="event.fromPrice" />
+            </span>
+          </span>
+        </a>
+      }
+    </app-carousel-row>
+  </section>
+}
+
 <section appReveal id="semana" class="week" aria-labelledby="week-title">
   <app-section-header [heading]="'Esta semana en ' + location.city()" headingId="week-title">
     <p sectionHint class="hint">

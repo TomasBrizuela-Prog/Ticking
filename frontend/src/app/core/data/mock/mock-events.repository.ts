@@ -26,6 +26,10 @@ export function findMockEvent(id: string): EventSummary {
 export class MockEventsRepository implements EventsRepository {
   private readonly latency = inject(MOCK_LATENCY);
 
+  getPublished(): Observable<EventSummary[]> {
+    return respond(this.latency, () => []);
+  }
+
   getFeatured(): Observable<EventSummary[]> {
     return respond(this.latency, () => FEATURED_IDS.map(findMockEvent));
   }

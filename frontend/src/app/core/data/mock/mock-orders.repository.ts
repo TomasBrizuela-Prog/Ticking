@@ -3,7 +3,7 @@ import { map, mergeMap, Observable } from 'rxjs';
 import { generateVenue } from '../../venue/venue-generator';
 import { VenueLayout } from '../../venue/venue-layout';
 import { EventSummary, Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
-import { DataError, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
+import { DataError, EVENTS_REPOSITORY, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
 import { MockDatabase } from './mock-database';
 import { findMockEvent } from './mock-events.repository';
 import { MOCK_LATENCY, respond } from './mock-latency';
@@ -44,6 +44,7 @@ export function serviceFeeIncludedIn(total: number): number {
 export class MockOrdersRepository implements OrdersRepository {
   private readonly database = inject(MockDatabase);
   private readonly venues = inject(VENUES_REPOSITORY);
+  private readonly events = inject(EVENTS_REPOSITORY);
   private readonly latency = inject(MOCK_LATENCY);
 
   createOrder(holdId: string): Observable<Order> {
@@ -77,12 +78,12 @@ export class MockOrdersRepository implements OrdersRepository {
 
   pay(orderId: string, payment: PaymentRequest): Observable<Order> {
     return respond(this.latency, () => this.requireOrder(orderId)).pipe(
-      mergeMap((order) => {
-        const event = findMockEvent(order.eventId);
-        return this.venues
+      mergeMap((order) => this.events.getById(order.eventId)),
+      mergeMap((event) =>
+        this.venues
           .getSpec(event.venueId)
-          .pipe(map((spec) => this.settle(orderId, payment, event, generateVenue(spec))));
-      }),
+          .pipe(map((spec) => this.settle(orderId, payment, event, generateVenue(spec)))),
+      ),
     );
   }
 
@@ -102,10 +103,14 @@ export class MockOrdersRepository implements OrdersRepository {
 
   private summarize(id: string, tickets: Ticket[]): PurchaseSummary {
     const [first] = tickets;
-    // Seeded and past orders are not kept in memory: estimate them from the event price.
+    // Orders are not kept after a reload: add up the tickets. The seeded sample tickets
+    // have no price, so those are estimated from the event.
     const total =
       this.database.orders.get(id)?.total ??
-      findMockEvent(first.eventId).fromPrice * tickets.length;
+      tickets.reduce(
+        (sum, ticket) => sum + (ticket.price ?? findMockEvent(ticket.eventId).fromPrice),
+        0,
+      );
     return {
       id,
       eventId: first.eventId,
@@ -172,6 +177,7 @@ export class MockOrdersRepository implements OrdersRepository {
         row: seat.row,
         number: seat.number,
         gate: sector?.gate ?? 'A',
+        price: seat.price,
         buyerEmail,
         token: createTicketToken(id, event.id, seat.seatId),
       };

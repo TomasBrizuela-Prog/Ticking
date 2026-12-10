@@ -75,6 +75,10 @@ export interface EventSummary {
   availability: Availability;
   poster: PosterArt;
   hero?: HeroContent;
+  /** Written by the organizer of a published event. */
+  description?: string;
+  /** Final price of each venue zone, when the organizer set them. */
+  zonePrices?: PriceZone[];
 }
 
 export interface Movie {
@@ -165,6 +169,8 @@ export interface Ticket {
   row: string | null;
   number: number | null;
   gate: string;
+  /** What was paid for this ticket, in cents. */
+  price?: Cents;
   buyerEmail: string;
   /** Signed token encoded in the QR code. */
   token: string;

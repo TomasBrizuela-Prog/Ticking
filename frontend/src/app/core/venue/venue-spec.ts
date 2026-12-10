@@ -10,6 +10,7 @@ export interface ZoneSpec {
 interface VenueSpecBase {
   id: string;
   name: string;
+  city?: string;
   zones: ZoneSpec[];
 }
 
