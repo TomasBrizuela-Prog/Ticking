@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { permissionGuard } from './core/auth/auth.guards';
+import { adminHomeGuard, permissionGuard } from './core/auth/auth.guards';
 import { RailItem } from './core/layout/backoffice-shell';
 import { queueGuard } from './core/queue/queue-access';
 
@@ -167,6 +167,7 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         title: 'Ticking',
+        canActivate: [adminHomeGuard],
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {

@@ -1,60 +1,85 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
+import { RouterLink } from '@angular/router';
+import { catchError, map, Observable, of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { ADMIN_USERS_REPOSITORY } from '../../core/backoffice/admin-users.repository';
+import {
+  ADMIN_REPOSITORY,
+  PRODUCER_REPOSITORY,
+} from '../../core/backoffice/backoffice.repositories';
+import { ORGANIZATIONS_REPOSITORY } from '../../core/backoffice/organizations.repository';
 import { BarChart } from '../../shared/charts/bar-chart';
 import { MeterList } from '../../shared/charts/meter-list';
+import { Button } from '../../shared/button/button';
+import { EmptyState } from '../../shared/empty-state/empty-state';
 import { formatPrice } from '../../shared/price/format-price';
 
+const LISTED_EVENTS = 6;
+
+/** A failed request leaves its figure blank instead of breaking the whole panel. */
+function orNull<T>(request: Observable<T>): Observable<T | null> {
+  return request.pipe(catchError(() => of(null)));
+}
+
+/** The admin's home: the real state of the platform first, then the sample sales figures. */
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [BarChart, MeterList],
-  template: `
-    <div class="page">
-      <h1 class="page-title">Resumen de la plataforma</h1>
-      @if (dashboard(); as data) {
-        <dl class="stats">
-          <div class="panel">
-            <dt>Recaudación</dt>
-            <dd>{{ price(data.revenue) }}</dd>
-          </div>
-          <div class="panel">
-            <dt>Entradas vendidas</dt>
-            <dd>{{ count(data.ticketsSold) }}</dd>
-          </div>
-          <div class="panel">
-            <dt>Shows publicados</dt>
-            <dd>{{ data.publishedEvents }}</dd>
-          </div>
-          <div class="panel">
-            <dt>Productoras</dt>
-            <dd>{{ data.organizations }}</dd>
-          </div>
-        </dl>
-        <div class="grid-2">
-          <section class="panel" aria-labelledby="sales">
-            <h2 id="sales" class="panel-title">Entradas vendidas por día</h2>
-            <app-bar-chart caption="Entradas vendidas por día" [points]="data.salesPerDay" />
-          </section>
-          <section class="panel" aria-labelledby="top">
-            <h2 id="top" class="panel-title">Shows con más ventas</h2>
-            <app-meter-list [items]="topEvents()" />
-          </section>
-        </div>
-      }
-    </div>
-  `,
+  imports: [BarChart, Button, EmptyState, MeterList, RouterLink],
+  templateUrl: './admin-dashboard.html',
+  styleUrl: './admin-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminDashboard {
-  protected readonly dashboard = toSignal(inject(ADMIN_REPOSITORY).getDashboard());
-  protected readonly price = formatPrice;
-  protected readonly count = (value: number) => value.toLocaleString('es-AR');
+  private readonly repository = inject(ADMIN_REPOSITORY);
+  protected readonly auth = inject(AuthService);
+
+  protected readonly events = toSignal(orNull(inject(PRODUCER_REPOSITORY).getEvents()));
+  private readonly venues = toSignal(
+    orNull(this.repository.getVenues().pipe(map((list) => list.length))),
+  );
+  private readonly organizations = toSignal(
+    orNull(
+      inject(ORGANIZATIONS_REPOSITORY)
+        .list()
+        .pipe(map((list) => list.length)),
+    ),
+  );
+  private readonly users = toSignal(
+    orNull(
+      inject(ADMIN_USERS_REPOSITORY)
+        .list('', 0)
+        .pipe(map((page) => page.total)),
+    ),
+  );
+  protected readonly sales = toSignal(this.repository.getDashboard());
+
+  protected readonly listed = computed(() => this.events()?.slice(0, LISTED_EVENTS) ?? []);
+
+  protected readonly figures = computed(() => {
+    const events = this.events();
+    const published = events?.filter((event) => event.status === 'published').length;
+    return [
+      { label: 'Shows publicados', value: published, path: '/producer/events' },
+      {
+        label: 'Borradores',
+        value: events ? events.length - (published ?? 0) : undefined,
+        path: '/producer/events',
+      },
+      { label: 'Salas', value: this.venues(), path: '/admin/venues' },
+      { label: 'Productoras', value: this.organizations(), path: '/admin/organizations' },
+      { label: 'Usuarios', value: this.users(), path: '/admin/users' },
+    ];
+  });
 
   protected readonly topEvents = computed(() =>
-    (this.dashboard()?.topEvents ?? []).map(({ name, sold, capacity }) => ({
+    (this.sales()?.topEvents ?? []).map(({ name, sold, capacity }) => ({
       label: name,
       ratio: sold / capacity,
       detail: `${Math.round((sold / capacity) * 100)} % vendido`,
     })),
   );
+
+  protected readonly price = formatPrice;
+  protected readonly count = (value: number) => value.toLocaleString('es-AR');
 }

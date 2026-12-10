@@ -1,0 +1,87 @@
+<div class="page">
+  <div class="page-head">
+    <h1 class="page-title">Hola, {{ auth.user()?.displayName }}</h1>
+    <div class="actions-row">
+      <a appButton variant="quiet" routerLink="/admin/venues/new">Nueva sala</a>
+      <a appButton routerLink="/producer/events/new">Crear show</a>
+    </div>
+  </div>
+
+  <ul class="figures" aria-label="Estado de la plataforma">
+    @for (figure of figures(); track figure.label) {
+      <li>
+        <a class="panel" [routerLink]="figure.path">
+          <span class="muted-text">{{ figure.label }}</span>
+          <strong>{{ figure.value ?? '—' }}</strong>
+        </a>
+      </li>
+    }
+  </ul>
+
+  <section class="panel" aria-labelledby="events-title">
+    <h2 id="events-title" class="panel-title">Shows</h2>
+    @if (events() === null) {
+      <p class="form-error">
+        No pudimos cargar los shows. Revisá que el servidor esté funcionando.
+      </p>
+    } @else if (events() && listed().length === 0) {
+      <app-empty-state heading="Todavía no hay shows" text="Creá el primero." />
+    } @else {
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Show</th>
+              <th scope="col">Sala</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of listed(); track event.id) {
+              <tr>
+                <td>
+                  <span class="senal">{{ event.name }}</span>
+                </td>
+                <td>{{ event.venueName }}</td>
+                <td>{{ event.dateLabel }}</td>
+                <td>
+                  <span class="badge" [class.is-strong]="event.status === 'published'">
+                    {{ event.status === 'published' ? 'Publicado' : 'Borrador' }}
+                  </span>
+                </td>
+                <td><a [routerLink]="['/producer/events', event.id, 'edit']">Editar</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (sales(); as data) {
+    <h2 class="sales-title">Ventas</h2>
+    <p class="notice">Datos de ejemplo: las compras todavía no pasan por el servidor.</p>
+    <dl class="stats">
+      <div class="panel">
+        <dt>Recaudación</dt>
+        <dd>{{ price(data.revenue) }}</dd>
+      </div>
+      <div class="panel">
+        <dt>Entradas vendidas</dt>
+        <dd>{{ count(data.ticketsSold) }}</dd>
+      </div>
+    </dl>
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="per-day">
+        <h3 id="per-day" class="panel-title">Entradas vendidas por día</h3>
+        <app-bar-chart caption="Entradas vendidas por día" [points]="data.salesPerDay" />
+      </section>
+      <section class="panel" aria-labelledby="top">
+        <h3 id="top" class="panel-title">Shows con más ventas</h3>
+        <app-meter-list [items]="topEvents()" />
+      </section>
+    </div>
+  }
+</div>
