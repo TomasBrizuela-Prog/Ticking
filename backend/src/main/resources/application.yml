@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: ticking
+  jpa:
+    open-in-view: false
+    hibernate:
+      # The schema is owned by Flyway; Hibernate only checks that it matches.
+      ddl-auto: validate
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,47 @@
+# Local development services. Ports are bound to localhost only.
+name: ticking
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ticking
+      POSTGRES_USER: ticking
+      POSTGRES_PASSWORD: ticking
+    ports:
+      # 5433 on the host so it does not clash with a PostgreSQL already using 5432.
+      - "127.0.0.1:${TICKING_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticking -d ticking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:${TICKING_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # Web UI
+    volumes:
+      - mailpit-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
+  mailpit-data:
