@@ -1,85 +1,42 @@
 <div class="page">
   <div class="page-head">
-    <h1 class="page-title">{{ venueId() === 'new' ? 'Nueva sala' : 'Editar sala' }}</h1>
+    <h1 class="page-title">{{ isNew() ? 'Nueva sala' : 'Editar sala' }}</h1>
     <a routerLink="/admin/venues">Volver a salas</a>
   </div>
 
   @if (notFound()) {
     <app-empty-state heading="No encontramos esa sala" />
-  } @else if (form(); as values) {
-    @let bowl = values.kind === 'bowl';
+  } @else {
     <div class="editor">
       <form class="panel" (submit)="$event.preventDefault(); save()">
+        @if (isNew()) {
+          <label class="field">
+            Modelo 3D
+            <select #modelSelect (change)="selectModel(modelSelect.value)">
+              @for (option of venueModels; track option.id) {
+                <option [value]="option.id" [selected]="option.id === model()">
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+          </label>
+        }
         <label class="field">
           Nombre
-          <input #name [value]="values.name" (input)="set({ name: name.value })" />
+          <input #nameInput [value]="name()" (input)="name.set(nameInput.value)" />
         </label>
         <label class="field">
           Ciudad
           <select #citySelect (change)="city.set(citySelect.value)">
-            @for (name of cities; track name) {
-              <option [value]="name" [selected]="name === city()">{{ name }}</option>
+            @for (option of cities; track option) {
+              <option [value]="option" [selected]="option === city()">{{ option }}</option>
             }
           </select>
         </label>
-        <label class="field">
-          Tipo
-          <select #kind (change)="setKind(kind.value)">
-            <option value="theatre" [selected]="values.kind === 'theatre'">Teatro</option>
-            <option value="cinema" [selected]="values.kind === 'cinema'">Cine</option>
-            <option value="bowl" [selected]="bowl">Estadio</option>
-          </select>
-        </label>
-        <label class="field">
-          {{ bowl ? 'Bandejas' : 'Filas' }}
-          <input
-            #rows
-            type="number"
-            [min]="bowl ? limits.rows.bowl[0] : limits.rows.room[0]"
-            [max]="bowl ? limits.rows.bowl[1] : limits.rows.room[1]"
-            [value]="values.rows"
-            (change)="set({ rows: rows.valueAsNumber })"
-          />
-        </label>
-        <label class="field">
-          {{ bowl ? 'Lugares en la primera bandeja' : 'Asientos por fila' }}
-          <input
-            #seats
-            type="number"
-            [min]="bowl ? limits.seats.bowl[0] : limits.seats.room[0]"
-            [max]="bowl ? limits.seats.bowl[1] : limits.seats.room[1]"
-            [value]="values.seats"
-            (change)="set({ seats: seats.valueAsNumber })"
-          />
-        </label>
-        <label class="field">
-          Pendiente
-          <input
-            #rise
-            type="range"
-            [min]="limits.rise[0]"
-            [max]="limits.rise[1]"
-            [value]="values.rise"
-            (input)="set({ rise: rise.valueAsNumber })"
-          />
-        </label>
-        @if (values.kind === 'theatre') {
-          <label class="field">
-            Curvatura de las filas
-            <input
-              #curve
-              type="range"
-              [min]="limits.curve[0]"
-              [max]="limits.curve[1]"
-              [value]="values.curve"
-              (input)="set({ curve: curve.valueAsNumber })"
-            />
-          </label>
-        }
         @if (saveFailed()) {
           <p class="form-error" role="alert">No pudimos guardar la sala. Probá de nuevo.</p>
         }
-        <button appButton type="submit" [disabled]="!values.name.trim() || saving()">
+        <button appButton type="submit" [disabled]="!name().trim() || !layout() || saving()">
           Guardar sala
         </button>
       </form>
@@ -88,7 +45,8 @@
         <h2 id="preview-title" class="panel-title">Vista previa</h2>
         @if (layout(); as venue) {
           <p class="muted-text" role="status">
-            {{ venue.seats.length }} asientos en {{ venue.sectors.length }} sectores
+            Capacidad para {{ capacity().toLocaleString('es-AR') }} personas en
+            {{ venue.sectors.length }} sectores
           </p>
           @if (show3d()) {
             <div class="stage">
@@ -97,7 +55,7 @@
                 [layout]="venue"
                 [seatStatuses]="noStatuses"
                 [prices]="noPrices"
-                [description]="'Vista previa en 3D de ' + venue.name"
+                [description]="'Vista previa en 3D de ' + (name() || 'la sala')"
                 (unavailable)="renderFailed.set(true)"
               />
             </div>
