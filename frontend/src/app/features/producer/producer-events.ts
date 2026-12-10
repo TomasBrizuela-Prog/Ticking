@@ -49,8 +49,20 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
                         {{ event.status === 'published' ? 'Publicado' : 'Borrador' }}
                       </span>
                     </td>
-                    <td class="numeric">{{ count(event.sold) }} de {{ count(event.capacity) }}</td>
-                    <td><a [routerLink]="['/producer/events', event.id, 'edit']">Editar</a></td>
+                    <td class="numeric">
+                      {{
+                        event.capacity ? count(event.sold) + ' de ' + count(event.capacity) : '—'
+                      }}
+                    </td>
+                    <td>
+                      <span class="actions-row">
+                        <a [routerLink]="['/producer/events', event.id, 'edit']">Editar</a>
+                        <a [routerLink]="['/producer/events', event.id, 'staff']">Personal</a>
+                        @if (event.status === 'published') {
+                          <a [routerLink]="['/events', event.id]">Ver en la web</a>
+                        }
+                      </span>
+                    </td>
                   </tr>
                 }
               </tbody>

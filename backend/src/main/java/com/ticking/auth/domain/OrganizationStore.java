@@ -55,5 +55,66 @@ public class OrganizationStore {
                 .update();
     }
 
+    public List<Organization> all() {
+        return jdbc.sql("select id, name from organizations order by name")
+                .query((row, index) -> new Organization(row.getObject("id", UUID.class), row.getString("name")))
+                .list();
+    }
+
+    public boolean exists(UUID id) {
+        return jdbc.sql("select count(*) from organizations where id = ?")
+                        .param(id)
+                        .query(Long.class)
+                        .single()
+                > 0;
+    }
+
+    public void createOrRename(UUID id, String name) {
+        jdbc.sql("""
+                        insert into organizations (id, name) values (?, ?)
+                        on conflict (id) do update set name = excluded.name
+                        """)
+                .params(id, name)
+                .update();
+    }
+
+    public List<Member> membersOf(UUID organizationId) {
+        return members("""
+                select u.id, u.email, u.display_name from users u
+                join organization_members m on m.user_id = u.id
+                where m.organization_id = ? order by u.display_name
+                """, organizationId);
+    }
+
+    public List<Member> staffOf(UUID eventId) {
+        return members("""
+                select u.id, u.email, u.display_name from users u
+                join event_staff_assignments a on a.user_id = u.id
+                where a.event_id = ? order by u.display_name
+                """, eventId);
+    }
+
+    public void removeMember(UUID organizationId, UUID userId) {
+        jdbc.sql("delete from organization_members where organization_id = ? and user_id = ?")
+                .params(organizationId, userId)
+                .update();
+    }
+
+    public void unassignStaff(UUID userId, UUID eventId) {
+        jdbc.sql("delete from event_staff_assignments where user_id = ? and event_id = ?")
+                .params(userId, eventId)
+                .update();
+    }
+
+    private List<Member> members(String query, UUID id) {
+        return jdbc.sql(query)
+                .param(id)
+                .query((row, index) -> new Member(
+                        row.getObject("id", UUID.class), row.getString("email"), row.getString("display_name")))
+                .list();
+    }
+
     public record Organization(UUID id, String name) {}
+
+    public record Member(UUID id, String email, String displayName) {}
 }

@@ -39,3 +39,22 @@ form {
   gap: var(--space-1);
   font-size: var(--size-ui);
 }
+
+// The eye button sits inside the input, on the right.
+.password-box {
+  position: relative;
+  display: flex;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 52px;
+  }
+
+  app-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+  }
+}

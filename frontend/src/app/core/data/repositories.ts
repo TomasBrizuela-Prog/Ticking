@@ -20,6 +20,8 @@ import {
  * can be swapped for HTTP ones in app.config.ts without touching any feature.
  */
 export interface EventsRepository {
+  /** Events published by organizers, soonest first. */
+  getPublished(): Observable<EventSummary[]>;
   getFeatured(): Observable<EventSummary[]>;
   getMostSearched(): Observable<EventSummary[]>;
   getThisWeek(city: CityName): Observable<EventSummary[]>;

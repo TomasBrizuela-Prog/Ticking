@@ -38,6 +38,7 @@ export class Home {
   protected readonly location = inject(CityService);
   protected readonly hero = new HeroCarouselState();
 
+  protected readonly published = toSignal(this.events.getPublished(), { initialValue: [] });
   protected readonly ranking = toSignal(this.events.getMostSearched(), { initialValue: [] });
   protected readonly categories = toSignal(this.events.getCategories(), { initialValue: [] });
   protected readonly movies = toSignal(this.events.getMovies(), { initialValue: [] });

@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthError } from '../../core/auth/auth.repository';
 import { AuthService } from '../../core/auth/auth.service';
 import { Button } from '../../shared/button/button';
+import { PasswordToggle } from '../../shared/password-toggle/password-toggle';
 import { GoogleButton } from './google-button';
 import { safeReturnUrl } from './return-url';
 
@@ -11,7 +12,7 @@ type Field = 'displayName' | 'email' | 'password';
 
 @Component({
   selector: 'app-register-page',
-  imports: [Button, GoogleButton, ReactiveFormsModule, RouterLink],
+  imports: [Button, GoogleButton, PasswordToggle, ReactiveFormsModule, RouterLink],
   template: `
     <section class="panel" aria-labelledby="register-title">
       <h1 id="register-title" class="page-title">Creá tu cuenta</h1>
@@ -42,18 +43,22 @@ type Field = 'displayName' | 'email' | 'password';
             <span class="field-error">Escribí un email válido.</span>
           }
         </label>
-        <label class="field">
-          Contraseña
-          <input
-            type="password"
-            formControlName="password"
-            autocomplete="new-password"
-            [attr.aria-invalid]="invalid('password')"
-          />
+        <div class="field">
+          <label for="register-password">Contraseña</label>
+          <span class="password-box">
+            <input
+              id="register-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="invalid('password')"
+            />
+            <app-password-toggle [(visible)]="showPassword" />
+          </span>
           @if (invalid('password')) {
             <span class="field-error">Usá entre 8 y 72 caracteres.</span>
           }
-        </label>
+        </div>
         <button appButton [large]="true" type="submit" [disabled]="pending()">
           {{ pending() ? 'Creando…' : 'Crear cuenta' }}
         </button>
@@ -79,6 +84,7 @@ export class RegisterPage {
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
   });
   protected readonly pending = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly message = signal('');
   private readonly submitted = signal(false);
 

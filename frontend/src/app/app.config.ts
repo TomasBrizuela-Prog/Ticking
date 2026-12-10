@@ -11,6 +11,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { provideAuth } from './core/auth/provide-auth';
 import { provideBackoffice } from './core/backoffice/provide-backoffice';
+import { provideCatalog } from './core/data/http/provide-catalog';
 import { provideMockData } from './core/data/mock/provide-mock-data';
 
 export const appConfig: ApplicationConfig = {
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
     ),
     ...provideMockData(),
+    ...provideCatalog(),
     ...provideBackoffice(),
   ],
 };

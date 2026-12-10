@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { Permission } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { HasPermission } from '../auth/has-permission.directive';
@@ -34,7 +40,12 @@ export interface RailItem {
         }
       </nav>
       <p class="who">{{ auth.user()?.displayName }}</p>
-      <a class="back" routerLink="/">Volver al sitio</a>
+      @if (!auth.has('report:read:all')) {
+        <a class="back" routerLink="/">Volver al sitio</a>
+      } @else if (title !== 'Administración') {
+        <a class="back" routerLink="/admin">Ir a administración</a>
+      }
+      <button type="button" class="back" (click)="logout()">Salir</button>
     </aside>
     <main><router-outlet /></main>
   `,
@@ -94,7 +105,14 @@ export interface RailItem {
     }
 
     .back {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
       font-size: var(--size-ui);
+      text-align: left;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     @media (max-width: 860px) {
@@ -133,7 +151,12 @@ export interface RailItem {
 })
 export class BackofficeShell {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly data = inject(ActivatedRoute).snapshot.data;
   protected readonly title = this.data['areaTitle'] as string;
   protected readonly items = this.data['rail'] as RailItem[];
+
+  protected logout(): void {
+    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/'));
+  }
 }

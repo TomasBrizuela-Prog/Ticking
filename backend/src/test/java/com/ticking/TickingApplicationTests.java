@@ -16,7 +16,7 @@ class TickingApplicationTests extends ApiTest {
 
     @Test
     void appliesEveryMigration() {
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
     }
 
     @Test

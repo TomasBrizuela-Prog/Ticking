@@ -1,14 +1,25 @@
 package com.ticking.catalog.domain;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "events")
@@ -24,11 +35,37 @@ public class Event {
 
     private String name;
 
+    private String category = "recitales";
+
+    private String description = "";
+
+    private String flyer;
+
+    @Column(name = "venue_id")
+    private String venueId;
+
     @Column(name = "venue_name")
     private String venueName;
 
+    private String city;
+
+    /** The first performance; null while a draft has no date. */
     @Column(name = "starts_at")
     private Instant startsAt;
+
+    @Enumerated(EnumType.STRING)
+    private EventStatus status = EventStatus.DRAFT;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "event_performances", joinColumns = @JoinColumn(name = "event_id"))
+    @Column(name = "starts_at")
+    @BatchSize(size = 100)
+    private Set<Instant> performances = new HashSet<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "event_prices", joinColumns = @JoinColumn(name = "event_id"))
+    @BatchSize(size = 100)
+    private Set<ZonePrice> prices = new HashSet<>();
 
     public Event(UUID id, UUID organizationId, String name, String venueName, Instant startsAt) {
         this.id = id;
@@ -36,9 +73,45 @@ public class Event {
         this.name = name;
         this.venueName = venueName;
         this.startsAt = startsAt;
+        if (startsAt != null) {
+            this.performances.add(startsAt);
+        }
     }
 
     public void rename(String newName) {
         this.name = newName.strip();
+    }
+
+    public void describe(String newName, String newCategory, String newDescription, String newFlyer) {
+        rename(newName);
+        this.category = newCategory;
+        this.description = newDescription.strip();
+        this.flyer = newFlyer;
+    }
+
+    /** The venue's name and city are copied, so listing events needs no other module. */
+    public void placeAt(String newVenueId, String newVenueName, String newCity) {
+        this.venueId = newVenueId;
+        this.venueName = newVenueName;
+        this.city = newCity;
+    }
+
+    public void schedule(Collection<Instant> times) {
+        performances.clear();
+        performances.addAll(times);
+        startsAt = times.stream().min(Instant::compareTo).orElse(null);
+    }
+
+    public void price(Collection<ZonePrice> zonePrices) {
+        prices.clear();
+        prices.addAll(zonePrices);
+    }
+
+    public void changeStatus(EventStatus newStatus) {
+        this.status = newStatus;
+    }
+
+    public List<Instant> sortedPerformances() {
+        return performances.stream().sorted().toList();
     }
 }

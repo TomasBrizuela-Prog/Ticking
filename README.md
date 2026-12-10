@@ -42,6 +42,16 @@ their password and role matching the file. The `local` profile reads `.env` by i
 links them to the sample organization and event; elsewhere, set them as environment
 variables. `.env` is ignored by git.
 
+## Publishing a show
+
+1. As an admin, create a venue (`/admin/venues`) and a producer organization with its members
+   (`/admin/organizations`). The `local` profile already has sample ones.
+2. As a producer, create the show (`/producer/events`), set a price for every zone and publish
+   it. It appears on the home page, in search and in the seat map.
+3. Assign door staff from the show's "Personal" link. They find it at `/staff`.
+
+Seat holds, payments and tickets are still simulated in the browser.
+
 ## Configuration
 
 | Variable | Required | Purpose |

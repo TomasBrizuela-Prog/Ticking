@@ -3,9 +3,13 @@ import { map, mergeMap, Observable } from 'rxjs';
 import { generateVenue } from '../../venue/venue-generator';
 import { VenueLayout } from '../../venue/venue-layout';
 import { EventSummary, HeldSeat, Hold, PriceZone, SeatInventory } from '../models';
-import { DataError, InventoryRepository, VENUES_REPOSITORY } from '../repositories';
+import {
+  DataError,
+  EVENTS_REPOSITORY,
+  InventoryRepository,
+  VENUES_REPOSITORY,
+} from '../repositories';
 import { MockDatabase } from './mock-database';
-import { findMockEvent } from './mock-events.repository';
 import { MOCK_LATENCY, respond } from './mock-latency';
 import { hashText } from './ticket-token';
 
@@ -17,6 +21,9 @@ const STANDING_SOLD_OUT = new Set(['the-weeknd']);
 
 /** Scales the venue reference prices so the cheapest zone costs the event's "from" price. */
 export function priceZonesFor(event: EventSummary, layout: VenueLayout): PriceZone[] {
+  if (event.zonePrices) {
+    return event.zonePrices;
+  }
   const cheapest = Math.min(...layout.zones.map((zone) => zone.referencePrice));
   return layout.zones.map((zone) => ({
     id: zone.id,
@@ -30,6 +37,7 @@ export function priceZonesFor(event: EventSummary, layout: VenueLayout): PriceZo
 export class MockInventoryRepository implements InventoryRepository {
   private readonly database = inject(MockDatabase);
   private readonly venues = inject(VENUES_REPOSITORY);
+  private readonly events = inject(EVENTS_REPOSITORY);
   private readonly latency = inject(MOCK_LATENCY);
 
   getInventory(eventId: string): Observable<SeatInventory> {
@@ -71,11 +79,13 @@ export class MockInventoryRepository implements InventoryRepository {
     eventId: string,
     work: (event: EventSummary, layout: VenueLayout) => T,
   ): Observable<T> {
-    return respond(this.latency, () => findMockEvent(eventId)).pipe(
-      mergeMap((event) =>
-        this.venues.getSpec(event.venueId).pipe(map((spec) => work(event, generateVenue(spec)))),
-      ),
-    );
+    return this.events
+      .getById(eventId)
+      .pipe(
+        mergeMap((event) =>
+          this.venues.getSpec(event.venueId).pipe(map((spec) => work(event, generateVenue(spec)))),
+        ),
+      );
   }
 
   private inventory(event: EventSummary, layout: VenueLayout): SeatInventory {
@@ -91,7 +101,10 @@ export class MockInventoryRepository implements InventoryRepository {
       priceZones: priceZonesFor(event, layout),
       soldSeatIds: layout.seats
         .filter(
-          (seat) => bought.has(seat.id) || hashText(event.id + seat.id) % 100 < SOLD_PERCENTAGE,
+          (seat) =>
+            bought.has(seat.id) ||
+            // Sample events look partly sold; a published one has only real purchases.
+            (!event.zonePrices && hashText(event.id + seat.id) % 100 < SOLD_PERCENTAGE),
         )
         .map((seat) => seat.id),
       standing: layout.sectors

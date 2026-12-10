@@ -44,6 +44,8 @@ export interface ZonePrice {
 
 export interface EventDraft {
   id: string;
+  /** Only needed to create an event when the user is not in exactly one organization. */
+  organizationId?: string;
   name: string;
   category: CategoryId;
   description: string;
