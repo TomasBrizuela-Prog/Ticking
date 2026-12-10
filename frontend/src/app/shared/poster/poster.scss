@@ -7,7 +7,7 @@
   background: var(--poster-bg);
   box-shadow: var(--shadow-poster);
   text-align: left;
-  transition: transform 0.2s ease;
+  transition: transform var(--motion-medium) var(--ease-out);
 }
 
 :host(.poster--movie) {

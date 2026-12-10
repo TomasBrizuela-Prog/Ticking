@@ -7,7 +7,8 @@ import { EVENTS_REPOSITORY } from '../../core/data/repositories';
 import { CityService } from '../../core/location/city.service';
 import { CarouselRow } from '../../shared/carousel-row/carousel-row';
 import { Chip } from '../../shared/chip/chip';
-import { prefersReducedMotion } from '../../shared/motion/prefers-reduced-motion';
+import { Reveal } from '../../shared/motion/reveal';
+import { scrollToTopThen } from '../../shared/motion/scroll-to-top';
 import { Poster } from '../../shared/poster/poster';
 import { PosterShapeArt } from '../../shared/poster/poster-shape';
 import { Price } from '../../shared/price/price';
@@ -33,6 +34,7 @@ const CATEGORY_SECTIONS: Record<CategoryId, string> = {
     Poster,
     PosterShapeArt,
     Price,
+    Reveal,
     RouterLink,
     SectionHeader,
   ],
@@ -62,7 +64,6 @@ export class Home {
   }
 
   protected showInHero(event: EventSummary): void {
-    this.hero.pin(event);
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    scrollToTopThen(() => this.hero.pin(event));
   }
 }

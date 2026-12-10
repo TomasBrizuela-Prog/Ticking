@@ -1,6 +1,6 @@
 <app-hero-carousel [state]="hero" />
 
-<section id="ranking" class="ranking" aria-labelledby="ranking-title">
+<section appReveal id="ranking" class="ranking" aria-labelledby="ranking-title">
   <app-section-header heading="Lo más buscado" headingId="ranking-title">
     <a class="more" routerLink="/" fragment="ranking">Ver ranking completo</a>
   </app-section-header>
@@ -30,7 +30,7 @@
   </app-carousel-row>
 </section>
 
-<section class="categories" aria-label="Categorías">
+<section appReveal class="categories" aria-label="Categorías">
   @for (category of categories(); track category.id) {
     <a
       routerLink="/"
@@ -45,7 +45,7 @@
   }
 </section>
 
-<section id="semana" class="week" aria-labelledby="week-title">
+<section appReveal id="semana" class="week" aria-labelledby="week-title">
   <app-section-header [heading]="'Esta semana en ' + location.city()" headingId="week-title">
     <p sectionHint class="hint">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
@@ -71,8 +71,12 @@
     <p class="empty">No hay shows esta semana en {{ location.city() }}. Probá con otra ciudad.</p>
   } @else {
     <app-carousel-row [label]="'Shows de esta semana en ' + location.city()">
-      @for (event of thisWeek(); track event.id) {
-        <a class="week-card tarjeta" [routerLink]="['/events', event.id, 'seats']">
+      @for (event of thisWeek(); track event.id; let index = $index) {
+        <a
+          class="week-card tarjeta"
+          [style.--order]="index"
+          [routerLink]="['/events', event.id, 'seats']"
+        >
           <app-poster
             size="thumb"
             aria-hidden="true"
@@ -98,7 +102,7 @@
   }
 </section>
 
-<section id="cartelera" class="billboard" aria-labelledby="billboard-title">
+<section appReveal id="cartelera" class="billboard" aria-labelledby="billboard-title">
   <app-section-header heading="En cartelera" headingId="billboard-title">
     <a class="more" routerLink="/" fragment="cartelera">Todas las películas</a>
   </app-section-header>

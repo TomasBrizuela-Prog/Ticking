@@ -56,9 +56,10 @@ export class CarouselRow {
     this.canScrollForward.set(scrollLeft + clientWidth < scrollWidth - 1);
   }
 
-  /** Scrolls one page in the given direction. */
+  /** Scrolls most of a page in the given direction. */
   protected scrollPage(direction: -1 | 1): void {
     const element = this.track().nativeElement;
-    element.scrollBy({ left: direction * element.clientWidth, behavior: 'smooth' });
+    // Less than a full page, so the last visible card stays in sight as a reference.
+    element.scrollBy({ left: direction * element.clientWidth * 0.8, behavior: 'smooth' });
   }
 }

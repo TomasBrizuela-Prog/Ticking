@@ -75,6 +75,20 @@
     padding: 20px;
     border-radius: var(--radius-md);
     text-decoration: none;
+    transition: transform var(--motion-medium) var(--ease-out);
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-4px);
+    }
+
+    app-poster-shape {
+      transition: transform var(--motion-slow) var(--ease-out);
+    }
+
+    &:hover app-poster-shape {
+      transform: scale(1.08);
+    }
   }
 }
 
@@ -124,10 +138,19 @@
   border-radius: var(--radius-md);
   background: var(--color-yeso);
   text-decoration: none;
+  animation: card-in var(--motion-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--order, 0) * 70ms);
 
   app-poster {
     flex: none;
     width: 150px;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
   }
 }
 

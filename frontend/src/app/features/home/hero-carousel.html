@@ -7,31 +7,39 @@
 >
   @if (hero) {
     <div class="grid">
-      <div class="copy">
-        <div class="chips">
-          @if (hero.hero; as content) {
-            <span>{{ content.tag }}</span>
-          }
-          <span>{{ hero.availability.label }}</span>
-        </div>
-        <h1 class="senal" [style.color]="hero.hero?.titleColor">{{ hero.name }}</h1>
-        <p class="description">{{ hero.hero?.description }}</p>
-        <p class="when">{{ hero.hero?.whenLabel }}</p>
-        <div class="buy">
-          <app-price class="price" fromLabel="Desde, precio final" [amount]="hero.fromPrice" />
-          <a
-            appButton
-            variant="inverse"
-            class="main-cta"
-            [routerLink]="['/events', hero.id, 'seats']"
+      @for (current of [hero]; track current.id) {
+        <div class="copy">
+          <div class="chips">
+            @if (hero.hero; as content) {
+              <span>{{ content.tag }}</span>
+            }
+            <span>{{ hero.availability.label }}</span>
+          </div>
+          <h1
+            class="senal"
+            [class.is-long]="hero.name.length > 22"
+            [style.color]="hero.hero?.titleColor"
           >
-            Elegir mi lugar
-          </a>
-          <a appButton variant="outline-inverse" [routerLink]="['/events', hero.id]"
-            >Ver detalles</a
-          >
+            {{ hero.name }}
+          </h1>
+          <p class="description">{{ hero.hero?.description }}</p>
+          <p class="when">{{ hero.hero?.whenLabel }}</p>
+          <div class="buy">
+            <app-price class="price" fromLabel="Desde, precio final" [amount]="hero.fromPrice" />
+            <a
+              appButton
+              variant="inverse"
+              class="main-cta"
+              [routerLink]="['/events', hero.id, 'seats']"
+            >
+              Elegir mi lugar
+            </a>
+            <a appButton variant="outline-inverse" [routerLink]="['/events', hero.id]"
+              >Ver detalles</a
+            >
+          </div>
         </div>
-      </div>
+      }
       <div class="pile" aria-hidden="true">
         @for (event of state().posters(); track event.id) {
           <app-poster
