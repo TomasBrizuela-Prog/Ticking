@@ -50,7 +50,17 @@ variables. `.env` is ignored by git.
    it. It appears on the home page, in search and in the seat map.
 3. Assign door staff from the show's "Personal" link. They find it at `/staff`.
 
-Seat holds, payments and tickets are still simulated in the browser.
+## Buying and getting in
+
+1. Sign in or create an account, choose seats and pay. The seats are held for 10 minutes and
+   nobody else can take them. In the `local` profile the payment is simulated: no money moves.
+2. The tickets appear in "Mis entradas", each with a signed QR code.
+3. The door staff scans it (or types the ticket id) at `/staff`. A ticket gets in once.
+4. An admin can refund an order from `/admin/orders`: the seats go back on sale and the tickets
+   stop working.
+
+Still simulated: the payment provider (Mercado Pago is not connected), the virtual queue and
+emails.
 
 ## Configuration
 
@@ -60,6 +70,10 @@ Seat holds, payments and tickets are still simulated in the browser.
 | `TICKING_{ADMIN,STAFF,PRODUCER}_{EMAIL,PASSWORD}` | No | Accounts created at startup |
 | `TICKING_FRONTEND_URL` | No (`http://localhost:4200`) | Where Google sign-in returns to |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Enable "Continuar con Google" |
+| `TICKING_TICKET_SECRET` | No (the JWT secret) | Signs the ticket QR codes; at least 32 random characters |
+
+Payments can only be taken where `ticking.payments.simulated` is `true` (the `local` profile).
+Anywhere else paying is refused until a real provider is connected.
 
 ### Google sign-in
 
