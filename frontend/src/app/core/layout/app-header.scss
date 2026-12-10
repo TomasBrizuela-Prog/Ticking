@@ -71,6 +71,24 @@ input {
   }
 }
 
+// Neutral on purpose: the holographic gradient is reserved for seats, holds and tickets.
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-yeso);
+  color: var(--color-tinta);
+  font-size: 15px;
+  font-weight: 700;
+
+  &:hover {
+    background: var(--color-niebla);
+  }
+}
+
 .login {
   border: 1px solid var(--color-tinta-line);
 }

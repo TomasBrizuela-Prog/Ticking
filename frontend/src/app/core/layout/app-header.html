@@ -24,7 +24,9 @@
             {{ area.label }}
           </a>
         }
-        <a class="session-link" routerLink="/account">Mi cuenta</a>
+        <a class="avatar" routerLink="/account" aria-label="Mi cuenta" [title]="user.displayName">
+          <span aria-hidden="true">{{ initials(user.displayName) }}</span>
+        </a>
         <button type="button" class="session-link" (click)="logout()">Salir</button>
       </nav>
     } @else {

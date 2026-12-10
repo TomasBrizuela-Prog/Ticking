@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { HasPermission } from '../auth/has-permission.directive';
 import { CategoryId } from '../data/models';
 import { ORDERS_REPOSITORY } from '../data/repositories';
+import { initials } from '../../shared/initials/initials';
 
 const NAV_ITEMS: { label: string; category: CategoryId }[] = [
   { label: 'Recitales', category: 'recitales' },
@@ -32,6 +33,7 @@ const AREAS: { label: string; path: string; permission: Permission }[] = [
 export class AppHeader {
   protected readonly navItems = NAV_ITEMS;
   protected readonly areas = AREAS;
+  protected readonly initials = initials;
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly tickets = toSignal(inject(ORDERS_REPOSITORY).getMyTickets(), {
