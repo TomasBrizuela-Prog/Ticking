@@ -1,0 +1,72 @@
+@if (ready(); as page) {
+  @let event = page.event;
+  <div class="band on-dark" [style.background-color]="event.hero?.bandColor">
+    <div class="inner">
+      <a class="back" routerLink="/">Volver al inicio</a>
+      <div class="intro">
+        <app-poster
+          class="art"
+          size="hero"
+          [name]="event.shortName"
+          [date]="event.dateLabel"
+          [venue]="event.venue"
+          [palette]="event.poster.palette"
+          [shape]="event.poster.shape"
+          [imageUrl]="event.poster.imageUrl"
+        />
+        <div class="copy">
+          <div class="chips">
+            @if (event.hero; as content) {
+              <span>{{ content.tag }}</span>
+            }
+            <span>{{ event.availability.label }}</span>
+          </div>
+          <h1 class="senal" [style.color]="event.hero?.titleColor">{{ event.name }}</h1>
+          <p class="when">{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
+          <p class="description">
+            {{
+              event.hero?.description ??
+                'Elegí tu lugar y mirá la vista desde tu asiento antes de comprar.'
+            }}
+          </p>
+          <div class="buy">
+            <app-price class="price" fromLabel="Desde, precio final" [amount]="event.fromPrice" />
+            <a
+              appButton
+              variant="inverse"
+              [large]="true"
+              [routerLink]="['/events', event.id, 'seats']"
+            >
+              Elegir mi lugar
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="zones inner" aria-labelledby="zones-title">
+    <h2 id="zones-title" class="senal">Sectores y precios</h2>
+    <ul class="hoja">
+      @for (zone of page.zones; track zone.id) {
+        <li>
+          <span class="zone-name senal">{{ zone.name }}</span>
+          @if (zone.soldOut) {
+            <span class="sold-out">Agotado</span>
+          } @else {
+            <app-price class="zone-price" [amount]="zone.price" />
+          }
+        </li>
+      }
+    </ul>
+    <p class="note">Precio final por entrada, con cargo incluido.</p>
+  </section>
+} @else if (page().status === 'notFound') {
+  <section class="message inner">
+    <h1 class="senal">No encontramos este show</h1>
+    <p>Puede que ya no esté a la venta. Volvé al inicio para ver los shows disponibles.</p>
+    <a appButton routerLink="/">Ver shows</a>
+  </section>
+} @else {
+  <p class="message inner" role="status">Cargando show…</p>
+}

@@ -1,0 +1,249 @@
+:host {
+  display: block;
+}
+
+.hero {
+  min-height: 600px;
+  overflow: hidden;
+  background-color: var(--color-tinta);
+  transition: background-color 0.4s ease;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 560px;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 48px var(--page-gutter) var(--space-4);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+
+  span {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-yeso) 14%, transparent);
+    font-size: var(--size-small);
+    line-height: var(--line-small);
+    font-weight: 600;
+  }
+}
+
+h1 {
+  font-size: clamp(56px, 9.2vw, 132px);
+  line-height: 0.86;
+  font-weight: 900;
+  overflow-wrap: break-word;
+}
+
+.description {
+  max-width: 48ch;
+  font-size: var(--size-texto-l);
+  line-height: var(--line-texto-l);
+  color: var(--color-on-dark-soft);
+}
+
+.when {
+  color: var(--color-on-dark-muted);
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.price {
+  font-size: 34px;
+  line-height: 38px;
+}
+
+.main-cta {
+  min-height: 56px;
+  padding: 0 32px;
+  font-size: var(--size-texto);
+}
+
+// Pile of three tilted posters.
+.pile {
+  position: relative;
+  height: 540px;
+
+  app-poster {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 380px;
+    transition:
+      transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.5s ease;
+  }
+
+  .pile-front {
+    z-index: 3;
+    transform: translate(0, 0) rotate(-2deg);
+  }
+
+  .pile-second {
+    z-index: 2;
+    transform: translate(96px, 24px) rotate(4deg) scale(0.9);
+    opacity: 0.85;
+  }
+
+  .pile-third {
+    z-index: 1;
+    transform: translate(176px, 48px) rotate(9deg) scale(0.8);
+    opacity: 0.6;
+  }
+
+  .pile-back {
+    z-index: 0;
+    transform: translate(220px, 64px) rotate(12deg) scale(0.72);
+    opacity: 0;
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) 32px;
+}
+
+.arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--color-yeso) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+}
+
+.thumbnails {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.thumbnail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-yeso) 25%, transparent);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--color-yeso);
+  transform-origin: left;
+
+  &.running {
+    animation-name: progress;
+    animation-timing-function: linear;
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.thumbnail-name {
+  font-size: 20px;
+  line-height: 22px;
+}
+
+.thumbnail-venue {
+  font-size: var(--size-small);
+  line-height: var(--line-small);
+  color: var(--color-on-dark-muted);
+}
+
+// Inactive thumbnails are dimmed but stay above 4.5:1 on every band color.
+.thumbnail:not(.active) {
+  .thumbnail-name,
+  .thumbnail-venue {
+    opacity: 0.75;
+  }
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 420px;
+  }
+
+  .pile app-poster {
+    width: 260px;
+  }
+
+  .pile {
+    height: 400px;
+  }
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: var(--space-3);
+  }
+
+  .pile {
+    display: none;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+  }
+
+  .thumbnails {
+    flex-basis: 100%;
+    order: -1;
+    gap: var(--space-1);
+  }
+
+  .thumbnail-venue {
+    display: none;
+  }
+
+  .thumbnail-name {
+    font-size: var(--size-ui);
+    line-height: 16px;
+  }
+}

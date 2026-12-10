@@ -1,0 +1,155 @@
+:host {
+  display: block;
+}
+
+.inner {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+}
+
+.band {
+  padding: var(--space-3) 0 56px;
+  background-color: var(--color-tinta);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+
+  span {
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--color-yeso) 14%, transparent);
+    font-size: var(--size-small);
+    line-height: var(--line-small);
+    font-weight: 600;
+  }
+}
+
+h1 {
+  font-size: clamp(56px, 8vw, 132px);
+  line-height: 0.86;
+  font-weight: 900;
+  overflow-wrap: break-word;
+}
+
+.when {
+  color: var(--color-on-dark-muted);
+}
+
+.description {
+  max-width: 48ch;
+  font-size: var(--size-texto-l);
+  line-height: var(--line-texto-l);
+  color: var(--color-on-dark-soft);
+}
+
+.buy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.price {
+  font-size: 34px;
+  line-height: 38px;
+}
+
+.zones {
+  padding-block: 56px;
+
+  h2 {
+    margin-bottom: var(--space-2);
+    font-size: var(--size-senal-l);
+    line-height: var(--line-senal-l);
+    font-weight: 900;
+  }
+
+  ul {
+    max-width: 640px;
+    margin: 0;
+    padding: var(--space-1) var(--space-3);
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+
+    & + li {
+      border-top: 1px solid var(--color-niebla-suave);
+    }
+  }
+}
+
+.zone-name {
+  font-size: 24px;
+  line-height: 26px;
+}
+
+.zone-price {
+  font-size: 20px;
+}
+
+.sold-out {
+  color: var(--color-alerta);
+  font-weight: 600;
+}
+
+.note {
+  margin-top: var(--space-2);
+  font-size: var(--size-small);
+  color: var(--color-grafito);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: 96px;
+}
+
+.message h1 {
+  font-size: var(--size-senal-l);
+  line-height: var(--line-senal-l);
+}
+
+@media (max-width: 860px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .art {
+    width: min(100%, 320px);
+  }
+}

@@ -1,0 +1,130 @@
+<app-hero-carousel [state]="hero" />
+
+<section id="ranking" class="ranking" aria-labelledby="ranking-title">
+  <app-section-header heading="Lo más buscado" headingId="ranking-title">
+    <a class="more" routerLink="/" fragment="ranking">Ver ranking completo</a>
+  </app-section-header>
+  <app-carousel-row label="Lo más buscado">
+    @for (event of ranking(); track event.id; let index = $index) {
+      <button
+        type="button"
+        class="ranked tarjeta"
+        [attr.aria-label]="'Ver ' + event.name + ' en destacado'"
+        (click)="showInHero(event)"
+      >
+        <span class="position senal" aria-hidden="true">{{ index + 1 }}</span>
+        <app-poster
+          size="ranking"
+          [name]="event.shortName"
+          [date]="event.dateLabel"
+          [palette]="event.poster.palette"
+          [shape]="event.poster.shape"
+          [imageUrl]="event.poster.imageUrl"
+        />
+        <span class="ranked-meta">
+          <span class="muted">{{ event.venue }}</span>
+          <app-price class="ranked-price" [amount]="event.fromPrice" />
+        </span>
+      </button>
+    }
+  </app-carousel-row>
+</section>
+
+<section class="categories" aria-label="Categorías">
+  @for (category of categories(); track category.id) {
+    <a
+      routerLink="/"
+      [fragment]="categorySections[category.id]"
+      [style.background]="category.poster.palette.bg"
+      [style.color]="category.poster.palette.fg"
+    >
+      <app-poster-shape [shape]="category.poster.shape" [color]="category.poster.palette.accent" />
+      <span class="count">{{ category.countLabel }}</span>
+      <span class="category-name senal">{{ category.name }}</span>
+    </a>
+  }
+</section>
+
+<section id="semana" class="week" aria-labelledby="week-title">
+  <app-section-header [heading]="'Esta semana en ' + location.city()" headingId="week-title">
+    <p sectionHint class="hint">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path
+          d="M7 13s4.5-4.2 4.5-7.5a4.5 4.5 0 1 0-9 0C2.5 8.8 7 13 7 13z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        />
+        <circle cx="7" cy="5.5" r="1.6" fill="currentColor" />
+      </svg>
+      {{ location.hint() }}
+    </p>
+    <div class="cities" role="group" aria-label="Elegí tu ciudad">
+      @for (city of location.cities; track city) {
+        <app-chip [pressed]="city === location.city()" (toggled)="location.select(city)">
+          {{ city }}
+        </app-chip>
+      }
+    </div>
+  </app-section-header>
+  @if (thisWeek()?.length === 0) {
+    <p class="empty">No hay shows esta semana en {{ location.city() }}. Probá con otra ciudad.</p>
+  } @else {
+    <app-carousel-row [label]="'Shows de esta semana en ' + location.city()">
+      @for (event of thisWeek(); track event.id) {
+        <a class="week-card tarjeta" [routerLink]="['/events', event.id, 'seats']">
+          <app-poster
+            size="thumb"
+            aria-hidden="true"
+            [name]="event.shortName"
+            [palette]="event.poster.palette"
+            [shape]="event.poster.shape"
+            [imageUrl]="event.poster.imageUrl"
+          />
+          <span class="week-info">
+            <span class="week-date">{{ event.dateLabel }}</span>
+            <span class="week-name senal">{{ event.name }}</span>
+            <span class="muted">{{ event.venue }}</span>
+            <span class="week-footer">
+              <span class="availability" [class.is-low]="event.availability.level !== 'available'">
+                {{ event.availability.label }}
+              </span>
+              <app-price class="week-price" [amount]="event.fromPrice" />
+            </span>
+          </span>
+        </a>
+      }
+    </app-carousel-row>
+  }
+</section>
+
+<section id="cartelera" class="billboard" aria-labelledby="billboard-title">
+  <app-section-header heading="En cartelera" headingId="billboard-title">
+    <a class="more" routerLink="/" fragment="cartelera">Todas las películas</a>
+  </app-section-header>
+  <app-carousel-row label="Películas en cartelera">
+    @for (movie of movies(); track movie.id) {
+      <a
+        class="movie tarjeta"
+        [routerLink]="['/events', movie.id, 'seats']"
+        [attr.aria-label]="
+          movie.title + ', ' + movie.genreLabel + '. Funciones: ' + movie.showtimes.join(', ')
+        "
+      >
+        <app-poster
+          size="movie"
+          [name]="movie.title"
+          [date]="movie.genreLabel"
+          [palette]="movie.poster.palette"
+          [shape]="movie.poster.shape"
+          [imageUrl]="movie.poster.imageUrl"
+        />
+        <span class="showtimes">
+          @for (time of movie.showtimes; track time) {
+            <span class="tabular">{{ time }}</span>
+          }
+        </span>
+      </a>
+    }
+  </app-carousel-row>
+</section>
