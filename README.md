@@ -54,13 +54,13 @@ variables. `.env` is ignored by git.
 
 1. Sign in or create an account, choose seats and pay. The seats are held for 10 minutes and
    nobody else can take them. In the `local` profile the payment is simulated: no money moves.
-2. The tickets appear in "Mis entradas", each with a signed QR code.
+2. The tickets appear in "Mis entradas", each with a signed QR code, and are e-mailed to the
+   buyer. Locally every e-mail ends up in Mailpit: <http://localhost:8025>.
 3. The door staff scans it (or types the ticket id) at `/staff`. A ticket gets in once.
 4. An admin can refund an order from `/admin/orders`: the seats go back on sale and the tickets
    stop working.
 
-Still simulated: the payment provider (Mercado Pago is not connected), the virtual queue and
-emails.
+Still simulated: the payment provider (Mercado Pago is not connected) and the virtual queue.
 
 ## Configuration
 
@@ -71,6 +71,8 @@ emails.
 | `TICKING_FRONTEND_URL` | No (`http://localhost:4200`) | Where Google sign-in returns to |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Enable "Continuar con Google" |
 | `TICKING_TICKET_SECRET` | No (the JWT secret) | Signs the ticket QR codes; at least 32 random characters |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | No | Mail server outside the `local` profile; without one, e-mails wait unsent |
+| `TICKING_MAIL_FROM` | No (`entradas@ticking.local`) | Sender of the e-mails |
 
 Payments can only be taken where `ticking.payments.simulated` is `true` (the `local` profile).
 Anywhere else paying is refused until a real provider is connected.
