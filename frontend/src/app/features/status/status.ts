@@ -1,20 +1,22 @@
 import { Component, computed, inject } from '@angular/core';
 import { HealthService } from '../../core/health/health.service';
+import { Button } from '../../shared/button/button';
 
 type BackendState = 'checking' | 'up' | 'down';
 
 const STATE_LABELS: Record<BackendState, string> = {
-  checking: 'Checking…',
-  up: 'Up',
-  down: 'Unavailable',
+  checking: 'Consultando…',
+  up: 'En línea',
+  down: 'No disponible',
 };
 
 @Component({
-  selector: 'app-home',
-  styleUrl: './home.scss',
-  templateUrl: './home.html',
+  imports: [Button],
+  selector: 'app-status',
+  styleUrl: './status.scss',
+  templateUrl: './status.html',
 })
-export class Home {
+export class Status {
   private readonly health = inject(HealthService).createHealthResource();
 
   protected readonly state = computed<BackendState>(() => {

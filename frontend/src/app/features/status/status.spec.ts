@@ -1,19 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Home } from './home';
+import { Status } from './status';
 
-describe('Home', () => {
-  let fixture: ComponentFixture<Home>;
+describe('Status', () => {
+  let fixture: ComponentFixture<Status>;
   let http: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Home],
+      imports: [Status],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Home);
+    fixture = TestBed.createComponent(Status);
     http = TestBed.inject(HttpTestingController);
     TestBed.tick();
   });
@@ -29,13 +29,13 @@ describe('Home', () => {
     http.expectOne('/api/health').flush({ status: 'UP', timestamp: '2026-01-01T00:00:00Z' });
     await fixture.whenStable();
 
-    expect(statusText()).toContain('Up');
+    expect(statusText()).toContain('En línea');
   });
 
   it('shows that the backend is unavailable when the request fails', async () => {
     http.expectOne('/api/health').flush(null, { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
 
-    expect(statusText()).toContain('Unavailable');
+    expect(statusText()).toContain('No disponible');
   });
 });

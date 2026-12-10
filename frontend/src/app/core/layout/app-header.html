@@ -1,0 +1,19 @@
+<header class="on-dark">
+  <a class="wordmark senal" routerLink="/">Ticking</a>
+  <nav aria-label="Categorías">
+    @for (item of navItems; track item.label) {
+      <a routerLink="/" [fragment]="item.fragment">{{ item.label }}</a>
+    }
+  </nav>
+  <div class="actions">
+    <label class="visually-hidden" for="search">Buscar shows, artistas o lugares</label>
+    <input id="search" type="search" placeholder="Buscar shows, artistas o lugares" />
+    <a class="my-tickets" routerLink="/my-tickets">
+      <span class="holo-dot" aria-hidden="true"></span>
+      <span class="my-tickets-text">
+        <strong>Mis entradas</strong>
+        <span>{{ nextTicketLabel() }}</span>
+      </span>
+    </a>
+  </div>
+</header>
