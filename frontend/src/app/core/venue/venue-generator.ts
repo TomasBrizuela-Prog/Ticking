@@ -1,12 +1,20 @@
+import { seatPosition } from './stadium-geometry';
 import { ArcTier, LayoutSector, Seat, SlabTier, VenueLayout } from './venue-layout';
-import { BowlSectorSpec, BowlSpec, RowsSpec, VenueSpec } from './venue-spec';
+import { BowlSectorSpec, BowlSpec, RowsSpec, StadiumSpec, VenueSpec } from './venue-spec';
 
 /**
  * Turns a VenueSpec into seats and tier descriptors. Pure: no DOM and no rendering library,
  * so it can be unit tested and reused by anything that needs to know which seats exist.
  */
 export function generateVenue(spec: VenueSpec): VenueLayout {
-  return spec.generator === 'bowl' ? generateBowl(spec) : generateRows(spec);
+  switch (spec.generator) {
+    case 'bowl':
+      return generateBowl(spec);
+    case 'stadium':
+      return generateStadium(spec);
+    default:
+      return generateRows(spec);
+  }
 }
 
 export function seatId(venueId: string, sectorId: string, row: string, number: number): string {
@@ -231,6 +239,77 @@ function generateRows(spec: RowsSpec): VenueLayout {
     focus: { x: 0, y: spec.front.height / 2, z: frontZ },
     radius: Math.max(width / 2, Math.abs(frontZ)) + spec.seatSpacing * 2,
     seatRadius: spec.seatSpacing * 0.3,
+  };
+}
+
+function generateStadiumSector(spec: StadiumSpec, index: number): Seat[] {
+  const sector = spec.sectors[index];
+  const seats: Seat[] = [];
+  sector.rowSeats.forEach((count, rowIndex) => {
+    const row = String(sector.firstRow + rowIndex);
+    for (let number = 1; number <= count; number++) {
+      const position = seatPosition(spec, sector, rowIndex, number - 1, count);
+      seats.push({
+        id: seatId(spec.id, sector.id, row, number),
+        sectorId: sector.id,
+        sectorName: sector.name,
+        zoneId: sector.zoneId,
+        row,
+        number,
+        // The aisles separate sections, so a whole row of a section is one block.
+        block: 0,
+        tierOrder: index,
+        position,
+        wheelchair: false,
+        quality: -Math.hypot(position.x - spec.stage.x, position.y, position.z - spec.stage.z),
+      });
+    }
+  });
+  return seats;
+}
+
+function generateStadium(spec: StadiumSpec): VenueLayout {
+  const { field, stage } = spec;
+  const standing: LayoutSector = {
+    id: field.sectorId,
+    name: field.name,
+    zoneId: field.zoneId,
+    gate: field.gate,
+    standing: true,
+    capacity: field.capacity,
+  };
+  const seated: LayoutSector[] = spec.sectors.map(({ id, name, zoneId, gate, stand, tier }) => ({
+    id,
+    name,
+    zoneId,
+    gate,
+    standing: false,
+    capacity: 0,
+    stand,
+    level: tier,
+  }));
+  const outer = Math.max(...spec.tiers.map((tier) => tier.offset + tier.rowDepth * 40));
+
+  return {
+    id: spec.id,
+    name: spec.name,
+    zones: spec.zones,
+    sectors: [standing, ...seated],
+    seats: spec.sectors.flatMap((_, index) => generateStadiumSector(spec, index)),
+    tiers: [],
+    stage: {
+      kind: 'stage',
+      label: stage.label,
+      position: { x: stage.x, y: 0, z: stage.z },
+      width: stage.width,
+      height: stage.height,
+      depth: stage.depth,
+    },
+    field: { label: field.label, radiusX: field.radiusX, radiusZ: field.radiusZ },
+    focus: { x: stage.x, y: stage.height + stage.screen.height / 2, z: stage.z },
+    radius: spec.footprint.radiusX + outer,
+    seatRadius: spec.seatPitch * 0.45,
+    stadium: spec,
   };
 }
 

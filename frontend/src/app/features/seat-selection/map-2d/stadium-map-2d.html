@@ -1,0 +1,66 @@
+@let venue = layout();
+@if (grid(); as section) {
+  <app-seat-map-2d
+    [layout]="section"
+    [seatStatuses]="seatStatuses()"
+    [prices]="prices()"
+    (seatToggled)="seatToggled.emit($event)"
+  />
+} @else {
+  @let spec = venue.stadium!;
+  <svg
+    [attr.viewBox]="viewBox()"
+    role="group"
+    [attr.aria-label]="'Sectores de ' + venue.name + '. Elegí uno para ver sus asientos.'"
+  >
+    <rect
+      class="stage"
+      rx="2"
+      [attr.x]="spec.stage.x - spec.stage.width / 2"
+      [attr.y]="-spec.stage.depth / 2"
+      [attr.width]="spec.stage.width"
+      [attr.height]="spec.stage.depth"
+    />
+    <text class="stage-label senal" [attr.transform]="'translate(' + spec.stage.x + ') rotate(90)'">
+      {{ spec.stage.label }}
+    </text>
+
+    @for (section of sections(); track section.id) {
+      @if (section.points) {
+        <polygon
+          class="section"
+          [class.closed]="!section.open"
+          [class.chosen]="section.id === sectorId()"
+          [attr.points]="section.points"
+          [attr.data-sector]="section.id"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="section.label"
+          (click)="choose($event, section.id)"
+          (keydown.enter)="choose($event, section.id)"
+          (keydown.space)="choose($event, section.id)"
+        >
+          <title>{{ section.label }}</title>
+        </polygon>
+      } @else {
+        <ellipse
+          class="section"
+          [class.closed]="!section.open"
+          [class.chosen]="section.id === sectorId()"
+          [attr.rx]="spec.field.radiusX"
+          [attr.ry]="spec.field.radiusZ"
+          [attr.data-sector]="section.id"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="section.label"
+          (click)="choose($event, section.id)"
+          (keydown.enter)="choose($event, section.id)"
+          (keydown.space)="choose($event, section.id)"
+        >
+          <title>{{ section.label }}</title>
+        </ellipse>
+        <text class="field-label senal" y="3">{{ spec.field.label }}</text>
+      }
+    }
+  </svg>
+}

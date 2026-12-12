@@ -9,32 +9,60 @@
     "venueName": "Estadio Más Monumental",
     "city": "CABA",
     "startsAt": "2027-03-14T00:00:00.000Z",
-    "laterPerformances": ["2027-03-15T00:00:00.000Z", "2027-03-21T00:00:00.000Z"],
+    "laterPerformances": [
+      "2027-03-15T00:00:00.000Z",
+      "2027-03-21T00:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "campo",
         "zoneName": "Campo de pie",
-        "basePrice": 8400000
+        "basePrice": 8363636
+      },
+      {
+        "zoneId": "sivori-alta",
+        "zoneName": "Sívori alta",
+        "basePrice": 8545455
+      },
+      {
+        "zoneId": "sivori-media",
+        "zoneName": "Sívori media",
+        "basePrice": 10090909
+      },
+      {
+        "zoneId": "sivori-baja",
+        "zoneName": "Sívori baja",
+        "basePrice": 12272727
       },
       {
         "zoneId": "belgrano-alta",
-        "zoneName": "Platea Belgrano alta",
-        "basePrice": 9454545
+        "zoneName": "Belgrano alta",
+        "basePrice": 9363636
+      },
+      {
+        "zoneId": "belgrano-media",
+        "zoneName": "Belgrano media",
+        "basePrice": 13090909
+      },
+      {
+        "zoneId": "belgrano-baja",
+        "zoneName": "Belgrano baja",
+        "basePrice": 16454545
       },
       {
         "zoneId": "sanmartin-alta",
-        "zoneName": "Platea San Martín alta",
-        "basePrice": 10181818
+        "zoneName": "San Martín alta",
+        "basePrice": 10090909
       },
       {
         "zoneId": "sanmartin-media",
-        "zoneName": "Platea San Martín media",
-        "basePrice": 13272727
+        "zoneName": "San Martín media",
+        "basePrice": 13545455
       },
       {
-        "zoneId": "platea-baja",
-        "zoneName": "Platea baja",
-        "basePrice": 17181818
+        "zoneId": "sanmartin-baja",
+        "zoneName": "San Martín baja",
+        "basePrice": 17272727
       }
     ],
     "presentation": {
@@ -72,27 +100,52 @@
       {
         "zoneId": "campo",
         "zoneName": "Campo de pie",
-        "basePrice": 6536364
+        "basePrice": 6545455
+      },
+      {
+        "zoneId": "sivori-alta",
+        "zoneName": "Sívori alta",
+        "basePrice": 6636364
+      },
+      {
+        "zoneId": "sivori-media",
+        "zoneName": "Sívori media",
+        "basePrice": 7909091
+      },
+      {
+        "zoneId": "sivori-baja",
+        "zoneName": "Sívori baja",
+        "basePrice": 9545455
       },
       {
         "zoneId": "belgrano-alta",
-        "zoneName": "Platea Belgrano alta",
-        "basePrice": 7354545
+        "zoneName": "Belgrano alta",
+        "basePrice": 7272727
+      },
+      {
+        "zoneId": "belgrano-media",
+        "zoneName": "Belgrano media",
+        "basePrice": 10181818
+      },
+      {
+        "zoneId": "belgrano-baja",
+        "zoneName": "Belgrano baja",
+        "basePrice": 12818182
       },
       {
         "zoneId": "sanmartin-alta",
-        "zoneName": "Platea San Martín alta",
-        "basePrice": 7927273
+        "zoneName": "San Martín alta",
+        "basePrice": 7909091
       },
       {
         "zoneId": "sanmartin-media",
-        "zoneName": "Platea San Martín media",
-        "basePrice": 10327273
+        "zoneName": "San Martín media",
+        "basePrice": 10545455
       },
       {
-        "zoneId": "platea-baja",
-        "zoneName": "Platea baja",
-        "basePrice": 13372727
+        "zoneId": "sanmartin-baja",
+        "zoneName": "San Martín baja",
+        "basePrice": 13454545
       }
     ],
     "presentation": {
@@ -192,23 +245,48 @@
         "basePrice": 4090909
       },
       {
+        "zoneId": "sivori-alta",
+        "zoneName": "Sívori alta",
+        "basePrice": 4181818
+      },
+      {
+        "zoneId": "sivori-media",
+        "zoneName": "Sívori media",
+        "basePrice": 4909091
+      },
+      {
+        "zoneId": "sivori-baja",
+        "zoneName": "Sívori baja",
+        "basePrice": 6000000
+      },
+      {
         "zoneId": "belgrano-alta",
-        "zoneName": "Platea Belgrano alta",
-        "basePrice": 4600000
+        "zoneName": "Belgrano alta",
+        "basePrice": 4545455
+      },
+      {
+        "zoneId": "belgrano-media",
+        "zoneName": "Belgrano media",
+        "basePrice": 6363636
+      },
+      {
+        "zoneId": "belgrano-baja",
+        "zoneName": "Belgrano baja",
+        "basePrice": 8000000
       },
       {
         "zoneId": "sanmartin-alta",
-        "zoneName": "Platea San Martín alta",
-        "basePrice": 4954545
+        "zoneName": "San Martín alta",
+        "basePrice": 4909091
       },
       {
         "zoneId": "sanmartin-media",
-        "zoneName": "Platea San Martín media",
-        "basePrice": 6463636
+        "zoneName": "San Martín media",
+        "basePrice": 6545455
       },
       {
-        "zoneId": "platea-baja",
-        "zoneName": "Platea baja",
+        "zoneId": "sanmartin-baja",
+        "zoneName": "San Martín baja",
         "basePrice": 8363636
       }
     ],
@@ -357,7 +435,10 @@
     "venueName": "Teatro Gran Rex",
     "city": "CABA",
     "startsAt": "2027-02-20T23:30:00.000Z",
-    "laterPerformances": ["2027-02-21T23:30:00.000Z", "2027-02-22T23:30:00.000Z"],
+    "laterPerformances": [
+      "2027-02-21T23:30:00.000Z",
+      "2027-02-22T23:30:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "pullman",
@@ -411,24 +492,49 @@
         "basePrice": 6818182
       },
       {
+        "zoneId": "sivori-alta",
+        "zoneName": "Sívori alta",
+        "basePrice": 7000000
+      },
+      {
+        "zoneId": "sivori-media",
+        "zoneName": "Sívori media",
+        "basePrice": 8181818
+      },
+      {
+        "zoneId": "sivori-baja",
+        "zoneName": "Sívori baja",
+        "basePrice": 9909091
+      },
+      {
         "zoneId": "belgrano-alta",
-        "zoneName": "Platea Belgrano alta",
-        "basePrice": 7672727
+        "zoneName": "Belgrano alta",
+        "basePrice": 7636364
+      },
+      {
+        "zoneId": "belgrano-media",
+        "zoneName": "Belgrano media",
+        "basePrice": 10636364
+      },
+      {
+        "zoneId": "belgrano-baja",
+        "zoneName": "Belgrano baja",
+        "basePrice": 13363636
       },
       {
         "zoneId": "sanmartin-alta",
-        "zoneName": "Platea San Martín alta",
-        "basePrice": 8263636
+        "zoneName": "San Martín alta",
+        "basePrice": 8181818
       },
       {
         "zoneId": "sanmartin-media",
-        "zoneName": "Platea San Martín media",
-        "basePrice": 10772727
+        "zoneName": "San Martín media",
+        "basePrice": 11000000
       },
       {
-        "zoneId": "platea-baja",
-        "zoneName": "Platea baja",
-        "basePrice": 13945455
+        "zoneId": "sanmartin-baja",
+        "zoneName": "San Martín baja",
+        "basePrice": 14000000
       }
     ],
     "presentation": {
@@ -552,7 +658,9 @@
     "venueName": "Teatro del Libertador",
     "city": "Córdoba",
     "startsAt": "2027-02-26T00:00:00.000Z",
-    "laterPerformances": ["2027-02-27T00:00:00.000Z"],
+    "laterPerformances": [
+      "2027-02-27T00:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "pullman",
@@ -592,7 +700,9 @@
     "venueName": "Teatro Ópera",
     "city": "CABA",
     "startsAt": "2027-03-07T22:00:00.000Z",
-    "laterPerformances": ["2027-03-14T22:00:00.000Z"],
+    "laterPerformances": [
+      "2027-03-14T22:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "pullman",
@@ -769,7 +879,10 @@
     "venueName": "Teatro Independencia",
     "city": "Mendoza",
     "startsAt": "2027-02-28T23:00:00.000Z",
-    "laterPerformances": ["2027-03-01T23:00:00.000Z", "2027-03-07T23:00:00.000Z"],
+    "laterPerformances": [
+      "2027-03-01T23:00:00.000Z",
+      "2027-03-07T23:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "pullman",
@@ -809,7 +922,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T21:00:00.000Z",
-    "laterPerformances": ["2027-02-14T21:00:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T21:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",
@@ -852,7 +967,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T20:15:00.000Z",
-    "laterPerformances": ["2027-02-14T20:15:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T20:15:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",
@@ -894,7 +1011,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T19:00:00.000Z",
-    "laterPerformances": ["2027-02-14T19:00:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T19:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",
@@ -937,7 +1056,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T23:00:00.000Z",
-    "laterPerformances": ["2027-02-14T23:00:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T23:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",
@@ -979,7 +1100,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T17:30:00.000Z",
-    "laterPerformances": ["2027-02-14T17:30:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T17:30:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",
@@ -1021,7 +1144,9 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T22:00:00.000Z",
-    "laterPerformances": ["2027-02-14T22:00:00.000Z"],
+    "laterPerformances": [
+      "2027-02-14T22:00:00.000Z"
+    ],
     "prices": [
       {
         "zoneId": "general",

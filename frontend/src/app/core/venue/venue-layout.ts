@@ -1,4 +1,4 @@
-import { ZoneSpec } from './venue-spec';
+import { StadiumSpec, ZoneSpec } from './venue-spec';
 
 export interface Vec3 {
   x: number;
@@ -56,6 +56,9 @@ export interface LayoutSector {
   standing: boolean;
   /** Only for standing sectors. */
   capacity: number;
+  /** Only in stadiums: the stand and level the sector belongs to. */
+  stand?: string;
+  level?: string;
 }
 
 export interface VenueLayout {
@@ -79,4 +82,6 @@ export interface VenueLayout {
   /** Radius of the circle on the floor that contains the whole venue. */
   radius: number;
   seatRadius: number;
+  /** Only for venues with a 3D model of their own: the spec the scene is dressed from. */
+  stadium?: StadiumSpec;
 }

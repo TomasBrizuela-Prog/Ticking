@@ -38,6 +38,11 @@
                 "glob": "zxing_reader.wasm",
                 "input": "node_modules/zxing-wasm/dist/reader",
                 "output": "wasm"
+              },
+              {
+                "glob": "basis_transcoder.*",
+                "input": "node_modules/three/examples/jsm/libs/basis",
+                "output": "basis"
               }
             ],
             "styles": ["src/styles.scss"],

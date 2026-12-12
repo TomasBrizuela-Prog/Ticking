@@ -48,7 +48,19 @@
             Capacidad para {{ capacity().toLocaleString('es-AR') }} personas en
             {{ venue.sectors.length }} sectores
           </p>
-          @if (show3d()) {
+          @if (show3d() && venue.stadium) {
+            <div class="stage">
+              <app-night-venue-view
+                [layout]="venue"
+                [summaries]="noSummaries"
+                [seatStatuses]="noStatuses"
+                [prices]="noPrices"
+                [showTitle]="name()"
+                [description]="'Vista previa en 3D de ' + (name() || 'la sala')"
+                (unavailable)="renderFailed.set(true)"
+              />
+            </div>
+          } @else if (show3d()) {
             <div class="stage">
               <app-venue-3d-view
                 [intro]="false"

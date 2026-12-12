@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 class VenueController {
 
     private static final Pattern ID = Pattern.compile("[a-z0-9-]{1,60}");
-    private static final Set<String> GENERATORS = Set.of("bowl", "theatre", "cinema");
+    private static final Set<String> GENERATORS = Set.of("bowl", "stadium", "theatre", "cinema");
     private static final int MAX_SPEC_LENGTH = 100_000;
 
     private final VenueStore venues;

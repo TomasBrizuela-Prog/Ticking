@@ -1,0 +1,36 @@
+:host {
+  display: block;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-niebla);
+}
+
+.back {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-grafito);
+  font-size: var(--size-ui);
+  cursor: pointer;
+}
+
+.title {
+  font-size: var(--size-senal-m);
+  line-height: var(--line-senal-m);
+}
+
+.availability {
+  font-size: var(--size-small);
+  line-height: var(--line-small);
+  color: var(--color-grafito);
+}
+
+.price {
+  margin-top: 4px;
+  font-size: var(--size-ui);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}

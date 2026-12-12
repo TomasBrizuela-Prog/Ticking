@@ -41,6 +41,19 @@
         </div>
       </div>
 
+      @if (stadium() && focusedSector(); as sector) {
+        <app-section-card
+          [sector]="sector"
+          [availability]="sector.availability"
+          [view]="stadiumView()"
+          [flat]="flat()"
+          [quantity]="store.quantity()"
+          (back)="goBack()"
+          (viewChange)="showView($event)"
+          (standingChosen)="store.selectStanding(sector.id)"
+        />
+      }
+
       <div>
         <p class="label">
           {{
@@ -49,31 +62,69 @@
               : 'Sectores con ' + store.quantity() + ' lugares juntos'
           }}
         </p>
-        <ul class="sectors">
-          @for (sector of store.sectorRows(); track sector.id) {
-            <li>
-              <button
-                type="button"
-                class="sector"
-                [class.mine]="sector.containsMine"
-                [attr.aria-pressed]="sector.standing ? null : store.focusedSectorId() === sector.id"
-                (click)="onSector(sector)"
-              >
-                <span>
-                  <span class="sector-name senal">{{ sector.name }}</span>
-                  <span class="sector-status" [class.is-low]="sector.isLow">{{
-                    sector.status
-                  }}</span>
-                </span>
-                <app-price class="sector-price" [amount]="sector.price" />
-              </button>
-            </li>
-          } @empty {
-            <li class="sector-status">No quedan lugares juntos. Probá con menos entradas.</li>
-          }
-        </ul>
+        @if (stadium()) {
+          <div class="stands" (mouseleave)="listedId.set(null)">
+            @for (group of stands(); track group.name) {
+              <h3 class="stand-name senal">{{ group.name }}</h3>
+              <ul class="sectors">
+                @for (sector of group.sectors; track sector.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="sector"
+                      [class.mine]="sector.containsMine"
+                      [attr.aria-pressed]="store.focusedSectorId() === sector.id"
+                      (click)="selectSector(sector.id)"
+                      (mouseenter)="listedId.set(sector.id)"
+                      (focus)="listedId.set(sector.id)"
+                      (blur)="listedId.set(null)"
+                    >
+                      <ng-container
+                        [ngTemplateOutlet]="row"
+                        [ngTemplateOutletContext]="{ $implicit: sector }"
+                      />
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @empty {
+              <p class="sector-status">No quedan lugares juntos. Probá con menos entradas.</p>
+            }
+          </div>
+        } @else {
+          <ul class="sectors">
+            @for (sector of store.sectorRows(); track sector.id) {
+              <li>
+                <button
+                  type="button"
+                  class="sector"
+                  [class.mine]="sector.containsMine"
+                  [attr.aria-pressed]="
+                    sector.standing ? null : store.focusedSectorId() === sector.id
+                  "
+                  (click)="onSector(sector)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="row"
+                    [ngTemplateOutletContext]="{ $implicit: sector }"
+                  />
+                </button>
+              </li>
+            } @empty {
+              <li class="sector-status">No quedan lugares juntos. Probá con menos entradas.</li>
+            }
+          </ul>
+        }
         <p class="note">Precio final por entrada, con cargo incluido.</p>
       </div>
+
+      <ng-template #row let-sector>
+        <span>
+          <span class="sector-name senal">{{ sector.name }}</span>
+          <span class="sector-status" [class.is-low]="sector.isLow">{{ sector.status }}</span>
+        </span>
+        <app-price class="sector-price" [amount]="sector.price" />
+      </ng-template>
 
       <button appButton variant="quiet" type="button" class="best" (click)="store.selectBest()">
         {{
@@ -86,7 +137,15 @@
 
     <main class="stage-column">
       <div class="toolbar">
-        @if (!flat()) {
+        @if (stadium() && !flat()) {
+          <div class="tools">
+            @if (stadiumView() !== 'overview') {
+              <button type="button" class="pill hoja" (click)="goBack()">
+                {{ stadiumView() === 'section' ? '← Todo el estadio' : '← Volver al sector' }}
+              </button>
+            }
+          </div>
+        } @else if (!flat()) {
           <div class="segmented hoja" role="group" aria-label="Cámara">
             <button
               type="button"
@@ -109,7 +168,34 @@
           <span class="flat-title">Plano desde arriba</span>
         }
         <div class="tools">
-          @if (!flat()) {
+          @if (stadium() && !flat()) {
+            @if (stadiumView() !== 'section') {
+              <button
+                type="button"
+                class="round hoja"
+                aria-label="Girar a la izquierda"
+                (click)="turn(-1)"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                class="round hoja"
+                aria-label="Girar a la derecha"
+                (click)="turn(1)"
+              >
+                ›
+              </button>
+            }
+            @if (stadiumView() === 'seats') {
+              <button type="button" class="round hoja" aria-label="Acercar" (click)="zoom(1.3)">
+                +
+              </button>
+              <button type="button" class="round hoja" aria-label="Alejar" (click)="zoom(0.77)">
+                −
+              </button>
+            }
+          } @else if (!flat()) {
             <button
               type="button"
               class="round hoja"
@@ -156,7 +242,32 @@
       </div>
 
       <div class="scene hoja">
-        @if (flat()) {
+        @if (stadium() && flat()) {
+          <app-stadium-map-2d
+            [layout]="layout"
+            [summaries]="store.summaries()"
+            [sectorId]="store.focusedSectorId()"
+            [seatStatuses]="store.seatStatuses()"
+            [prices]="store.prices()"
+            (sectorSelected)="selectSector($event)"
+            (seatToggled)="store.toggleSeat($event)"
+          />
+        } @else if (stadium()) {
+          <app-night-venue-view
+            [layout]="layout"
+            [summaries]="store.summaries()"
+            [seatStatuses]="store.seatStatuses()"
+            [prices]="store.prices()"
+            [view]="stadiumView()"
+            [sectorId]="store.focusedSectorId()"
+            [listedId]="listedId()"
+            [showTitle]="event?.shortName ?? ''"
+            [description]="sceneDescription()"
+            (sectorSelected)="selectSector($event)"
+            (seatToggled)="store.toggleSeat($event)"
+            (unavailable)="useFlatFallback()"
+          />
+        } @else if (flat()) {
           <app-seat-map-2d
             [layout]="layout"
             [seatStatuses]="store.seatStatuses()"
@@ -175,11 +286,13 @@
             (unavailable)="useFlatFallback()"
           />
         }
-        <ul class="legend" aria-label="Referencias">
-          <li><span class="dot available"></span>Disponible</li>
-          <li><span class="dot sold"></span>Vendido</li>
-          <li><span class="dot mine"></span>Tus asientos</li>
-        </ul>
+        @if (!stadium() || stadiumView() === 'seats' || (flat() && store.focusedSectorId())) {
+          <ul class="legend" aria-label="Referencias">
+            <li><span class="dot available"></span>Disponible</li>
+            <li><span class="dot sold"></span>Vendido</li>
+            <li><span class="dot mine"></span>Tus asientos</li>
+          </ul>
+        }
       </div>
     </main>
   </div>

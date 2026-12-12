@@ -93,7 +93,7 @@ export interface RowsSpec extends VenueSpecBase {
   patch?: RoomPatch;
 }
 
-export type VenueSpec = BowlSpec | RowsSpec;
+export type VenueSpec = BowlSpec | RowsSpec | StadiumSpec;
 
 /** A room file: a base template plus the differences of this particular room. */
 export interface RoomSpec {
@@ -101,4 +101,82 @@ export interface RoomSpec {
   name: string;
   template: string;
   patch: RoomPatch;
+}
+
+/** One level of a stadium. Its rows step up and away from the pitch. */
+export interface StadiumTierSpec {
+  id: string;
+  name: string;
+  /** Distance in metres from the footprint to the first row. */
+  offset: number;
+  rowDepth: number;
+  /** Height of the first row. */
+  height: number;
+  /** How much each row rises over the one in front. */
+  rise: number;
+}
+
+export interface StadiumStandSpec {
+  id: string;
+  name: string;
+  gate: string;
+  /** Degrees. 0 points to the end opposite the stage. */
+  from: number;
+  to: number;
+}
+
+export interface StadiumSectorSpec {
+  id: string;
+  name: string;
+  zoneId: string;
+  gate: string;
+  stand: string;
+  tier: string;
+  from: number;
+  to: number;
+  /** Number of the first row, counted from the front of its tier. */
+  firstRow: number;
+  /** Seats of each row, front to back. */
+  rowSeats: number[];
+}
+
+/**
+ * A real stadium, in metres, with a 3D model of its own. The seats of every section are
+ * listed row by row; positions follow from the footprint and the tier.
+ */
+export interface StadiumSpec extends VenueSpecBase {
+  generator: 'stadium';
+  /** Folder under `public/venues/` that holds the 3D model. */
+  model: string;
+  revision: number;
+  pitch: { length: number; width: number };
+  /** Inner edge of the stands: a superellipse. */
+  footprint: { radiusX: number; radiusZ: number; exponent: number };
+  seatPitch: number;
+  tiers: StadiumTierSpec[];
+  stands: StadiumStandSpec[];
+  sectors: StadiumSectorSpec[];
+  field: {
+    sectorId: string;
+    name: string;
+    label: string;
+    zoneId: string;
+    gate: string;
+    radiusX: number;
+    radiusZ: number;
+    capacity: number;
+  };
+  stage: {
+    configuration: 'end';
+    label: string;
+    x: number;
+    z: number;
+    width: number;
+    depth: number;
+    height: number;
+    runwayLength: number;
+    screen: { width: number; height: number };
+  };
+  roof: { kind: 'stage'; height: number };
+  lightTowers: { x: number; z: number; height: number }[];
 }

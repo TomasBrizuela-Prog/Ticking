@@ -1,0 +1,33 @@
+<canvas
+  #canvas
+  role="img"
+  tabindex="0"
+  [attr.aria-label]="description()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel($event)"
+  (pointerleave)="onPointerLeave()"
+  (wheel)="onWheel($event)"
+  (keydown)="onKeydown($event)"
+></canvas>
+
+@if (engine() === null) {
+  <p class="loading" role="status">Encendiendo las luces…</p>
+}
+
+@if (label(); as info) {
+  <div class="label" aria-hidden="true" [style.left.px]="info.x" [style.top.px]="info.y">
+    <strong class="senal">{{ info.name }}</strong>
+    <span class="tabular">{{ info.availability }}</span>
+    @if (info.price) {
+      <span class="price tabular">{{ info.price }}</span>
+    }
+  </div>
+}
+
+@if (seatTip(); as tip) {
+  <div class="tip tabular" aria-hidden="true" [style.left.px]="tip.x" [style.top.px]="tip.y">
+    {{ tip.text }}
+  </div>
+}
