@@ -170,6 +170,24 @@ class PurchaseTests extends PurchaseFlowTest {
     }
 
     @Test
+    void payingNeedsAVerifiedEmail() throws Exception {
+        User user = createUser();
+        jdbc.sql("update users set email_verified_at = null where id = ?").param(user.getId()).update();
+        Session unverified = signIn(user);
+        JsonNode order = order(unverified, hold(unverified, seat(1)));
+
+        mockMvc.perform(authorized(
+                        json(
+                                post("/api/orders/{id}/payment", order.get("id").asText()),
+                                Map.of("buyerEmail", "buyer@example.com")),
+                        unverified))
+                .andExpect(status().isForbidden());
+
+        jdbc.sql("update users set email_verified_at = now() where id = ?").param(user.getId()).update();
+        assertThat(pay(unverified, order, false).get("status").asText()).isEqualTo("paid");
+    }
+
+    @Test
     void anOrderIsPrivate() throws Exception {
         Session owner = buyer();
         JsonNode order = order(owner, hold(owner, seat(1)));

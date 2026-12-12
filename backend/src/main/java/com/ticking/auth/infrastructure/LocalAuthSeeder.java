@@ -67,11 +67,13 @@ class LocalAuthSeeder implements ApplicationRunner {
                 .ifPresent(user -> organizations.assignStaff(user.getId(), LocalSeedIds.NORTH_EVENT));
     }
 
-    /** Idempotent: an existing account is left untouched. */
+    /** Idempotent: an existing account only gets its address marked as verified. */
     private User seed(String email, String name, Role role) {
         Set<Role> roles = EnumSet.of(Role.CUSTOMER, role);
-        return users.findByEmail(email)
+        User user = users.findByEmail(email)
                 .orElseGet(() -> users.saveAndFlush(
                         User.withPassword(email, name, passwordEncoder.encode(password), roles)));
+        user.markEmailVerified();
+        return user;
     }
 }

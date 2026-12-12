@@ -1,5 +1,6 @@
 package com.ticking.orders.domain;
 
+import com.ticking.auth.api.VerifiedAccounts;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentRefusedException;
 import com.ticking.payments.api.PaymentUnavailableException;
@@ -26,6 +27,7 @@ public class PaymentCheckout {
     private final OrderStore orders;
     private final OrderPayments updates;
     private final SeatHolds holds;
+    private final VerifiedAccounts accounts;
     private final ObjectProvider<PaymentGateway> gateway;
     private final TransactionTemplate transaction;
     private final Duration pendingLimit;
@@ -34,12 +36,14 @@ public class PaymentCheckout {
             OrderStore orders,
             OrderPayments updates,
             SeatHolds holds,
+            VerifiedAccounts accounts,
             ObjectProvider<PaymentGateway> gateway,
             TransactionTemplate transaction,
             @Value("${ticking.payments.pending-limit}") Duration pendingLimit) {
         this.orders = orders;
         this.updates = updates;
         this.holds = holds;
+        this.accounts = accounts;
         this.gateway = gateway;
         this.transaction = transaction;
         this.pendingLimit = pendingLimit;
@@ -98,6 +102,9 @@ public class PaymentCheckout {
         }
         if (order.status() != Order.Status.PENDING) {
             return null;
+        }
+        if (!accounts.isVerified(userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Verify your e-mail before paying.");
         }
         holds.lockActive(order.holdId(), userId).orElseThrow(OrderService::expired);
         holds.startPayment(order.holdId(), Instant.now().plus(pendingLimit));

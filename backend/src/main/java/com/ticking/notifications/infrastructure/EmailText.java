@@ -23,6 +23,8 @@ final class EmailText {
         return switch (email.kind()) {
             case TICKETS -> "Tus entradas para " + email.eventName();
             case REFUND, LATE_REFUND -> "Reembolsamos tu compra de " + email.eventName();
+            case VERIFY_EMAIL -> "Verificá tu email en Ticking";
+            case RESET_PASSWORD -> "Cambiá tu contraseña de Ticking";
         };
     }
 
@@ -67,6 +69,34 @@ final class EmailText {
                 .append("\nTus códigos QR están en ").append(ticketsUrl).append('\n')
                 .toString();
     }
+
+    static String htmlLink(Email email, String link) {
+        LinkText words = linkText(email);
+        return "<div style=\"font-family:Arial,sans-serif;color:#161B30;max-width:480px;margin:0 auto\">"
+                + "<h1 style=\"font-size:24px\">" + escape(subject(email)) + "</h1>"
+                + "<p>" + escape(words.intro()) + "</p>"
+                + "<p><a href=\"" + escape(link) + "\">" + escape(words.action()) + "</a></p>"
+                + "<p>" + escape(words.otherwise()) + "</p></div>";
+    }
+
+    static String plainLink(Email email, String link) {
+        LinkText words = linkText(email);
+        return words.intro() + "\n\n" + words.action() + ": " + link + "\n\n" + words.otherwise() + "\n";
+    }
+
+    private static LinkText linkText(Email email) {
+        return email.kind() == Email.Kind.VERIFY_EMAIL
+                ? new LinkText(
+                        "Confirmá que este email es tuyo para poder comprar entradas. El link dura 24 horas.",
+                        "Verificar mi email",
+                        "Si no creaste una cuenta en Ticking, no abras el link: ignorá este mensaje.")
+                : new LinkText(
+                        "Pediste cambiar tu contraseña. El link dura 1 hora y sirve una sola vez.",
+                        "Elegir una contraseña nueva",
+                        "Si no lo pediste, ignorá este mensaje: tu contraseña no cambia.");
+    }
+
+    private record LinkText(String intro, String action, String otherwise) {}
 
     private static boolean isRefund(Email email) {
         return email.kind() == Email.Kind.REFUND || email.kind() == Email.Kind.LATE_REFUND;

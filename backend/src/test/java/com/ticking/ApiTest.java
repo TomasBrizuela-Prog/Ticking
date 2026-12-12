@@ -48,7 +48,9 @@ public abstract class ApiTest {
     protected User createUser(Role... roles) {
         EnumSet<Role> set = EnumSet.of(Role.CUSTOMER, roles);
         String email = "user-" + UUID.randomUUID() + "@example.com";
-        return users.saveAndFlush(User.withPassword(email, "Test User", passwordEncoder.encode(PASSWORD), set));
+        User user = User.withPassword(email, "Test User", passwordEncoder.encode(PASSWORD), set);
+        user.markEmailVerified();
+        return users.saveAndFlush(user);
     }
 
     protected Session signIn(User user) throws Exception {

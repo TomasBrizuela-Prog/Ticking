@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Makes sure the accounts described by the configuration exist. The configuration wins: an
  * account that already has one of those emails gets the configured password and role, and its
  * open sessions are closed if the password changed, so registering the address first gives
- * nobody access.
+ * nobody access. Their addresses count as verified: whoever configures them vouches for them.
  */
 @Component
 @Order(ConfiguredAccounts.ORDER)
@@ -63,12 +63,19 @@ class ConfiguredAccounts implements ApplicationRunner {
         users.findByEmail(User.normalizeEmail(email))
                 .ifPresentOrElse(
                         user -> restore(user, password, role),
-                        () -> users.saveAndFlush(User.withPassword(
-                                email, displayName, passwordEncoder.encode(password), EnumSet.of(Role.CUSTOMER, role))));
+                        () -> create(email, displayName, password, role));
+    }
+
+    private void create(String email, String displayName, String password, Role role) {
+        User user = User.withPassword(
+                email, displayName, passwordEncoder.encode(password), EnumSet.of(Role.CUSTOMER, role));
+        user.markEmailVerified();
+        users.saveAndFlush(user);
     }
 
     private void restore(User user, String password, Role role) {
         user.grant(role);
+        user.markEmailVerified();
         String hash = user.getPasswordHash();
         if (hash == null || !passwordEncoder.matches(password, hash)) {
             user.changePasswordHash(passwordEncoder.encode(password));

@@ -30,6 +30,7 @@ class MeController {
                 user.getId(),
                 user.getEmail(),
                 user.getDisplayName(),
+                user.isEmailVerified(),
                 user.getRoles().stream().map(Role::name).sorted().toList(),
                 Role.permissionsOf(user.getRoles()),
                 organizations.organizationsOf(user.getId()));
@@ -39,6 +40,7 @@ class MeController {
             UUID id,
             String email,
             String displayName,
+            boolean emailVerified,
             List<String> roles,
             List<String> permissions,
             List<OrganizationStore.Organization> organizations) {}

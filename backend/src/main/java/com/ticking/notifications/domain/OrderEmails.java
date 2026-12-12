@@ -50,6 +50,7 @@ class OrderEmails {
                 receipt.eventName(),
                 receipt.venueLabel(),
                 receipt.startsAt(),
-                receipt.total()));
+                receipt.total(),
+                null));
     }
 }
