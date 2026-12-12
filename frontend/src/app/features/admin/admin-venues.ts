@@ -5,7 +5,7 @@ import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories'
 import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 
-const KIND_LABELS = { bowl: 'Estadio', theatre: 'Teatro', cinema: 'Cine' };
+const KIND_LABELS = { bowl: 'Estadio', stadium: 'Estadio 3D', theatre: 'Teatro', cinema: 'Cine' };
 
 @Component({
   selector: 'app-admin-venues',

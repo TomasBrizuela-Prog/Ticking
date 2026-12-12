@@ -94,6 +94,18 @@
   }
 }
 
+// A stadium has dozens of sections: the list scrolls by itself.
+.stands {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.stand-name {
+  margin: var(--space-1) 0 0;
+  font-size: 16px;
+  color: var(--color-grafito);
+}
+
 .sectors {
   margin: 0;
   padding: 0;

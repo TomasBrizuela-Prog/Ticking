@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { formatWhen } from '../../core/data/format-when';
 import { Button } from '../../shared/button/button';
@@ -18,14 +19,29 @@ import { formatPrice } from '../../shared/price/format-price';
 import { Price } from '../../shared/price/price';
 import { StepIndicator } from '../../shared/step-indicator/step-indicator';
 import { SeatMap2d } from './map-2d/seat-map-2d';
+import { StadiumMap2d } from './map-2d/stadium-map-2d';
+import { availabilityText, NightVenueView, NightView } from './scene/night/night-venue-view';
 import { CameraMode, Venue3dView } from './scene/venue-3d-view';
 import { seatLabel } from './seat-label';
+import { SectionCard } from './section-card';
 import { MAX_QUANTITY, MIN_QUANTITY, SeatSelectionStore, SectorRow } from './seat-selection.store';
 import { WEBGL_AVAILABLE } from './webgl-support';
 
 @Component({
   selector: 'app-seat-selection-page',
-  imports: [Button, HoloStripe, Price, RouterLink, SeatMap2d, StepIndicator, Venue3dView],
+  imports: [
+    Button,
+    HoloStripe,
+    NightVenueView,
+    NgTemplateOutlet,
+    Price,
+    RouterLink,
+    SeatMap2d,
+    SectionCard,
+    StadiumMap2d,
+    StepIndicator,
+    Venue3dView,
+  ],
   providers: [SeatSelectionStore],
   templateUrl: './seat-selection-page.html',
   styleUrl: './seat-selection-page.scss',
@@ -40,6 +56,7 @@ export class SeatSelectionPage implements OnInit {
   protected readonly store = inject(SeatSelectionStore);
   private readonly router = inject(Router);
   private readonly view3d = viewChild(Venue3dView);
+  private readonly nightView = viewChild(NightVenueView);
 
   protected readonly webGlAvailable = signal(inject(WEBGL_AVAILABLE));
   private readonly prefers2d = signal(false);
@@ -50,6 +67,38 @@ export class SeatSelectionPage implements OnInit {
     this.store.viewSeatId() ? this.requestedMode() : 'general',
   );
   protected readonly paying = signal(false);
+
+  /** Venues with a model of their own are walked section by section. */
+  protected readonly stadium = computed(() => !!this.store.layout()?.stadium);
+  private readonly requestedView = signal<NightView>('overview');
+  /** Without a focused sector there is only the overview. */
+  protected readonly stadiumView = computed<NightView>(() =>
+    this.store.focusedSectorId() ? this.requestedView() : 'overview',
+  );
+  /** Sector under the pointer or the keyboard focus in the list. */
+  protected readonly listedId = signal<string | null>(null);
+
+  protected readonly focusedSector = computed(() => {
+    const id = this.store.focusedSectorId();
+    const summary = this.store.summaries().find((entry) => entry.id === id);
+    return summary ? { ...summary, availability: availabilityText(summary) } : null;
+  });
+
+  /** The list of a stadium, grouped by stand with the field first. */
+  protected readonly stands = computed(() => {
+    const stadium = this.store.layout()?.stadium;
+    const rows = this.store.sectorRows();
+    if (!stadium) {
+      return [];
+    }
+    return [
+      { name: 'Campo', sectors: rows.filter((row) => row.stand === null) },
+      ...stadium.stands.map((stand) => ({
+        name: stand.name,
+        sectors: rows.filter((row) => row.stand === stand.id),
+      })),
+    ].filter((group) => group.sectors.length > 0);
+  });
 
   protected readonly minQuantity = MIN_QUANTITY;
   protected readonly maxQuantity = MAX_QUANTITY;
@@ -66,6 +115,9 @@ export class SeatSelectionPage implements OnInit {
     const venue = this.store.layout()?.name ?? '';
     const labels = this.seatLabels().map((seat) => seat.text);
     const mine = labels.length ? `Tus asientos: ${labels.join('; ')}.` : 'Todavía no elegiste.';
+    if (this.stadium()) {
+      return `${venue} de noche, en 3D. Elegí un sector en la lista o tocándolo. ${mine} Para elegir asientos con el teclado, usá la vista 2D.`;
+    }
     return `${venue} en 3D. Asientos disponibles en azul noche, vendidos en gris y los tuyos tornasolados. ${mine} Para elegir con el teclado, usá la vista 2D.`;
   });
 
@@ -90,6 +142,33 @@ export class SeatSelectionPage implements OnInit {
 
   ngOnInit(): void {
     this.store.load(this.id(), this.performance());
+  }
+
+  protected selectSector(sectorId: string): void {
+    this.store.focusedSectorId.set(sectorId);
+    this.requestedView.set('section');
+  }
+
+  protected showView(view: NightView): void {
+    this.requestedView.set(view);
+  }
+
+  /** One step out: from the seats or the view to the sector, and from there to the stadium. */
+  protected goBack(): void {
+    if (this.stadiumView() === 'section' || this.flat()) {
+      this.store.focusedSectorId.set(null);
+      this.requestedView.set('overview');
+    } else {
+      this.requestedView.set('section');
+    }
+  }
+
+  protected turn(direction: -1 | 1): void {
+    this.nightView()?.turn(direction);
+  }
+
+  protected zoom(factor: number): void {
+    this.nightView()?.zoomBy(factor);
   }
 
   protected setMode(mode: CameraMode): void {
