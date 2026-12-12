@@ -6,7 +6,9 @@ import com.ticking.venues.domain.Venue;
 import com.ticking.venues.domain.VenueStore;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -16,13 +18,22 @@ import org.springframework.stereotype.Component;
 public class VenueDirectory {
 
     private final VenueStore venues;
+    private final Map<String, CachedSeatMap> seatMaps = new ConcurrentHashMap<>();
+
+    private record CachedSeatMap(JsonNode spec, SeatMap seatMap) {}
 
     public Optional<VenueInfo> find(String id) {
         return venues.find(id).map(VenueDirectory::describe);
     }
 
+    /** A stadium has tens of thousands of seats: each venue's map is built once per spec. */
     public Optional<SeatMap> seatMap(String id) {
-        return venues.find(id).map(venue -> SeatMapGenerator.generate(venue.id(), venue.spec()));
+        return venues.find(id)
+                .map(venue -> seatMaps
+                        .compute(venue.id(), (key, cached) -> cached != null && cached.spec().equals(venue.spec())
+                                ? cached
+                                : new CachedSeatMap(venue.spec(), SeatMapGenerator.generate(key, venue.spec())))
+                        .seatMap());
     }
 
     static VenueInfo describe(Venue venue) {

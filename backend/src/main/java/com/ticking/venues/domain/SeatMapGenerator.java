@@ -17,7 +17,39 @@ public final class SeatMapGenerator {
     private SeatMapGenerator() {}
 
     public static SeatMap generate(String venueId, JsonNode spec) {
-        return "bowl".equals(spec.path("generator").asText()) ? bowl(venueId, spec) : rows(venueId, spec);
+        return switch (spec.path("generator").asText()) {
+            case "bowl" -> bowl(venueId, spec);
+            case "stadium" -> stadium(venueId, spec);
+            default -> rows(venueId, spec);
+        };
+    }
+
+    /** A real stadium: every section lists how many seats each of its rows has. */
+    private static SeatMap stadium(String venueId, JsonNode spec) {
+        List<SeatMap.Seat> seats = new ArrayList<>();
+        for (JsonNode sector : spec.path("sectors")) {
+            int firstRow = sector.path("firstRow").asInt();
+            for (int rowIndex = 0; rowIndex < sector.path("rowSeats").size(); rowIndex++) {
+                String row = String.valueOf(firstRow + rowIndex);
+                for (int number = 1; number <= sector.path("rowSeats").path(rowIndex).asInt(); number++) {
+                    seats.add(seat(venueId, sector, row, number));
+                }
+            }
+        }
+        return new SeatMap(seats, standingAreas(spec));
+    }
+
+    private static List<SeatMap.StandingArea> standingAreas(JsonNode spec) {
+        JsonNode field = spec.path("field");
+        if (!field.has("sectorId")) {
+            return List.of();
+        }
+        return List.of(new SeatMap.StandingArea(
+                field.path("sectorId").asText(),
+                field.path("name").asText(),
+                field.path("zoneId").asText(),
+                field.path("gate").asText(),
+                field.path("capacity").asInt()));
     }
 
     private static SeatMap bowl(String venueId, JsonNode spec) {
@@ -27,17 +59,7 @@ public final class SeatMapGenerator {
                 addBowlRow(seats, venueId, spec, sector, rowIndex);
             }
         }
-        List<SeatMap.StandingArea> standing = new ArrayList<>();
-        JsonNode field = spec.path("field");
-        if (field.has("sectorId")) {
-            standing.add(new SeatMap.StandingArea(
-                    field.path("sectorId").asText(),
-                    field.path("name").asText(),
-                    field.path("zoneId").asText(),
-                    field.path("gate").asText(),
-                    field.path("capacity").asInt()));
-        }
-        return new SeatMap(seats, standing);
+        return new SeatMap(seats, standingAreas(spec));
     }
 
     /** One tier of a sector: seats are numbered along its arcs, skipping aisles and the stage. */
