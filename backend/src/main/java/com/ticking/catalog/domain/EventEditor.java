@@ -1,5 +1,6 @@
 package com.ticking.catalog.domain;
 
+import com.ticking.catalog.api.PerformanceSales;
 import com.ticking.shared.api.ApiException;
 import com.ticking.venues.api.VenueDirectory;
 import java.time.Instant;
@@ -19,12 +20,14 @@ public class EventEditor {
 
     private final EventRepository events;
     private final VenueDirectory venues;
+    private final List<PerformanceSales> sales;
 
     /** Idempotent: the event id is chosen by the client and is the primary key. */
     @Transactional
     public Event save(UUID id, UUID organizationId, Changes changes) {
         Event event = events.findById(id).orElseGet(() -> new Event(id, organizationId, changes.name(), "", null));
         event.describe(changes.name(), changes.category(), changes.description(), changes.flyer());
+        requireUnsold(event, changes);
         event.schedule(changes.performances());
         placeAndPrice(event, changes);
         if (changes.status() == EventStatus.PUBLISHED) {
@@ -32,6 +35,18 @@ public class EventEditor {
         }
         event.changeStatus(changes.status());
         return events.save(event);
+    }
+
+    /** Moving or removing what already has buyers would put their seats on sale again. */
+    private void requireUnsold(Event event, Changes changes) {
+        boolean moved = event.getVenueId() != null && !event.getVenueId().equals(changes.venueId());
+        boolean affectsBuyers = event.getPerformances().stream()
+                .filter(performance -> moved || !changes.performances().contains(performance.startsAt()))
+                .anyMatch(performance -> sales.stream().anyMatch(seats -> seats.hasSeatsTaken(performance.id())));
+        if (affectsBuyers) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "A performance with tickets sold or held cannot be moved or removed.");
+        }
     }
 
     private void placeAndPrice(Event event, Changes changes) {

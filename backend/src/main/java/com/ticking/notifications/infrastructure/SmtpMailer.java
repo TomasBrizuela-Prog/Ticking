@@ -56,4 +56,20 @@ class SmtpMailer implements Mailer {
         }
         mail.send(message);
     }
+
+    @Override
+    public void sendLink(Email email, String link) {
+        JavaMailSender mail = sender.getObject();
+        MimeMessage message = mail.createMimeMessage();
+        try {
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(email.recipient());
+            helper.setSubject(EmailText.subject(email));
+            helper.setText(EmailText.plainLink(email, link), EmailText.htmlLink(email, link));
+        } catch (MessagingException exception) {
+            throw new IllegalStateException("Cannot write the e-mail", exception);
+        }
+        mail.send(message);
+    }
 }

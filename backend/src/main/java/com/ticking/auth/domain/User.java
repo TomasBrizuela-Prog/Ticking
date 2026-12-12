@@ -43,6 +43,9 @@ public class User {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")
@@ -67,7 +70,22 @@ public class User {
     public static User withGoogle(String email, String displayName, String googleSubject) {
         User user = new User(email, displayName, EnumSet.of(Role.CUSTOMER));
         user.googleSubject = googleSubject;
+        user.markEmailVerified();
         return user;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    public void markEmailVerified() {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = Instant.now();
+        }
+    }
+
+    public void linkGoogle(String subject) {
+        googleSubject = subject;
     }
 
     public static String normalizeEmail(String email) {

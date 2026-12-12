@@ -26,6 +26,7 @@ public class TicketIssuer {
                 order.orderId(),
                 order.userId(),
                 order.eventId(),
+                order.performanceId(),
                 seat.seatId(),
                 seat.sectorName(),
                 seat.row(),
@@ -49,10 +50,17 @@ public class TicketIssuer {
         tickets.voidOrder(orderId);
     }
 
+    /** The money already went back: the tickets stop being valid even if one was used. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void voidReturnedTickets(UUID orderId) {
+        tickets.voidOrder(orderId);
+    }
+
     public record PaidOrder(
             UUID orderId,
             UUID userId,
             UUID eventId,
+            UUID performanceId,
             String buyerEmail,
             String eventName,
             String venueLabel,

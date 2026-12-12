@@ -178,6 +178,19 @@ section {
   }
 }
 
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--size-ui);
+  line-height: var(--line-ui);
+  color: var(--color-grafito);
+
+  strong {
+    color: var(--color-tinta);
+  }
+}
+
 .alert {
   padding: 12px;
   border: 1px solid var(--color-alerta);

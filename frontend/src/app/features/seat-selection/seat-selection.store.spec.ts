@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTestData } from '../../../testing/venue-fixtures';
-import { HOLD_DURATION_MS } from '../../core/data/mock/mock-inventory.repository';
+import { HOLD_DURATION_MS } from '../../../testing/mocks/mock-inventory.repository';
 import { SeatSelectionStore } from './seat-selection.store';
 
 describe('SeatSelectionStore', () => {

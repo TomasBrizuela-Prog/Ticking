@@ -12,7 +12,14 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { EventSummary, HeldSeat, Hold, Order, SeatInventory } from '../../core/data/models';
+import {
+  EventSummary,
+  HeldSeat,
+  Hold,
+  Order,
+  Performance,
+  SeatInventory,
+} from '../../core/data/models';
 import {
   EVENTS_REPOSITORY,
   INVENTORY_REPOSITORY,
@@ -40,7 +47,8 @@ export interface SectorRow {
   containsMine: boolean;
 }
 
-export type LoadState = 'loading' | 'ready' | 'notFound';
+/** `choosePerformance`: the event has several and none was picked. */
+export type LoadState = 'loading' | 'ready' | 'choosePerformance' | 'notFound';
 
 const EXPIRED_MESSAGE = 'Se venció tu reserva y liberamos los asientos. Elegilos de nuevo.';
 const TAKEN_MESSAGE = 'Ese lugar se acaba de ocupar. Actualizamos el mapa, elegí otro.';
@@ -51,7 +59,7 @@ function newIdempotencyKey(): string {
   );
 }
 
-/** Selection and hold of one event. Provided by the seat selection page. */
+/** Selection and hold of one performance. Provided by the seat selection page. */
 @Injectable()
 export class SeatSelectionStore {
   private readonly events = inject(EVENTS_REPOSITORY);
@@ -64,6 +72,7 @@ export class SeatSelectionStore {
   private readonly selectedIds = signal<string[]>([]);
   private readonly holdRequests = new Subject<string[]>();
   private eventId = '';
+  readonly performance = signal<Performance | null>(null);
   /** Hold requests not answered yet. */
   private waiting = 0;
 
@@ -202,23 +211,23 @@ export class SeatSelectionStore {
     });
   }
 
-  load(eventId: string): void {
+  load(eventId: string, performanceId?: string): void {
     this.eventId = eventId;
     this.events
       .getById(eventId)
       .pipe(
-        switchMap((event) =>
-          forkJoin({
-            spec: this.venues.getSpec(event.venueId),
-            inventory: this.inventories.getInventory(eventId),
-            hold: this.inventories.getActiveHold(eventId),
-          }).pipe(map((data) => ({ event, ...data }))),
-        ),
+        switchMap((event) => this.loadPerformance(event, performanceId)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ event, spec, inventory, hold }) => {
+        next: (data) => {
+          if (!data) {
+            this.loadState.set('choosePerformance');
+            return;
+          }
+          const { event, performance, spec, inventory, hold } = data;
           this.event.set(event);
+          this.performance.set(performance);
           this.layout.set(generateVenue(spec));
           this.inventory.set(inventory);
           // Coming back from checkout: show the seats that are still on hold.
@@ -231,6 +240,20 @@ export class SeatSelectionStore {
         },
         error: () => this.loadState.set('notFound'),
       });
+  }
+
+  private loadPerformance(event: EventSummary, performanceId?: string) {
+    const only = event.performances.length === 1 ? event.performances[0] : undefined;
+    const performance =
+      event.performances.find((candidate) => candidate.id === performanceId) ?? only;
+    if (!performance) {
+      return of(null);
+    }
+    return forkJoin({
+      spec: this.venues.getSpec(event.venueId),
+      inventory: this.inventories.getInventory(event.id, performance.id),
+      hold: this.inventories.getActiveHold(performance.id),
+    }).pipe(map((data) => ({ event, performance, ...data })));
   }
 
   setQuantity(quantity: number): void {
@@ -319,7 +342,9 @@ export class SeatSelectionStore {
     if (seatIds.length === 0) {
       return current ? this.inventories.releaseHold(current.id).pipe(map(() => null)) : of(null);
     }
-    return this.inventories.createHold(this.eventId, seatIds, newIdempotencyKey()).pipe(
+    const performanceId = this.performance()?.id ?? '';
+    const key = newIdempotencyKey();
+    return this.inventories.createHold(this.eventId, performanceId, seatIds, key).pipe(
       catchError(() => {
         this.message.set(TAKEN_MESSAGE);
         this.selectedIds.set([]);
@@ -344,7 +369,7 @@ export class SeatSelectionStore {
 
   private refreshInventory(): void {
     this.inventories
-      .getInventory(this.eventId)
+      .getInventory(this.eventId, this.performance()?.id ?? '')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((inventory) => this.inventory.set(inventory));
   }

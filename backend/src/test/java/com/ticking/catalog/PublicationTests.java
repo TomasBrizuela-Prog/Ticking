@@ -83,7 +83,7 @@ class PublicationTests extends ApiTest {
                 .andExpect(jsonPath("$.venueName").value("Test Hall"))
                 .andExpect(jsonPath("$.city").value("Córdoba"))
                 // 21:00 in Argentina is midnight UTC.
-                .andExpect(jsonPath("$.performances[0]").value("2027-05-02T00:00:00Z"))
+                .andExpect(jsonPath("$.performances[0].startsAt").value("2027-05-02T00:00:00Z"))
                 .andExpect(jsonPath("$.prices[0].zoneName").value("Back"))
                 .andExpect(jsonPath("$.prices[0].price").value(1_100_000));
     }

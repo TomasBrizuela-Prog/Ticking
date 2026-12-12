@@ -52,6 +52,7 @@ import { Button } from '../../shared/button/button';
                 variant="inverse"
                 [large]="true"
                 [routerLink]="['/events', id(), 'seats']"
+                [queryParams]="{ performance: performance() }"
               >
                 Elegir mi lugar
               </a>
@@ -71,6 +72,8 @@ import { Button } from '../../shared/button/button';
 })
 export class QueuePage {
   readonly id = input.required<string>();
+  /** Query parameter, handed back to the seat map. */
+  readonly performance = input<string>();
 
   private readonly queue = inject(QUEUE_REPOSITORY);
   private readonly access = inject(QueueAccess);

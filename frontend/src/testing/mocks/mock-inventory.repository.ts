@@ -1,15 +1,23 @@
 import { inject, Injectable } from '@angular/core';
 import { map, mergeMap, Observable } from 'rxjs';
-import { generateVenue } from '../../venue/venue-generator';
-import { VenueLayout } from '../../venue/venue-layout';
-import { EventSummary, HeldSeat, Hold, PriceZone, SeatInventory } from '../models';
+import { generateVenue } from '../../app/core/venue/venue-generator';
+import { VenueLayout } from '../../app/core/venue/venue-layout';
+import {
+  EventSummary,
+  HeldSeat,
+  Hold,
+  PerformanceAvailability,
+  PriceZone,
+  SeatInventory,
+} from '../../app/core/data/models';
 import {
   DataError,
   EVENTS_REPOSITORY,
   InventoryRepository,
   VENUES_REPOSITORY,
-} from '../repositories';
+} from '../../app/core/data/repositories';
 import { MockDatabase } from './mock-database';
+import { performanceIdOf } from './mock-events.repository';
 import { MOCK_LATENCY, respond } from './mock-latency';
 import { hashText } from './ticket-token';
 
@@ -40,11 +48,27 @@ export class MockInventoryRepository implements InventoryRepository {
   private readonly events = inject(EVENTS_REPOSITORY);
   private readonly latency = inject(MOCK_LATENCY);
 
+  getAvailability(eventId: string): Observable<PerformanceAvailability[]> {
+    return this.withVenue(eventId, (event, layout) =>
+      event.performances.map(({ id, startsAt }) => ({
+        performanceId: id,
+        startsAt,
+        capacity: layout.seats.length,
+        available: layout.seats.length - this.inventory(event, layout).soldSeatIds.length,
+      })),
+    );
+  }
+
   getInventory(eventId: string): Observable<SeatInventory> {
     return this.withVenue(eventId, (event, layout) => this.inventory(event, layout));
   }
 
-  createHold(eventId: string, seatIds: string[], idempotencyKey: string): Observable<Hold> {
+  createHold(
+    eventId: string,
+    performanceId: string,
+    seatIds: string[],
+    idempotencyKey: string,
+  ): Observable<Hold> {
     return this.withVenue(eventId, (event, layout) => {
       const existing = this.database.holds.get(this.database.holdKeys.get(idempotencyKey) ?? '');
       if (existing) {
@@ -54,6 +78,7 @@ export class MockInventoryRepository implements InventoryRepository {
       const hold: Hold = {
         id: this.database.nextId('hold'),
         eventId,
+        performanceId,
         seats,
         total: seats.reduce((sum, seat) => sum + seat.price, 0),
         idempotencyKey,
@@ -61,8 +86,8 @@ export class MockInventoryRepository implements InventoryRepository {
       };
       this.database.holds.set(hold.id, hold);
       this.database.holdKeys.set(idempotencyKey, hold.id);
-      // One active hold per user and event: the new one replaces the previous one.
-      this.database.activeHolds.set(eventId, hold.id);
+      // One active hold per user and performance: the new one replaces the previous one.
+      this.database.activeHolds.set(performanceId, hold.id);
       return hold;
     });
   }
@@ -71,8 +96,8 @@ export class MockInventoryRepository implements InventoryRepository {
     return respond(this.latency, () => this.database.releaseHold(holdId));
   }
 
-  getActiveHold(eventId: string): Observable<Hold | null> {
-    return respond(this.latency, () => this.database.getActiveHold(eventId));
+  getActiveHold(performanceId: string): Observable<Hold | null> {
+    return respond(this.latency, () => this.database.getActiveHold(performanceId));
   }
 
   private withVenue<T>(
@@ -97,6 +122,7 @@ export class MockInventoryRepository implements InventoryRepository {
     );
     return {
       eventId: event.id,
+      performanceId: performanceIdOf(event.id),
       venueId: layout.id,
       priceZones: priceZonesFor(event, layout),
       soldSeatIds: layout.seats

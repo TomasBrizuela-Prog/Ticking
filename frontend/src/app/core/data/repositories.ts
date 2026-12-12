@@ -8,7 +8,9 @@ import {
   Hold,
   Movie,
   Order,
+  PaymentConfig,
   PaymentRequest,
+  PerformanceAvailability,
   PurchaseSummary,
   SearchFilters,
   SeatInventory,
@@ -37,20 +39,30 @@ export interface VenuesRepository {
 }
 
 export interface InventoryRepository {
-  getInventory(eventId: string): Observable<SeatInventory>;
+  /** Places left in each performance of the event. */
+  getAvailability(eventId: string): Observable<PerformanceAvailability[]>;
+  getInventory(eventId: string, performanceId: string): Observable<SeatInventory>;
   /** Idempotent: the same key returns the same hold. Replaces the user's previous hold. */
-  createHold(eventId: string, seatIds: string[], idempotencyKey: string): Observable<Hold>;
+  createHold(
+    eventId: string,
+    performanceId: string,
+    seatIds: string[],
+    idempotencyKey: string,
+  ): Observable<Hold>;
   releaseHold(holdId: string): Observable<void>;
-  /** The user's hold for the event, if it has not expired. */
-  getActiveHold(eventId: string): Observable<Hold | null>;
+  /** The user's hold for the performance, if it has not expired. */
+  getActiveHold(performanceId: string): Observable<Hold | null>;
 }
 
 export interface OrdersRepository {
   /** Idempotent per hold. */
   createOrder(holdId: string): Observable<Order>;
   getOrder(orderId: string): Observable<Order>;
-  /** Paying an order that is already paid returns it unchanged. */
+  /** Paying an order that already has a payment returns how it is going. */
   pay(orderId: string, payment: PaymentRequest): Observable<Order>;
+  /** Asks the payment provider about a payment in process. */
+  verifyPayment(orderId: string): Observable<Order>;
+  getPaymentConfig(): Observable<PaymentConfig>;
   getMyTickets(): Observable<Ticket[]>;
   /** E-mails the tickets of a paid order again to the buyer. */
   resendTickets(orderId: string): Observable<void>;

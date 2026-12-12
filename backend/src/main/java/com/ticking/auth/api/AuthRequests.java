@@ -15,4 +15,11 @@ public final class AuthRequests {
             @NotBlank @Size(max = 120) String displayName) {}
 
     public record Login(@NotBlank @Email String email, @NotBlank @Size(max = 72) String password) {}
+
+    public record Verification(@NotBlank @Size(max = 200) String token) {}
+
+    public record ResetRequest(@NotBlank @Email @Size(max = 254) String email) {}
+
+    public record NewPassword(
+            @NotBlank @Size(max = 200) String token, @NotBlank @Size(min = 8, max = 72) String password) {}
 }

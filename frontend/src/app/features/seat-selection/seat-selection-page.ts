@@ -2,13 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { formatWhen } from '../../core/data/format-when';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { formatPrice } from '../../shared/price/format-price';
@@ -31,6 +34,8 @@ import { WEBGL_AVAILABLE } from './webgl-support';
 export class SeatSelectionPage implements OnInit {
   /** Route parameter. */
   readonly id = input.required<string>();
+  /** Query parameter: which performance to buy. */
+  readonly performance = input<string>();
 
   protected readonly store = inject(SeatSelectionStore);
   private readonly router = inject(Router);
@@ -64,8 +69,27 @@ export class SeatSelectionPage implements OnInit {
     return `${venue} en 3D. Asientos disponibles en azul noche, vendidos en gris y los tuyos tornasolados. ${mine} Para elegir con el teclado, usá la vista 2D.`;
   });
 
+  protected readonly when = computed(() => {
+    const performance = this.store.performance();
+    return performance ? formatWhen(performance.startsAt) : '';
+  });
+
+  constructor() {
+    effect(() => {
+      if (this.store.loadState() === 'choosePerformance') {
+        void this.router.navigate(['/events', this.id()], { replaceUrl: true });
+      }
+    });
+    // Seats being paid cannot be changed: go back to their checkout.
+    effect(() => {
+      if (this.store.loadState() === 'ready' && this.store.hold()?.inPayment) {
+        untracked(() => this.pay());
+      }
+    });
+  }
+
   ngOnInit(): void {
-    this.store.load(this.id());
+    this.store.load(this.id(), this.performance());
   }
 
   protected setMode(mode: CameraMode): void {
@@ -98,6 +122,9 @@ export class SeatSelectionPage implements OnInit {
   }
 
   protected pay(): void {
+    if (this.paying()) {
+      return;
+    }
     const order = this.store.createOrder();
     if (!order) {
       return;

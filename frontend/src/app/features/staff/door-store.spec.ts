@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { MockDatabase } from '../../core/data/mock/mock-database';
+import { MockDatabase } from '../../../testing/mocks/mock-database';
 import { DOOR_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
-import { MockDoorRepository } from '../../core/backoffice/mock-door.repository';
+import { MockDoorRepository } from '../../../testing/mocks/mock-door.repository';
 import { provideTestData } from '../../../testing/venue-fixtures';
 import { DoorStore, REPEAT_WINDOW_MS } from './door-store';
 

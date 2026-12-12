@@ -11,4 +11,7 @@ public interface Mailer {
 
     /** The tickets are empty for e-mails that carry none. Throws if the e-mail was not accepted. */
     void send(Email email, List<IssuedTicket> tickets);
+
+    /** An account e-mail around its link. Throws if the e-mail was not accepted. */
+    void sendLink(Email email, String link);
 }

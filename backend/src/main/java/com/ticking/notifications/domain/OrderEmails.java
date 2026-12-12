@@ -25,6 +25,11 @@ class OrderEmails {
         add("refund:" + event.receipt().orderId(), Email.Kind.REFUND, event.receipt());
     }
 
+    @EventListener
+    void on(OrderEvents.LateRefunded event) {
+        add("refund:" + event.receipt().orderId(), Email.Kind.LATE_REFUND, event.receipt());
+    }
+
     /** One resend per order per minute, so the button cannot be used to flood a mailbox. */
     @EventListener
     void on(OrderEvents.ResendRequested event) {
@@ -45,6 +50,7 @@ class OrderEmails {
                 receipt.eventName(),
                 receipt.venueLabel(),
                 receipt.startsAt(),
-                receipt.total()));
+                receipt.total(),
+                null));
     }
 }

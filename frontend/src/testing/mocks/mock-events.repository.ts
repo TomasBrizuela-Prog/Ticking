@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CityName, EventSummary, Movie, SearchFilters } from '../models';
-import { filterEvents } from '../search-events';
-import { DataError, EventsRepository } from '../repositories';
+import { Category, CityName, EventSummary, Movie, SearchFilters } from '../../app/core/data/models';
+import { filterEvents } from '../../app/core/data/search-events';
+import { DataError, EventsRepository } from '../../app/core/data/repositories';
 import {
   CATEGORIES,
   EVENTS,
@@ -19,7 +19,12 @@ export function findMockEvent(id: string): EventSummary {
   if (!event) {
     throw new DataError('NOT_FOUND');
   }
-  return event;
+  // The sample events have a single performance.
+  return { ...event, performances: [{ id: performanceIdOf(event.id), startsAt: event.startsAt }] };
+}
+
+export function performanceIdOf(eventId: string): string {
+  return `${eventId}-1`;
 }
 
 @Injectable()
@@ -39,7 +44,9 @@ export class MockEventsRepository implements EventsRepository {
   }
 
   getThisWeek(city: CityName): Observable<EventSummary[]> {
-    return respond(this.latency, () => EVENTS.filter((event) => event.city === city));
+    return respond(this.latency, () =>
+      EVENTS.filter((event) => event.city === city).map((event) => findMockEvent(event.id)),
+    );
   }
 
   getCategories(): Observable<Category[]> {
@@ -51,8 +58,12 @@ export class MockEventsRepository implements EventsRepository {
   }
 
   search(filters: SearchFilters): Observable<EventSummary[]> {
+    const all = [...EVENTS, ...MOVIES.map(movieAsEvent)];
     return respond(this.latency, () =>
-      filterEvents([...EVENTS, ...MOVIES.map(movieAsEvent)], filters),
+      filterEvents(
+        all.map((event) => findMockEvent(event.id)),
+        filters,
+      ),
     );
   }
 

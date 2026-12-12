@@ -3,7 +3,7 @@ import { firstValueFrom, Subject } from 'rxjs';
 import { AccessToken } from './auth.models';
 import { AUTH_REPOSITORY } from './auth.repository';
 import { AuthService } from './auth.service';
-import { MOCK_PASSWORD, MockAuthRepository } from './mock-auth.repository';
+import { MOCK_PASSWORD, MockAuthRepository } from '../../../testing/mocks/mock-auth.repository';
 
 describe('AuthService', () => {
   let repository: MockAuthRepository;
@@ -77,5 +77,28 @@ describe('AuthService', () => {
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(tokens).toEqual(['fresh', 'fresh']);
+  });
+
+  it('picks up the verified address after confirming the link', async () => {
+    const service = TestBed.inject(AuthService);
+    await firstValueFrom(
+      service.register({ email: 'new@example.com', password: 'long-enough', displayName: 'New' }),
+    );
+    expect(service.user()?.emailVerified).toBe(false);
+
+    await firstValueFrom(service.confirmEmail('valid'));
+
+    expect(service.user()?.emailVerified).toBe(true);
+  });
+
+  it('forgets the session after resetting the password', async () => {
+    const service = TestBed.inject(AuthService);
+    await firstValueFrom(
+      service.login({ email: 'customer@ticking.local', password: 'ticking-local' }),
+    );
+
+    await firstValueFrom(service.resetPassword('valid', 'a-new-password'));
+
+    expect(service.isAuthenticated()).toBe(false);
   });
 });

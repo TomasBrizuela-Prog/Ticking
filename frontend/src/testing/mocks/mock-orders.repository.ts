@@ -1,10 +1,22 @@
 import { inject, Injectable } from '@angular/core';
 import { map, mergeMap, Observable } from 'rxjs';
-import { generateVenue } from '../../venue/venue-generator';
-import { VenueLayout } from '../../venue/venue-layout';
-import { EventSummary, Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
-import { formatWhen } from '../format-when';
-import { DataError, EVENTS_REPOSITORY, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
+import { generateVenue } from '../../app/core/venue/venue-generator';
+import { VenueLayout } from '../../app/core/venue/venue-layout';
+import {
+  EventSummary,
+  Order,
+  PaymentConfig,
+  PaymentRequest,
+  PurchaseSummary,
+  Ticket,
+} from '../../app/core/data/models';
+import { formatWhen } from '../../app/core/data/format-when';
+import {
+  DataError,
+  EVENTS_REPOSITORY,
+  OrdersRepository,
+  VENUES_REPOSITORY,
+} from '../../app/core/data/repositories';
 import { MockDatabase } from './mock-database';
 import { findMockEvent } from './mock-events.repository';
 import { MOCK_LATENCY, respond } from './mock-latency';
@@ -12,6 +24,12 @@ import { createTicketToken } from './ticket-token';
 
 /** Share of the base price charged as service fee. It is already inside every price. */
 const SERVICE_FEE_RATE = 0.1;
+const STATUS_BY_OUTCOME = {
+  approved: 'paid',
+  rejected: 'rejected',
+  pending: 'payment_pending',
+} as const;
+
 export function serviceFeeIncludedIn(total: number): number {
   return Math.round((total * SERVICE_FEE_RATE) / (1 + SERVICE_FEE_RATE) / 100) * 100;
 }
@@ -25,22 +43,28 @@ export class MockOrdersRepository implements OrdersRepository {
 
   createOrder(holdId: string): Observable<Order> {
     return respond(this.latency, () => {
-      const existing = [...this.database.orders.values()].find((order) => order.holdId === holdId);
+      const existing = [...this.database.orders.values()].find(
+        (order) => order.holdId === holdId && order.status !== 'rejected',
+      );
       if (existing) {
         return existing;
       }
       const hold = this.database.holds.get(holdId);
-      if (!hold || this.database.getActiveHold(hold.eventId)?.id !== holdId) {
+      if (!hold || this.database.getActiveHold(hold.performanceId)?.id !== holdId) {
         throw new DataError('HOLD_EXPIRED');
       }
       const order: Order = {
         id: this.database.nextId('order'),
         holdId,
         eventId: hold.eventId,
+        performanceId: hold.performanceId,
+        startsAt: findMockEvent(hold.eventId).startsAt,
         seats: hold.seats,
         total: hold.total,
         serviceFee: serviceFeeIncludedIn(hold.total),
+        amount: hold.total / 100,
         status: 'pending',
+        paymentDetail: null,
         expiresAt: hold.expiresAt,
       };
       this.database.orders.set(order.id, order);
@@ -61,6 +85,18 @@ export class MockOrdersRepository implements OrdersRepository {
           .pipe(map((spec) => this.settle(orderId, payment, event, generateVenue(spec)))),
       ),
     );
+  }
+
+  /** A payment in process is approved the next time it is checked. */
+  verifyPayment(orderId: string): Observable<Order> {
+    const order = this.requireOrder(orderId);
+    return order.status === 'payment_pending'
+      ? this.pay(orderId, { buyerEmail: 'buyer@example.com', simulatedOutcome: 'approved' })
+      : respond(this.latency, () => order);
+  }
+
+  getPaymentConfig(): Observable<PaymentConfig> {
+    return respond(this.latency, () => ({ provider: 'simulated' as const }));
   }
 
   resendTickets(): Observable<void> {
@@ -121,11 +157,12 @@ export class MockOrdersRepository implements OrdersRepository {
     if (order.status === 'paid') {
       return order;
     }
-    if (this.database.getActiveHold(order.eventId)?.id !== order.holdId) {
+    if (this.database.getActiveHold(order.performanceId)?.id !== order.holdId) {
       throw new DataError('HOLD_EXPIRED');
     }
-    const status = payment.simulateRejection ? 'rejected' : 'paid';
-    const updated: Order = { ...order, status };
+    const status = STATUS_BY_OUTCOME[payment.simulatedOutcome ?? 'approved'];
+    const paymentDetail = status === 'rejected' ? 'cc_rejected_other_reason' : null;
+    const updated: Order = { ...order, status, paymentDetail };
     this.database.orders.set(orderId, updated);
     if (status === 'paid') {
       this.database.addTickets(this.issueTickets(updated, event, layout, payment.buyerEmail));
@@ -147,6 +184,7 @@ export class MockOrdersRepository implements OrdersRepository {
         id,
         orderId: order.id,
         eventId: event.id,
+        performanceId: order.performanceId,
         eventName: event.name,
         startsAt: event.startsAt,
         whenLabel: formatWhen(event.startsAt),

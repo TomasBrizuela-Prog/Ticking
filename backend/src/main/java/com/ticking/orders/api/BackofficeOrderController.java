@@ -3,6 +3,7 @@ package com.ticking.orders.api;
 import com.ticking.auth.api.UserScope;
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.catalog.api.EventDirectory.ManagedEvent;
+import com.ticking.orders.domain.OrderPayments;
 import com.ticking.orders.domain.OrderService;
 import com.ticking.orders.domain.SalesReports;
 import com.ticking.orders.domain.SalesStore;
@@ -31,6 +32,7 @@ class BackofficeOrderController {
     private final SalesStore sales;
     private final SalesReports reports;
     private final OrderService orders;
+    private final OrderPayments payments;
     private final EventDirectory events;
     private final UserScope scope;
 
@@ -43,7 +45,10 @@ class BackofficeOrderController {
     @PostMapping("/api/admin/orders/{id}/refund")
     @PreAuthorize("hasAuthority('order:refund')")
     RefundResponse refund(@PathVariable("id") UUID id) {
-        return new RefundResponse(id, orders.refund(id).status().name().toLowerCase(Locale.ROOT));
+        orders.refund(id);
+        // The money goes back after the tickets are voided; if it cannot yet, it is retried.
+        payments.settle(id);
+        return new RefundResponse(id, orders.statusOf(id).name().toLowerCase(Locale.ROOT));
     }
 
     @GetMapping("/api/admin/sales")
@@ -89,7 +94,7 @@ class BackofficeOrderController {
     private List<SalesStore.OrderRow> rows(List<ManagedEvent> visible) {
         return sales.recentOrders(visible.stream().map(ManagedEvent::id).toList()).stream()
                 .map(row -> new SalesStore.OrderRow(
-                        row.id(), row.eventName(), row.buyerEmail(), row.tickets(), row.total(),
+                        row.id(), row.eventName(), row.startsAt(), row.buyerEmail(), row.tickets(), row.total(),
                         row.status().toLowerCase(Locale.ROOT), row.paidAt()))
                 .toList();
     }

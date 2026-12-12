@@ -14,11 +14,13 @@ public class AccountService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerification verification;
     /** Compared against when the email is unknown, so both failures take the same time. */
     private final String unusedHash;
 
-    AccountService(UserRepository users, PasswordEncoder passwordEncoder) {
+    AccountService(UserRepository users, PasswordEncoder passwordEncoder, EmailVerification verification) {
         this.users = users;
+        this.verification = verification;
         this.passwordEncoder = passwordEncoder;
         this.unusedHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -30,12 +32,15 @@ public class AccountService {
         if (users.existsByEmail(normalized)) {
             throw emailTaken();
         }
+        User user;
         try {
-            return users.saveAndFlush(User.withPassword(
+            user = users.saveAndFlush(User.withPassword(
                     normalized, displayName, passwordEncoder.encode(password), EnumSet.of(Role.CUSTOMER)));
         } catch (DataIntegrityViolationException exception) {
             throw emailTaken();
         }
+        verification.send(user.getId());
+        return user;
     }
 
     @Transactional(readOnly = true)
@@ -49,18 +54,24 @@ public class AccountService {
     }
 
     /**
-     * Returns the account of a verified Google identity, creating it the first time. An
-     * existing password account is never linked automatically: registration does not verify
-     * email ownership, so linking could hand the account to whoever registered it first.
+     * Returns the account of a verified Google identity, creating it the first time. An account
+     * with the same address is linked only if that address was verified here too: otherwise
+     * whoever registered it first, without owning it, would share it with its owner.
      */
     @Transactional
     public User signInWithGoogle(String subject, String email, String displayName) {
-        return users.findByGoogleSubject(subject).orElseGet(() -> {
-            if (users.existsByEmail(User.normalizeEmail(email))) {
-                throw emailTaken();
-            }
-            return users.save(User.withGoogle(email, displayName, subject));
-        });
+        return users.findByGoogleSubject(subject)
+                .orElseGet(() -> users.findByEmail(User.normalizeEmail(email))
+                        .map(existing -> link(existing, subject))
+                        .orElseGet(() -> users.save(User.withGoogle(email, displayName, subject))));
+    }
+
+    private static User link(User account, String subject) {
+        if (!account.isEmailVerified() || account.getGoogleSubject() != null) {
+            throw emailTaken();
+        }
+        account.linkGoogle(subject);
+        return account;
     }
 
     @Transactional(readOnly = true)

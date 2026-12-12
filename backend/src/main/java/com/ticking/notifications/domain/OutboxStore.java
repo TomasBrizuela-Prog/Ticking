@@ -1,6 +1,7 @@
 package com.ticking.notifications.domain;
 
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -19,12 +20,14 @@ public class OutboxStore {
     public void add(String idempotencyKey, Email email) {
         jdbc.sql("""
                         insert into email_outbox (id, idempotency_key, kind, order_id, recipient, event_name,
-                            venue_label, starts_at, total)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            venue_label, starts_at, total, account_id)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (idempotency_key) do nothing
                         """)
                 .params(email.id(), idempotencyKey, email.kind().name(), email.orderId(), email.recipient(),
-                        email.eventName(), email.venueLabel(), Timestamp.from(email.startsAt()), email.total())
+                        email.eventName(), email.venueLabel(),
+                        email.startsAt() == null ? null : Timestamp.from(email.startsAt()), email.total(),
+                        email.accountId())
                 .update();
     }
 
@@ -44,7 +47,8 @@ public class OutboxStore {
     /** The next e-mail to send, locked so no other instance takes it too. */
     public Optional<Email> lockNextDue() {
         return jdbc.sql("""
-                        select id, kind, order_id, recipient, event_name, venue_label, starts_at, total
+                        select id, kind, order_id, recipient, event_name, venue_label, starts_at, total,
+                               account_id
                         from email_outbox
                         where status = 'PENDING' and next_attempt_at <= now()
                         order by next_attempt_at
@@ -58,9 +62,14 @@ public class OutboxStore {
                         row.getString("recipient"),
                         row.getString("event_name"),
                         row.getString("venue_label"),
-                        row.getTimestamp("starts_at").toInstant(),
-                        row.getLong("total")))
+                        instant(row.getTimestamp("starts_at")),
+                        row.getLong("total"),
+                        row.getObject("account_id", UUID.class)))
                 .optional();
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
     }
 
     public void markSent(UUID id) {

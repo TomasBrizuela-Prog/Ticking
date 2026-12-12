@@ -36,13 +36,18 @@ class HoldController {
     @PostMapping
     HoldResponse create(@Valid @RequestBody HoldRequest request, Authentication authentication) {
         return HoldResponse.of(holds.create(
-                scope.userId(authentication), request.eventId(), request.seatIds(), request.idempotencyKey()));
+                scope.userId(authentication),
+                request.eventId(),
+                request.performanceId(),
+                request.seatIds(),
+                request.idempotencyKey()));
     }
 
-    /** Answers 204 when the user holds nothing for the event. */
+    /** Answers 204 when the user holds nothing for the performance. */
     @GetMapping("/active")
-    ResponseEntity<HoldResponse> active(@RequestParam("eventId") UUID eventId, Authentication authentication) {
-        return holds.active(scope.userId(authentication), eventId)
+    ResponseEntity<HoldResponse> active(
+            @RequestParam("performanceId") UUID performanceId, Authentication authentication) {
+        return holds.active(scope.userId(authentication), performanceId)
                 .map(hold -> ResponseEntity.ok(HoldResponse.of(hold)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -55,24 +60,34 @@ class HoldController {
 
     record HoldRequest(
             @NotNull UUID eventId,
+            @NotNull UUID performanceId,
             @NotNull List<@NotBlank String> seatIds,
             @NotBlank @Size(max = 80) String idempotencyKey) {}
 
     /** Times are epoch milliseconds, amounts are cents. */
     record HoldResponse(
-            UUID id, UUID eventId, List<SeatResponse> seats, long total, String idempotencyKey, long expiresAt) {
+            UUID id,
+            UUID eventId,
+            UUID performanceId,
+            List<SeatResponse> seats,
+            long total,
+            String idempotencyKey,
+            long expiresAt,
+            boolean inPayment) {
 
         static HoldResponse of(Hold hold) {
             return new HoldResponse(
                     hold.id(),
                     hold.eventId(),
+                    hold.performanceId(),
                     hold.seats().stream()
                             .map(seat -> new SeatResponse(
                                     seat.seatId(), seat.sectorName(), seat.row(), seat.number(), seat.price()))
                             .toList(),
                     hold.total(),
                     hold.idempotencyKey(),
-                    hold.expiresAt().toEpochMilli());
+                    hold.expiresAt().toEpochMilli(),
+                    hold.inPayment());
         }
     }
 

@@ -43,7 +43,7 @@ export interface AdminRepository {
 export interface DoorRepository {
   getAssignedEvents(): Observable<DoorEvent[]>;
   /** Marks the ticket as used when it is valid for the event. */
-  validate(code: string, eventId: string): Observable<ScanResult>;
+  validate(code: string, eventId: string, performanceId?: string): Observable<ScanResult>;
 }
 
 export const PRODUCER_REPOSITORY = new InjectionToken<ProducerRepository>('ProducerRepository');

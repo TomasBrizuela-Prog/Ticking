@@ -1,6 +1,8 @@
 package com.ticking.auth.api;
 
 import com.ticking.auth.domain.AccountService;
+import com.ticking.auth.domain.EmailVerification;
+import com.ticking.auth.domain.PasswordResets;
 import com.ticking.auth.domain.InvalidRefreshTokenException;
 import com.ticking.auth.domain.RefreshTokenService;
 import com.ticking.auth.domain.User;
@@ -12,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +35,9 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
     private final AccountService accounts;
+    private final EmailVerification verification;
+    private final PasswordResets passwordResets;
+    private final UserScope scope;
     private final RefreshTokenService refreshTokens;
     private final AccessTokenIssuer accessTokens;
     private final RefreshCookie refreshCookie;
@@ -67,6 +74,32 @@ class AuthController {
             @CookieValue(name = RefreshCookie.NAME, required = false) String token, HttpServletResponse response) {
         refreshTokens.revoke(token);
         response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.clear().toString());
+    }
+
+    /** Works without a session: the link may be opened on another device. */
+    @PostMapping("/verification/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void confirmEmail(@Valid @RequestBody AuthRequests.Verification request) {
+        verification.confirm(request.token());
+    }
+
+    @PostMapping("/verification/resend")
+    @PreAuthorize("hasAuthority('account:manage:own')")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void resendVerification(Authentication authentication) {
+        verification.send(scope.userId(authentication));
+    }
+
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void requestPasswordReset(@Valid @RequestBody AuthRequests.ResetRequest request) {
+        passwordResets.request(request.email());
+    }
+
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetPassword(@Valid @RequestBody AuthRequests.NewPassword request) {
+        passwordResets.reset(request.token(), request.password());
     }
 
     /** Lets the client hide sign-in options that are not configured. */

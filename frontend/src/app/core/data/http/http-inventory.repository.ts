@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { Hold, SeatInventory } from '../models';
+import { Hold, PerformanceAvailability, SeatInventory } from '../models';
 import { InventoryRepository } from '../repositories';
 import { toDataError } from './data-error';
 
@@ -12,15 +12,28 @@ export class HttpInventoryRepository implements InventoryRepository {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
-  getInventory(eventId: string): Observable<SeatInventory> {
+  getAvailability(eventId: string): Observable<PerformanceAvailability[]> {
     return this.http
-      .get<SeatInventory>(`/api/events/${encodeURIComponent(eventId)}/inventory`)
+      .get<PerformanceAvailability[]>(`/api/events/${encodeURIComponent(eventId)}/availability`)
       .pipe(catchError(toDataError));
   }
 
-  createHold(eventId: string, seatIds: string[], idempotencyKey: string): Observable<Hold> {
+  getInventory(eventId: string, performanceId: string): Observable<SeatInventory> {
     return this.http
-      .post<Hold>('/api/holds', { eventId, seatIds, idempotencyKey })
+      .get<SeatInventory>(`/api/events/${encodeURIComponent(eventId)}/inventory`, {
+        params: { performanceId },
+      })
+      .pipe(catchError(toDataError));
+  }
+
+  createHold(
+    eventId: string,
+    performanceId: string,
+    seatIds: string[],
+    idempotencyKey: string,
+  ): Observable<Hold> {
+    return this.http
+      .post<Hold>('/api/holds', { eventId, performanceId, seatIds, idempotencyKey })
       .pipe(catchError(toDataError));
   }
 
@@ -30,11 +43,11 @@ export class HttpInventoryRepository implements InventoryRepository {
       .pipe(catchError(toDataError));
   }
 
-  getActiveHold(eventId: string): Observable<Hold | null> {
+  getActiveHold(performanceId: string): Observable<Hold | null> {
     if (!this.auth.user()) {
       return of(null);
     }
-    return this.http.get<Hold | null>('/api/holds/active', { params: { eventId } }).pipe(
+    return this.http.get<Hold | null>('/api/holds/active', { params: { performanceId } }).pipe(
       // No content means there is no hold.
       map((hold) => hold ?? null),
       catchError(toDataError),

@@ -42,7 +42,11 @@ export const queueGuard: CanActivateFn = (route) => {
   return inject(EVENTS_REPOSITORY)
     .getById(eventId)
     .pipe(
-      map((event) => (event.highDemand ? router.createUrlTree(['/queue', eventId]) : true)),
+      map((event) =>
+        event.highDemand
+          ? router.createUrlTree(['/queue', eventId], { queryParams: route.queryParams })
+          : true,
+      ),
       // An unknown event is handled by the page itself.
       catchError(() => of(true)),
     );

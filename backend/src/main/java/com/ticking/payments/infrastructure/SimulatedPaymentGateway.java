@@ -1,25 +1,103 @@
 package com.ticking.payments.infrastructure;
 
 import com.ticking.payments.api.PaymentGateway;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Approves payments without moving money, for development and demos. It is off unless
- * {@code ticking.payments.simulated} is true, so a real deployment cannot sell for free.
+ * Takes payments without moving money, for development and demos. It only exists in the local
+ * and test profiles, so a real deployment can never sell for free. Payments live in memory; one
+ * left in process is approved after a short wait.
  */
 @Component
-@ConditionalOnProperty(name = "ticking.payments.simulated", havingValue = "true")
+@Profile({"local", "test"})
+@ConditionalOnProperty(name = "ticking.payments.gateway", havingValue = "simulated")
 class SimulatedPaymentGateway implements PaymentGateway {
 
-    @Override
-    public boolean charge(Charge charge) {
-        return !charge.simulateRejection();
+    private final Map<String, Simulated> payments = new ConcurrentHashMap<>();
+    private final Duration pendingFor;
+
+    SimulatedPaymentGateway(@Value("${ticking.payments.simulated-pending-for}") Duration pendingFor) {
+        this.pendingFor = pendingFor;
     }
 
     @Override
-    public void refund(UUID orderId, long amount) {
-        // No money was moved, so there is nothing to give back.
+    public String provider() {
+        return "simulated";
     }
+
+    @Override
+    public Payment create(NewPayment request) {
+        // The order id is the idempotency key, so it also names the payment.
+        String id = "sim-" + request.orderId();
+        payments.computeIfAbsent(id, key -> new Simulated(
+                new Payment(id, request.orderId(), outcome(request), detail(request), request.amount()),
+                Instant.now()));
+        return find(id).orElseThrow();
+    }
+
+    @Override
+    public Optional<Payment> find(String paymentId) {
+        return Optional.ofNullable(payments.get(paymentId)).map(this::current);
+    }
+
+    @Override
+    public List<Payment> findByOrder(UUID orderId) {
+        return find("sim-" + orderId).map(List::of).orElse(List.of());
+    }
+
+    @Override
+    public void cancel(String paymentId) {
+        change(paymentId, Status.CANCELLED);
+    }
+
+    @Override
+    public void refund(String paymentId, long amount) {
+        // No money was moved, so there is nothing to give back.
+        change(paymentId, Status.REFUNDED);
+    }
+
+    private void change(String paymentId, Status status) {
+        payments.computeIfPresent(paymentId, (id, simulated) -> {
+            Payment payment = simulated.payment();
+            return new Simulated(
+                    new Payment(id, payment.orderId(), status, null, payment.amount()), simulated.createdAt());
+        });
+    }
+
+    private Payment current(Simulated simulated) {
+        Payment payment = simulated.payment();
+        boolean done = payment.status() == Status.PENDING
+                && !simulated.createdAt().plus(pendingFor).isAfter(Instant.now());
+        return done
+                ? new Payment(payment.id(), payment.orderId(), Status.APPROVED, "accredited", payment.amount())
+                : payment;
+    }
+
+    private static Status outcome(NewPayment request) {
+        return switch (String.valueOf(request.simulatedOutcome())) {
+            case "rejected" -> Status.REJECTED;
+            case "pending" -> Status.PENDING;
+            default -> Status.APPROVED;
+        };
+    }
+
+    private static String detail(NewPayment request) {
+        return switch (outcome(request)) {
+            case REJECTED -> "cc_rejected_other_reason";
+            case PENDING -> "pending_contingency";
+            default -> "accredited";
+        };
+    }
+
+    private record Simulated(Payment payment, Instant createdAt) {}
 }

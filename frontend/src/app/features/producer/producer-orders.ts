@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HasPermission } from '../../core/auth/has-permission.directive';
-import { BackofficeOrder } from '../../core/backoffice/backoffice.models';
+import { BackofficeOrder, ORDER_STATE_LABELS } from '../../core/backoffice/backoffice.models';
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Price } from '../../shared/price/price';
@@ -40,14 +40,17 @@ import { Price } from '../../shared/price/price';
                 @for (order of list; track order.id) {
                   <tr>
                     <td>{{ order.id.slice(0, 8) }}</td>
-                    <td>{{ order.eventName }}</td>
+                    <td>
+                      {{ order.eventName }}<br />
+                      <span class="muted-text">{{ order.performanceLabel }}</span>
+                    </td>
                     <td>{{ order.buyerEmail }}</td>
                     <td>{{ order.placedOn }}</td>
                     <td class="numeric">{{ order.tickets }}</td>
                     <td class="numeric"><app-price [amount]="order.total" /></td>
                     <td>
-                      <span class="badge" [class.is-alert]="order.state === 'refunded'">
-                        {{ order.state === 'paid' ? 'Pagada' : 'Reembolsada' }}
+                      <span class="badge" [class.is-alert]="order.state !== 'paid'">
+                        {{ stateLabel[order.state] }}
                       </span>
                     </td>
                     <td>
@@ -74,6 +77,7 @@ import { Price } from '../../shared/price/price';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProducerOrders {
+  protected readonly stateLabel = ORDER_STATE_LABELS;
   private readonly repository = inject(PRODUCER_REPOSITORY);
   protected readonly orders = toSignal(this.repository.getOrders());
   protected readonly message = signal('');

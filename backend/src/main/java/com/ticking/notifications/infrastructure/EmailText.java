@@ -22,7 +22,9 @@ final class EmailText {
     static String subject(Email email) {
         return switch (email.kind()) {
             case TICKETS -> "Tus entradas para " + email.eventName();
-            case REFUND -> "Reembolsamos tu compra de " + email.eventName();
+            case REFUND, LATE_REFUND -> "Reembolsamos tu compra de " + email.eventName();
+            case VERIFY_EMAIL -> "Verificá tu email en Ticking";
+            case RESET_PASSWORD -> "Cambiá tu contraseña de Ticking";
         };
     }
 
@@ -33,9 +35,9 @@ final class EmailText {
                 .append("<h1 style=\"font-size:24px\">").append(escape(email.eventName())).append("</h1>")
                 .append("<p>").append(escape(when(email))).append("<br>")
                 .append(escape(email.venueLabel())).append("</p>");
-        if (email.kind() == Email.Kind.REFUND) {
+        if (isRefund(email)) {
             body.append("<p>Te devolvimos <strong>").append(money(email.total()))
-                    .append("</strong>. Las entradas de esta compra ya no sirven para ingresar.</p>");
+                    .append("</strong>. ").append(refundReason(email)).append("</p>");
         } else {
             body.append("<p>Mostrá el código de cada entrada en la puerta. Cada uno sirve para ingresar una vez.</p>");
             for (int index = 0; index < tickets.size(); index++) {
@@ -57,9 +59,8 @@ final class EmailText {
     /** For mail clients that do not show HTML. */
     static String plain(Email email, List<IssuedTicket> tickets, String ticketsUrl) {
         String header = email.eventName() + "\n" + when(email) + "\n" + email.venueLabel() + "\n\n";
-        if (email.kind() == Email.Kind.REFUND) {
-            return header + "Te devolvimos " + money(email.total())
-                    + ". Las entradas de esta compra ya no sirven para ingresar.\n";
+        if (isRefund(email)) {
+            return header + "Te devolvimos " + money(email.total()) + ". " + refundReason(email) + "\n";
         }
         StringBuilder body = new StringBuilder(header);
         tickets.forEach(ticket ->
@@ -67,6 +68,44 @@ final class EmailText {
         return body.append("\nTotal pagado: ").append(money(email.total()))
                 .append("\nTus códigos QR están en ").append(ticketsUrl).append('\n')
                 .toString();
+    }
+
+    static String htmlLink(Email email, String link) {
+        LinkText words = linkText(email);
+        return "<div style=\"font-family:Arial,sans-serif;color:#161B30;max-width:480px;margin:0 auto\">"
+                + "<h1 style=\"font-size:24px\">" + escape(subject(email)) + "</h1>"
+                + "<p>" + escape(words.intro()) + "</p>"
+                + "<p><a href=\"" + escape(link) + "\">" + escape(words.action()) + "</a></p>"
+                + "<p>" + escape(words.otherwise()) + "</p></div>";
+    }
+
+    static String plainLink(Email email, String link) {
+        LinkText words = linkText(email);
+        return words.intro() + "\n\n" + words.action() + ": " + link + "\n\n" + words.otherwise() + "\n";
+    }
+
+    private static LinkText linkText(Email email) {
+        return email.kind() == Email.Kind.VERIFY_EMAIL
+                ? new LinkText(
+                        "Confirmá que este email es tuyo para poder comprar entradas. El link dura 24 horas.",
+                        "Verificar mi email",
+                        "Si no creaste una cuenta en Ticking, no abras el link: ignorá este mensaje.")
+                : new LinkText(
+                        "Pediste cambiar tu contraseña. El link dura 1 hora y sirve una sola vez.",
+                        "Elegir una contraseña nueva",
+                        "Si no lo pediste, ignorá este mensaje: tu contraseña no cambia.");
+    }
+
+    private record LinkText(String intro, String action, String otherwise) {}
+
+    private static boolean isRefund(Email email) {
+        return email.kind() == Email.Kind.REFUND || email.kind() == Email.Kind.LATE_REFUND;
+    }
+
+    private static String refundReason(Email email) {
+        return email.kind() == Email.Kind.LATE_REFUND
+                ? "El pago se acreditó cuando tu reserva ya había vencido, así que no emitimos las entradas."
+                : "Las entradas de esta compra ya no sirven para ingresar.";
     }
 
     private static String seat(IssuedTicket ticket) {

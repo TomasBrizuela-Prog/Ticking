@@ -1,5 +1,6 @@
 package com.ticking.notifications.domain;
 
+import com.ticking.auth.api.AccountLinks;
 import com.ticking.ticketing.api.TicketDirectory;
 import com.ticking.ticketing.api.TicketDirectory.IssuedTicket;
 import java.util.List;
@@ -21,6 +22,7 @@ public class EmailDispatcher {
     private final OutboxStore outbox;
     private final Mailer mailer;
     private final TicketDirectory tickets;
+    private final AccountLinks links;
     private final TransactionTemplate transaction;
 
     @Scheduled(fixedDelayString = "${ticking.mail.dispatch-interval}")
@@ -43,6 +45,10 @@ public class EmailDispatcher {
     }
 
     private void deliver(Email email) {
+        if (email.isAboutAccount()) {
+            deliverLink(email);
+            return;
+        }
         List<IssuedTicket> attached =
                 email.kind() == Email.Kind.TICKETS ? tickets.validTicketsOf(email.orderId()) : List.of();
         // The order was refunded before its tickets went out: there is nothing left to send.
@@ -50,8 +56,21 @@ public class EmailDispatcher {
             outbox.markSent(email.id());
             return;
         }
+        attempt(email, () -> mailer.send(email, attached));
+    }
+
+    /** The link is made now; an account with nothing left to do gets no e-mail. */
+    private void deliverLink(Email email) {
+        Optional<String> link = email.kind() == Email.Kind.VERIFY_EMAIL
+                ? links.verification(email.accountId())
+                : links.passwordReset(email.accountId());
+        link.ifPresentOrElse(
+                url -> attempt(email, () -> mailer.sendLink(email, url)), () -> outbox.markSent(email.id()));
+    }
+
+    private void attempt(Email email, Runnable send) {
         try {
-            mailer.send(email, attached);
+            send.run();
             outbox.markSent(email.id());
         } catch (RuntimeException failure) {
             // The address is personal data, so only the id of the e-mail is logged.

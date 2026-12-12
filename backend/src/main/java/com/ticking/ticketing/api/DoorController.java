@@ -7,6 +7,8 @@ import com.ticking.ticketing.domain.TicketStore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 class DoorController {
+
+    private static final DateTimeFormatter PERFORMANCE_DAY = DateTimeFormatter
+            .ofPattern("d/MM, HH:mm 'h'")
+            .withZone(ZoneId.of("America/Argentina/Cordoba"));
 
     private final TicketStore tickets;
     private final TicketCodes codes;
@@ -43,6 +49,11 @@ class DoorController {
         if (ticket.voided()) {
             return new ValidationResponse("invalid", "Se reembolsó");
         }
+        // The door can be opened for one performance: tickets for another one stay outside.
+        if (request.performanceId() != null && !ticket.performanceId().equals(request.performanceId())) {
+            return new ValidationResponse(
+                    "wrongEvent", "Es para la función del " + PERFORMANCE_DAY.format(ticket.startsAt()));
+        }
         boolean entered = tickets.use(ticket.id(), scope.userId(authentication));
         return new ValidationResponse(entered ? "valid" : "used", describeSeat(ticket));
     }
@@ -54,7 +65,7 @@ class DoorController {
                 : ticket.sectorName() + ", fila " + ticket.row() + ", asiento " + ticket.number();
     }
 
-    record ValidationRequest(@NotBlank @Size(max = 200) String code) {}
+    record ValidationRequest(@NotBlank @Size(max = 200) String code, UUID performanceId) {}
 
     record ValidationResponse(String outcome, String detail) {}
 }

@@ -5,7 +5,7 @@
   <div class="show">
     @if (event) {
       <h1 class="senal">{{ event.name }}</h1>
-      <p>{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
+      <p>{{ when() ? when() + '. ' + event.venue : event.venue }}</p>
     }
   </div>
   <app-step-indicator [current]="3" />
@@ -24,7 +24,34 @@
     <section class="message hoja" role="alert">
       <h2>Se venció tu reserva</h2>
       <p>Pasaron los 10 minutos y liberamos los asientos. No te cobramos nada.</p>
-      <a appButton [routerLink]="['/events', event.id, 'seats']">Elegir de nuevo</a>
+      <a
+        appButton
+        [routerLink]="['/events', event.id, 'seats']"
+        [queryParams]="{ performance: order?.performanceId }"
+        >Elegir de nuevo</a
+      >
+    </section>
+  } @else if (store.status() === 'released') {
+    <section class="message hoja" role="alert">
+      <h2>No se aprobó el pago</h2>
+      <p>{{ rejection() }} Liberamos los asientos y no te cobramos nada.</p>
+      @if (event) {
+        <a
+          appButton
+          [routerLink]="['/events', event.id, 'seats']"
+          [queryParams]="{ performance: order?.performanceId }"
+          >Elegir de nuevo</a
+        >
+      }
+    </section>
+  } @else if (store.status() === 'refunded') {
+    <section class="message hoja" role="alert">
+      <h2>Te devolvemos el dinero</h2>
+      <p>
+        Esta compra no tiene entradas: el pago se reembolsa completo. Te avisamos por email cuando
+        esté hecho.
+      </p>
+      <a appButton routerLink="/">Ver shows</a>
     </section>
   } @else if (order && event) {
     <section class="order hoja" aria-labelledby="order-title">
@@ -52,62 +79,96 @@
           <dd><app-price [amount]="order.total" /></dd>
         </div>
       </dl>
-      <a class="back" [routerLink]="['/events', event.id, 'seats']">Cambiar mis lugares</a>
+      @if (store.status() !== 'pending') {
+        <a
+          class="back"
+          [routerLink]="['/events', event.id, 'seats']"
+          [queryParams]="{ performance: order.performanceId }"
+          >Cambiar mis lugares</a
+        >
+      }
     </section>
 
     <section class="payment hoja" aria-labelledby="payment-title">
       <h2 id="payment-title">Pago</h2>
-      <p class="hold" [class.is-last-minute]="store.countdown.lastMinute()">
-        Reservados para vos por
-        <strong class="tabular" role="timer">{{ store.countdown.label() }}</strong>
-      </p>
-
-      <div class="field">
-        <label for="email">Tu email</label>
-        <input
-          #emailField
-          id="email"
-          type="email"
-          autocomplete="email"
-          placeholder="nombre@ejemplo.com"
-          [value]="email()"
-          [attr.aria-invalid]="emailError()"
-          aria-describedby="email-help"
-          (input)="onEmail($event)"
-          (keydown.enter)="pay()"
-        />
-        <p id="email-help" [class.error]="emailError()">
-          {{
-            emailError()
-              ? 'Escribí un email válido para recibir tus entradas.'
-              : 'Ahí te mandamos las entradas.'
-          }}
+      @if (store.status() === 'pending') {
+        <div class="waiting" role="status">
+          <p><strong>Estamos procesando tu pago.</strong></p>
+          <p>
+            Tus lugares siguen reservados. Esta pantalla se actualiza sola y, cuando se apruebe, te
+            mandamos las entradas por email.
+          </p>
+        </div>
+        <button appButton variant="quiet" type="button" (click)="store.verify()">
+          Revisar ahora
+        </button>
+      } @else {
+        <p class="hold" [class.is-last-minute]="store.countdown.lastMinute()">
+          Reservados para vos por
+          <strong class="tabular" role="timer">{{ store.countdown.label() }}</strong>
         </p>
-      </div>
 
-      @if (store.status() === 'rejected') {
-        <p class="alert" role="alert">
-          Mercado Pago rechazó el pago y no te cobramos nada. Probá de nuevo o usá otro medio de
-          pago: tus lugares siguen reservados.
-        </p>
-      }
-      @if (store.failed()) {
-        <p class="alert" role="alert">No pudimos conectar con Mercado Pago. Probá de nuevo.</p>
-      }
+        <div class="field">
+          <label for="email">Tu email</label>
+          <input
+            #emailField
+            id="email"
+            type="email"
+            autocomplete="email"
+            placeholder="nombre@ejemplo.com"
+            [value]="email()"
+            [attr.aria-invalid]="emailError()"
+            aria-describedby="email-help"
+            (input)="onEmail($event)"
+          />
+          <p id="email-help" [class.error]="emailError()">
+            {{
+              emailError()
+                ? 'Escribí un email válido para recibir tus entradas.'
+                : 'Ahí te mandamos las entradas.'
+            }}
+          </p>
+        </div>
 
-      <button appButton type="button" [large]="true" [disabled]="!store.canPay()" (click)="pay()">
-        {{ store.status() === 'processing' ? 'Procesando pago…' : 'Pagar con Mercado Pago' }}
-      </button>
-      <button
-        appButton
-        variant="quiet"
-        type="button"
-        [disabled]="!store.canPay()"
-        (click)="pay(true)"
-      >
-        Simular un pago rechazado
-      </button>
-      <p class="demo">Es una demostración: no se cobra dinero real.</p>
+        @if (store.status() === 'rejected') {
+          <p class="alert" role="alert">
+            {{ rejection() }} No te cobramos nada y tus lugares siguen reservados.
+          </p>
+        }
+        @if (store.failed()) {
+          <p class="alert" role="alert">No pudimos enviar el pago. Probá de nuevo.</p>
+        }
+
+        @if (unverified()) {
+          <app-verify-email-notice />
+        } @else if (store.status() === 'processing') {
+          <p role="status">Procesando pago…</p>
+        } @else {
+          @switch (store.payments()?.provider) {
+            @case ('mercadopago') {
+              <app-payment-brick
+                [publicKey]="store.payments()!.publicKey!"
+                [amount]="order.amount"
+                [payerEmail]="payerEmail"
+                (submitted)="payWithCard($event)"
+              />
+            }
+            @case ('simulated') {
+              <button appButton type="button" [large]="true" (click)="simulate()">Pagar</button>
+              <button appButton variant="quiet" type="button" (click)="simulate('rejected')">
+                Simular un pago rechazado
+              </button>
+              <button appButton variant="quiet" type="button" (click)="simulate('pending')">
+                Simular un pago en proceso
+              </button>
+              <p class="demo">Es una demostración: no se cobra dinero real.</p>
+            }
+            @case ('none') {
+              <p class="alert" role="alert">Los pagos todavía no están disponibles.</p>
+            }
+          }
+        }
+      }
     </section>
   }
 </main>

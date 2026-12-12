@@ -15,7 +15,7 @@ const ORGANIZER_EVENT: PublishedEvent = {
   venueId: 'gran-rex',
   venueName: 'Teatro Gran Rex',
   city: 'CABA',
-  performances: ['2027-05-02T00:00:00Z'],
+  performances: [{ id: 'first', startsAt: '2027-05-02T00:00:00Z' }],
   prices: [
     { zoneId: 'platea', zoneName: 'Platea', price: 3_300_000 },
     { zoneId: 'pullman', zoneName: 'Pullman', price: 1_100_000 },

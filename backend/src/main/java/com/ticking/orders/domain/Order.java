@@ -4,10 +4,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * One attempt to buy what a hold has. {@code expiresAt} is when the hold ran out before paying;
+ * the payment fields are null until the buyer pays.
+ */
 public record Order(
         UUID id,
         UUID userId,
         UUID eventId,
+        UUID performanceId,
         UUID holdId,
         Status status,
         long total,
@@ -17,15 +22,42 @@ public record Order(
         String venueLabel,
         Instant startsAt,
         Instant expiresAt,
-        List<Line> lines) {
+        List<Line> lines,
+        Payment payment) {
 
     public enum Status {
         PENDING,
+        /** The provider has not decided yet; the seats are kept meanwhile. */
+        PAYMENT_PENDING,
         PAID,
         REJECTED,
+        /** Money was taken that has to go back. */
+        REFUND_PENDING,
         REFUNDED
+    }
+
+    public enum RefundReason {
+        ADMIN,
+        /** Approved after the seats were gone. */
+        LATE
+    }
+
+    /** {@code awaitingSince} is set once the provider answered that the payment is in process. */
+    public record Payment(
+            String provider,
+            String id,
+            String detail,
+            Instant startedAt,
+            Instant awaitingSince,
+            RefundReason refundReason) {
+
+        static final Payment NONE = new Payment(null, null, null, null, null, null);
     }
 
     /** One seat of the order. Row and number are null for standing places. */
     public record Line(String seatId, String sectorName, String row, Integer number, String gate, long price) {}
+
+    public boolean isAwaitingPayment() {
+        return status == Status.PENDING || status == Status.PAYMENT_PENDING;
+    }
 }

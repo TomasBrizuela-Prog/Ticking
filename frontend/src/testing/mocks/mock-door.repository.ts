@@ -1,13 +1,23 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { MockDatabase } from '../data/mock/mock-database';
-import { MOCK_LATENCY, respond } from '../data/mock/mock-latency';
-import { DoorEvent, ScanResult } from './backoffice.models';
-import { DoorRepository } from './backoffice.repositories';
+import { MockDatabase } from './mock-database';
+import { MOCK_LATENCY, respond } from './mock-latency';
+import { DoorEvent, ScanResult } from '../../app/core/backoffice/backoffice.models';
+import { DoorRepository } from '../../app/core/backoffice/backoffice.repositories';
 
 const ASSIGNED: DoorEvent[] = [
-  { id: 'bad-bunny', name: 'Bad Bunny: World Tour', venue: 'Estadio Más Monumental' },
-  { id: 'fantasma', name: 'El fantasma de la ópera', venue: 'Teatro Gran Rex' },
+  {
+    id: 'bad-bunny',
+    name: 'Bad Bunny: World Tour',
+    venue: 'Estadio Más Monumental',
+    performances: [{ id: 'bad-bunny-1', startsAt: '2027-03-13T21:00:00-03:00' }],
+  },
+  {
+    id: 'fantasma',
+    name: 'El fantasma de la ópera',
+    venue: 'Teatro Gran Rex',
+    performances: [{ id: 'fantasma-1', startsAt: '2027-02-20T20:30:00-03:00' }],
+  },
 ];
 
 /**

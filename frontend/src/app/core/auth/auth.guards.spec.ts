@@ -11,7 +11,7 @@ import { Permission } from './auth.models';
 import { adminHomeGuard, permissionGuard } from './auth.guards';
 import { AUTH_REPOSITORY } from './auth.repository';
 import { AuthService } from './auth.service';
-import { MOCK_PASSWORD, MockAuthRepository } from './mock-auth.repository';
+import { MOCK_PASSWORD, MockAuthRepository } from '../../../testing/mocks/mock-auth.repository';
 
 describe('permissionGuard', () => {
   beforeEach(() => {

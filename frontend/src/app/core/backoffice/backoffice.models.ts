@@ -16,14 +16,23 @@ export interface SalesDashboard {
 
 export type EventStatus = 'draft' | 'published';
 
+export interface PerformanceSales {
+  id: string;
+  dateLabel: string;
+  sold: number;
+  capacity: number;
+}
+
 export interface ProducerEvent {
   id: string;
   name: string;
   venueName: string;
   dateLabel: string;
   status: EventStatus;
+  /** All performances together. */
   sold: number;
   capacity: number;
+  performances: PerformanceSales[];
 }
 
 export interface Performance {
@@ -61,11 +70,19 @@ export interface VenueOption {
   zones: { id: string; name: string }[];
 }
 
-export type OrderState = 'paid' | 'refunded';
+export type OrderState = 'paid' | 'refund_pending' | 'refunded';
+
+export const ORDER_STATE_LABELS: Record<OrderState, string> = {
+  paid: 'Pagada',
+  refund_pending: 'Reembolso en curso',
+  refunded: 'Reembolsada',
+};
 
 export interface BackofficeOrder {
   id: string;
   eventName: string;
+  /** Which performance was bought. */
+  performanceLabel: string;
   buyerEmail: string;
   tickets: number;
   total: Cents;
@@ -107,4 +124,6 @@ export interface DoorEvent {
   id: string;
   name: string;
   venue: string;
+  /** Soonest first. */
+  performances: { id: string; startsAt: string }[];
 }

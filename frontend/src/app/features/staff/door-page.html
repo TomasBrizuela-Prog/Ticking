@@ -22,6 +22,19 @@
         </select>
       </label>
 
+      @if (store.performances().length > 1) {
+        <label class="field">
+          Función
+          <select #performance (change)="store.selectPerformance(performance.value)">
+            @for (item of store.performances(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === store.performanceId()">
+                {{ when(item.startsAt) }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
       <section class="result-area" aria-live="assertive">
         @if (store.last(); as last) {
           <!-- A new element per scan, so two equal results are announced twice. -->

@@ -8,8 +8,8 @@ import {
   Permission,
   Registration,
   Role,
-} from './auth.models';
-import { AuthError, AuthRepository } from './auth.repository';
+} from '../../app/core/auth/auth.models';
+import { AuthError, AuthRepository } from '../../app/core/auth/auth.repository';
 
 const CUSTOMER: Permission[] = [
   'event:read',
@@ -51,6 +51,7 @@ export function mockUser(role: Role, email = `${role.toLowerCase()}@ticking.loca
     id: `mock-${role.toLowerCase()}`,
     email,
     displayName: role.charAt(0) + role.slice(1).toLowerCase(),
+    emailVerified: true,
     roles: role === 'CUSTOMER' ? ['CUSTOMER'] : ['CUSTOMER', role],
     permissions: MOCK_PERMISSIONS[role],
     organizations: role === 'PRODUCER' ? [{ id: 'norte', name: 'Norte Producciones' }] : [],
@@ -86,7 +87,7 @@ export class MockAuthRepository implements AuthRepository {
       if (this.accounts.has(key)) {
         return throwError(() => new AuthError('emailTaken'));
       }
-      const user = { ...mockUser('CUSTOMER', key), id: key, displayName };
+      const user = { ...mockUser('CUSTOMER', key), id: key, displayName, emailVerified: false };
       this.accounts.set(key, user);
       this.session = user;
       return of(this.token());
@@ -114,6 +115,33 @@ export class MockAuthRepository implements AuthRepository {
 
   providers(): Observable<AuthProviders> {
     return of({ google: false });
+  }
+
+  /** The only link token that works here is "valid". */
+  confirmEmail(token: string): Observable<void> {
+    return defer(() => {
+      if (token !== 'valid') {
+        return throwError(() => new AuthError('invalidLink'));
+      }
+      if (this.session) {
+        this.session = { ...this.session, emailVerified: true };
+      }
+      return of(undefined);
+    });
+  }
+
+  resendVerification(): Observable<void> {
+    return of(undefined);
+  }
+
+  requestPasswordReset(): Observable<void> {
+    return of(undefined);
+  }
+
+  resetPassword(token: string): Observable<void> {
+    return defer(() =>
+      token === 'valid' ? of(undefined) : throwError(() => new AuthError('invalidLink')),
+    );
   }
 
   private token(): AccessToken {

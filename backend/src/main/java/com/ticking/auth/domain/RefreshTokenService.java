@@ -76,7 +76,7 @@ public class RefreshTokenService {
     }
 
     // The token is 256 random bits, so a fast hash is enough (unlike a password).
-    private static String hash(String rawToken) {
+    static String hash(String rawToken) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(rawToken.getBytes(StandardCharsets.UTF_8)));

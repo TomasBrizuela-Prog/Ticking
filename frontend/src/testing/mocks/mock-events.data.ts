@@ -1,4 +1,4 @@
-import { Category, CityName, EventSummary, Movie, PosterShape } from '../models';
+import { Category, CityName, EventSummary, Movie, PosterShape } from '../../app/core/data/models';
 
 // Sample content for demos. Artists and teams are real, but dates, venues and prices are made up.
 
@@ -8,7 +8,10 @@ function art(bg: string, fg: string, accent: string, shape: PosterShape) {
 
 const AVAILABLE = { label: 'Lugares disponibles', level: 'available' } as const;
 
-export const EVENTS: EventSummary[] = [
+/** The repository adds the performances. */
+type SampleEvent = Omit<EventSummary, 'performances'>;
+
+export const EVENTS: SampleEvent[] = [
   {
     id: 'bad-bunny',
     name: 'Bad Bunny: World Tour',
@@ -379,7 +382,7 @@ const MOVIE_CITY: CityName = 'Córdoba';
 const MOVIE_PRICE = 980_000;
 
 /** A movie seen as a bookable event: its first screening in the mock cinema room. */
-export function movieAsEvent(movie: Movie): EventSummary {
+export function movieAsEvent(movie: Movie): SampleEvent {
   return {
     id: movie.id,
     name: movie.title,

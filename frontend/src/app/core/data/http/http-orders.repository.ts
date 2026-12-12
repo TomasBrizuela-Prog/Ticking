@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, map, Observable } from 'rxjs';
 import { formatWhen } from '../format-when';
-import { Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
+import { Order, PaymentConfig, PaymentRequest, PurchaseSummary, Ticket } from '../models';
 import { OrdersRepository } from '../repositories';
 import { toDataError } from './data-error';
 import { shortDate } from './published-event';
@@ -42,6 +42,16 @@ export class HttpOrdersRepository implements OrdersRepository {
     return this.http
       .post<Order>(`/api/orders/${encodeURIComponent(orderId)}/payment`, payment)
       .pipe(catchError(toDataError));
+  }
+
+  verifyPayment(orderId: string): Observable<Order> {
+    return this.http
+      .post<Order>(`/api/orders/${encodeURIComponent(orderId)}/verification`, {})
+      .pipe(catchError(toDataError));
+  }
+
+  getPaymentConfig(): Observable<PaymentConfig> {
+    return this.http.get<PaymentConfig>('/api/payments/config').pipe(catchError(toDataError));
   }
 
   resendTickets(orderId: string): Observable<void> {

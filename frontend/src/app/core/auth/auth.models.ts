@@ -40,6 +40,8 @@ export interface CurrentUser {
   id: string;
   email: string;
   displayName: string;
+  /** Buying needs a verified e-mail. */
+  emailVerified: boolean;
   roles: Role[];
   permissions: Permission[];
   organizations: Organization[];

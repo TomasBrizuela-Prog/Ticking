@@ -58,6 +58,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+        <!-- Official Mercado Pago SDK: payments, refunds and webhook signatures. -->
+        <dependency>
+            <groupId>com.mercadopago</groupId>
+            <artifactId>sdk-java</artifactId>
+            <version>3.7.0</version>
+        </dependency>
         <!-- Draws the QR codes attached to the ticket e-mails. -->
         <dependency>
             <groupId>com.google.zxing</groupId>

@@ -29,16 +29,24 @@ export class HttpProducerRepository implements ProducerRepository {
   getEvents(): Observable<ProducerEvent[]> {
     return forkJoin([this.http.get<EventRow[]>('/api/producer/events'), this.getSales()]).pipe(
       map(([rows, sales]) => {
-        const sold = new Map(sales.events.map((event) => [event.eventId, event]));
-        return rows.map((row) => ({
-          id: row.id,
-          name: row.name,
-          venueName: row.venueName || 'Sin sala',
-          dateLabel: row.startsAt ? shortDate(row.startsAt) : 'Sin fecha',
-          status: row.status,
-          sold: sold.get(row.id)?.sold ?? 0,
-          capacity: sold.get(row.id)?.capacity ?? 0,
-        }));
+        return rows.map((row) => {
+          const performances = sales.performances.filter((item) => item.eventId === row.id);
+          return {
+            id: row.id,
+            name: row.name,
+            venueName: row.venueName || 'Sin sala',
+            dateLabel: row.startsAt ? shortDate(row.startsAt) : 'Sin fecha',
+            status: row.status,
+            sold: sum(performances, (item) => item.sold),
+            capacity: sum(performances, (item) => item.capacity),
+            performances: performances.map((item) => ({
+              id: item.performanceId,
+              dateLabel: shortDate(item.startsAt),
+              sold: item.sold,
+              capacity: item.capacity,
+            })),
+          };
+        });
       }),
     );
   }
@@ -68,8 +76,8 @@ export class HttpProducerRepository implements ProducerRepository {
   getDashboard(): Observable<SalesDashboard> {
     return forkJoin([this.http.get<EventRow[]>('/api/producer/events'), this.getSales()]).pipe(
       map(([rows, sales]) => ({
-        ticketsSold: sum(sales.events, (event) => event.sold),
-        revenue: sum(sales.events, (event) => event.net),
+        ticketsSold: sum(sales.performances, (item) => item.sold),
+        revenue: sum(sales.performances, (item) => item.net),
         activeEvents: rows.filter((row) => row.status === 'published').length,
         occupancy: sales.sectors,
         salesPerDay: toDayValues(sales.days),

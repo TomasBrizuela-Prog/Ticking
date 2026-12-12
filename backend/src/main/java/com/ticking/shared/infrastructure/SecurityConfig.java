@@ -45,14 +45,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/providers")
                         .permitAll()
                         // The public catalog.
-                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/events/*/inventory", "/api/venues", "/api/venues/*")
+                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/*", "/api/events/*/inventory", "/api/events/*/availability", "/api/venues", "/api/venues/*")
                         .permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/refresh",
-                                "/api/auth/logout")
+                                "/api/auth/logout",
+                                "/api/auth/verification/confirm",
+                                "/api/auth/password-reset",
+                                "/api/auth/password-reset/confirm")
+                        .permitAll()
+                        // Called by Mercado Pago; the request is authenticated by its signature.
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhooks/mercadopago")
                         .permitAll()
                         .requestMatchers("/error")
                         .permitAll()

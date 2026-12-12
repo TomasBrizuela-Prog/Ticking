@@ -33,6 +33,9 @@ public abstract class PurchaseFlowTest extends ApiTest {
     protected final String venueId = "arena-" + UUID.randomUUID();
     protected User admin;
     protected UUID eventId;
+    /** The first and second performance of the event. */
+    protected UUID performanceId;
+    protected UUID laterPerformanceId;
 
     @BeforeEach
     void publishAnEvent() throws Exception {
@@ -43,6 +46,9 @@ public abstract class PurchaseFlowTest extends ApiTest {
         mockMvc.perform(authorized(json(put("/api/admin/venues/{id}", venueId), venue()), session))
                 .andExpect(status().isOk());
         eventId = publish(session, organization);
+        JsonNode performances = read(get("/api/events/{id}", eventId)).get("performances");
+        performanceId = UUID.fromString(performances.get(0).get("id").asText());
+        laterPerformanceId = UUID.fromString(performances.get(1).get("id").asText());
     }
 
     /** A small bowl: one numbered sector and a standing field. */
@@ -71,7 +77,9 @@ public abstract class PurchaseFlowTest extends ApiTest {
                 "name", "Sold show",
                 "category", "recitales",
                 "description", "",
-                "performances", List.of(Map.of("date", "2027-05-01", "time", "21:00")),
+                "performances", List.of(
+                        Map.of("date", "2027-05-01", "time", "21:00"),
+                        Map.of("date", "2027-05-02", "time", "21:00")),
                 "venueId", venueId,
                 "prices", List.of(
                         Map.of("zoneId", "stand", "basePrice", 1_000_000),
@@ -91,7 +99,15 @@ public abstract class PurchaseFlowTest extends ApiTest {
     }
 
     protected Map<String, Object> holdOf(String key, String... seatIds) {
-        return Map.of("eventId", eventId, "seatIds", List.of(seatIds), "idempotencyKey", key);
+        return holdOf(performanceId, key, seatIds);
+    }
+
+    protected Map<String, Object> holdOf(UUID performance, String key, String... seatIds) {
+        return Map.of(
+                "eventId", eventId,
+                "performanceId", performance,
+                "seatIds", List.of(seatIds),
+                "idempotencyKey", key);
     }
 
     protected JsonNode hold(Session buyer, String... seatIds) throws Exception {
@@ -114,7 +130,7 @@ public abstract class PurchaseFlowTest extends ApiTest {
         return read(authorized(
                 json(
                         post("/api/orders/{id}/payment", order.get("id").asText()),
-                        Map.of("buyerEmail", "buyer@example.com", "simulateRejection", reject)),
+                        Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", reject ? "rejected" : "approved")),
                 buyer));
     }
 
