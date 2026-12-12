@@ -35,7 +35,7 @@ import { findSector, sectorOutline } from './stadium-frames';
 /** How much the baked light of a highlighted section is multiplied, per channel. */
 const HIGHLIGHT_GAIN = 3.2;
 /** Above 1 so that the bloom pass picks it up. */
-const LED_GAIN = 1.35;
+const LED_GAIN = 1.08;
 const BOARD_HEIGHTS: Record<string, number> = { baja: 1.45, media: 2.8, alta: 2.7 };
 const BOARD_LENGTH = 130;
 
