@@ -22,7 +22,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Sample published events for local development. Artists and teams are real, dates and prices
- * are made up. An event that someone already edited is left alone.
+ * are made up. An event that someone already edited is left alone, except for the prices of
+ * zones that its venue no longer has.
  */
 @Component
 @Profile("local")
@@ -41,9 +42,19 @@ class LocalCatalogSeeder implements ApplicationRunner {
                 // A draft without a venue is the placeholder earlier versions seeded.
                 if (existing == null || existing.getVenueId() == null) {
                     events.save(toEvent(id, entry));
-                } else if (stillAsSeededBefore(existing, entry)) {
-                    existing.schedule(performancesOf(entry));
-                    events.save(existing);
+                } else {
+                    boolean changed = false;
+                    if (stillAsSeededBefore(existing, entry)) {
+                        existing.schedule(performancesOf(entry));
+                        changed = true;
+                    }
+                    if (pricedForTheOldStadium(existing)) {
+                        existing.price(pricesOf(entry));
+                        changed = true;
+                    }
+                    if (changed) {
+                        events.save(existing);
+                    }
                 }
             }
         }
@@ -54,6 +65,21 @@ class LocalCatalogSeeder implements ApplicationRunner {
         Instant first = Instant.parse(entry.path("startsAt").asText());
         return entry.has("laterPerformances")
                 && event.sortedPerformances().stream().map(Performance::startsAt).toList().equals(List.of(first));
+    }
+
+    /** The first Monumental model had a single lower stand, which the real one does not. */
+    private static boolean pricedForTheOldStadium(Event event) {
+        return "monumental".equals(event.getVenueId())
+                && event.getPrices().stream().anyMatch(price -> "platea-baja".equals(price.zoneId()));
+    }
+
+    private static List<ZonePrice> pricesOf(JsonNode entry) {
+        List<ZonePrice> prices = new ArrayList<>();
+        entry.path("prices").forEach(price -> prices.add(new ZonePrice(
+                price.path("zoneId").asText(),
+                price.path("zoneName").asText(),
+                price.path("basePrice").asLong())));
+        return prices;
     }
 
     private static List<Instant> performancesOf(JsonNode entry) {
@@ -79,12 +105,7 @@ class LocalCatalogSeeder implements ApplicationRunner {
                 entry.path("venueId").asText(),
                 entry.path("venueName").asText(),
                 entry.path("city").asText());
-        List<ZonePrice> prices = new ArrayList<>();
-        entry.path("prices").forEach(price -> prices.add(new ZonePrice(
-                price.path("zoneId").asText(),
-                price.path("zoneName").asText(),
-                price.path("basePrice").asLong())));
-        event.price(prices);
+        event.price(pricesOf(entry));
         event.schedule(performancesOf(entry));
         event.present(entry.path("presentation").toString());
         event.changeStatus(EventStatus.PUBLISHED);
