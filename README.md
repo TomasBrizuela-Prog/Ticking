@@ -53,14 +53,15 @@ variables. `.env` is ignored by git.
 ## Buying and getting in
 
 1. Sign in or create an account, choose seats and pay. The seats are held for 10 minutes and
-   nobody else can take them. In the `local` profile the payment is simulated: no money moves.
+   nobody else can take them. In the `local` profile the payment is simulated unless you
+   configure Mercado Pago ([docs/payments.md](docs/payments.md)).
 2. The tickets appear in "Mis entradas", each with a signed QR code, and are e-mailed to the
    buyer. Locally every e-mail ends up in Mailpit: <http://localhost:8025>.
 3. The door staff scans it (or types the ticket id) at `/staff`. A ticket gets in once.
 4. An admin can refund an order from `/admin/orders`: the seats go back on sale and the tickets
-   stop working.
+   stop working, and the money goes back through Mercado Pago if it was paid there.
 
-Still simulated: the payment provider (Mercado Pago is not connected) and the virtual queue.
+Still simulated: the virtual queue.
 
 ## Configuration
 
@@ -74,8 +75,10 @@ Still simulated: the payment provider (Mercado Pago is not connected) and the vi
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | No | Mail server outside the `local` profile; without one, e-mails wait unsent |
 | `TICKING_MAIL_FROM` | No (`entradas@ticking.local`) | Sender of the e-mails |
 
-Payments can only be taken where `ticking.payments.simulated` is `true` (the `local` profile).
-Anywhere else paying is refused until a real provider is connected.
+Payments: `TICKING_PAYMENTS_GATEWAY` is `simulated` (only `local`) or `mercadopago`, with
+`TICKING_MERCADOPAGO_PUBLIC_KEY`, `TICKING_MERCADOPAGO_ACCESS_TOKEN` and, for webhooks,
+`TICKING_MERCADOPAGO_WEBHOOK_SECRET` and `TICKING_MERCADOPAGO_NOTIFICATION_URL`. Without a
+gateway, paying is refused. See [docs/payments.md](docs/payments.md).
 
 ### Google sign-in
 
