@@ -62,7 +62,7 @@ record EventDraft(
                 event.getDescription(),
                 event.getFlyer(),
                 event.sortedPerformances().stream()
-                        .map(instant -> ZonedDateTime.ofInstant(instant, ZONE))
+                        .map(performance -> ZonedDateTime.ofInstant(performance.startsAt(), ZONE))
                         .map(time -> new Performance(time.toLocalDate(), time.toLocalTime()))
                         .toList(),
                 event.getVenueId(),

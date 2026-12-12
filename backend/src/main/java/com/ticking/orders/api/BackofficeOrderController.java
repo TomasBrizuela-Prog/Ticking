@@ -89,7 +89,7 @@ class BackofficeOrderController {
     private List<SalesStore.OrderRow> rows(List<ManagedEvent> visible) {
         return sales.recentOrders(visible.stream().map(ManagedEvent::id).toList()).stream()
                 .map(row -> new SalesStore.OrderRow(
-                        row.id(), row.eventName(), row.buyerEmail(), row.tickets(), row.total(),
+                        row.id(), row.eventName(), row.startsAt(), row.buyerEmail(), row.tickets(), row.total(),
                         row.status().toLowerCase(Locale.ROOT), row.paidAt()))
                 .toList();
     }

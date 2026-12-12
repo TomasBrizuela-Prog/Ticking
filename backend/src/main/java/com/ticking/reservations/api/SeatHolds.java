@@ -51,10 +51,12 @@ public class SeatHolds {
                 .map(seat -> new Seat(
                         seat.seatId(), seat.sectorName(), seat.row(), seat.number(), seat.gate(), seat.price()))
                 .toList();
-        return new HeldPurchase(hold.id(), hold.eventId(), hold.expiresAt(), hold.total(), seats);
+        return new HeldPurchase(
+                hold.id(), hold.eventId(), hold.performanceId(), hold.expiresAt(), hold.total(), seats);
     }
 
-    public record HeldPurchase(UUID holdId, UUID eventId, Instant expiresAt, long total, List<Seat> seats) {}
+    public record HeldPurchase(
+            UUID holdId, UUID eventId, UUID performanceId, Instant expiresAt, long total, List<Seat> seats) {}
 
     public record Seat(String seatId, String sectorName, String row, Integer number, String gate, long price) {}
 }

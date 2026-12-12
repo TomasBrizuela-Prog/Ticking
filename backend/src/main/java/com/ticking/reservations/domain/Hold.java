@@ -8,6 +8,7 @@ public record Hold(
         UUID id,
         UUID userId,
         UUID eventId,
+        UUID performanceId,
         String idempotencyKey,
         Status status,
         Instant expiresAt,

@@ -46,7 +46,7 @@ public class EventDirectory {
     }
 
     private static ManagedEvent manage(Event event) {
-        return new ManagedEvent(event.getId(), event.getName(), event.getVenueId());
+        return new ManagedEvent(event.getId(), event.getName(), event.getVenueId(), performancesOf(event));
     }
 
     private static EventOnSale describe(Event event) {
@@ -55,18 +55,39 @@ public class EventDirectory {
                 event.getName(),
                 event.getVenueId(),
                 event.getVenueName() + ", " + event.getCity(),
-                event.getStartsAt(),
+                performancesOf(event),
                 event.getPrices().stream()
                         .map(price -> new Price(price.zoneId(), price.zoneName(), price.finalPrice()))
                         .collect(Collectors.toMap(Price::zoneId, Function.identity())));
     }
 
+    private static List<Performance> performancesOf(Event event) {
+        return event.sortedPerformances().stream()
+                .map(performance -> new Performance(performance.id(), performance.startsAt()))
+                .toList();
+    }
+
+    /** One date and time of an event; each one is sold on its own. */
+    public record Performance(UUID id, Instant startsAt) {}
+
     /** The venue is null while a draft has none. */
-    public record ManagedEvent(UUID id, String name, String venueId) {}
+    public record ManagedEvent(UUID id, String name, String venueId, List<Performance> performances) {}
 
     /** Prices are by zone id. */
     public record EventOnSale(
-            UUID id, String name, String venueId, String venueLabel, Instant startsAt, Map<String, Price> prices) {}
+            UUID id,
+            String name,
+            String venueId,
+            String venueLabel,
+            List<Performance> performances,
+            Map<String, Price> prices) {
+
+        public Optional<Performance> performance(UUID performanceId) {
+            return performances.stream()
+                    .filter(candidate -> candidate.id().equals(performanceId))
+                    .findFirst();
+        }
+    }
 
     /** The final price the buyer pays, in cents. */
     public record Price(String zoneId, String zoneName, long amount) {}

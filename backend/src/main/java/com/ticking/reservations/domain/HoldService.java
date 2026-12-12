@@ -47,11 +47,12 @@ public class HoldService {
 
     /**
      * Holds all the requested seats or none. Repeating the request with the same key returns the
-     * same hold. A new hold replaces the user's previous one for the event.
+     * same hold. A new hold replaces the user's previous one for the performance.
      */
     @Transactional
-    public Hold create(UUID userId, UUID eventId, List<String> seatIds, String idempotencyKey) {
-        holds.lock("hold:" + userId + ":" + eventId);
+    public Hold create(
+            UUID userId, UUID eventId, UUID performanceId, List<String> seatIds, String idempotencyKey) {
+        holds.lock("hold:" + userId + ":" + performanceId);
         Optional<Hold> repeated = holds.findByKey(userId, idempotencyKey);
         if (repeated.isPresent()) {
             return repeated
@@ -62,20 +63,22 @@ public class HoldService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Choose between 1 and " + MAX_SEATS + " seats.");
         }
         EventOnSale event = onSale(eventId);
+        requirePerformance(event, performanceId);
         SeatMap seatMap = seatMap(event);
 
-        holds.releaseExpired(eventId);
-        holds.findActive(userId, eventId).ifPresent(previous -> holds.release(previous.id()));
+        holds.releaseExpired(performanceId);
+        holds.findActive(userId, performanceId).ifPresent(previous -> holds.release(previous.id()));
         UUID holdId = UUID.randomUUID();
-        holds.insert(holdId, userId, eventId, idempotencyKey, Instant.now().plus(holdDuration));
-        claimNumberedSeats(holdId, event, seatMap, seatIds);
-        claimStandingPlaces(holdId, event, seatMap, seatIds);
+        holds.insert(holdId, userId, eventId, performanceId, idempotencyKey, Instant.now().plus(holdDuration));
+        Claims claims = new Claims(holdId, performanceId, event);
+        claimNumberedSeats(claims, seatMap, seatIds);
+        claimStandingPlaces(claims, seatMap, seatIds);
         return holds.find(holdId).orElseThrow();
     }
 
     @Transactional(readOnly = true)
-    public Optional<Hold> active(UUID userId, UUID eventId) {
-        return holds.findActive(userId, eventId);
+    public Optional<Hold> active(UUID userId, UUID performanceId) {
+        return holds.findActive(userId, performanceId);
     }
 
     /** Only the owner can release a hold; releasing twice is harmless. */
@@ -87,10 +90,11 @@ public class HoldService {
     }
 
     @Transactional(readOnly = true)
-    public Availability availability(UUID eventId, UUID viewerId) {
+    public Availability availability(UUID eventId, UUID performanceId, UUID viewerId) {
         EventOnSale event = onSale(eventId);
+        requirePerformance(event, performanceId);
         SeatMap seatMap = seatMap(event);
-        Set<String> taken = holds.takenSeatIds(eventId, viewerId);
+        Set<String> taken = holds.takenSeatIds(performanceId, viewerId);
         List<String> takenSeats = seatMap.seats().stream()
                 .map(SeatMap.Seat::id)
                 .filter(taken::contains)
@@ -106,7 +110,23 @@ public class HoldService {
         return new Availability(event, takenSeats, standing);
     }
 
-    private void claimNumberedSeats(UUID holdId, EventOnSale event, SeatMap seatMap, List<String> seatIds) {
+    /** How many places each performance has left, soonest first. */
+    @Transactional(readOnly = true)
+    public List<PerformanceAvailability> overview(UUID eventId) {
+        EventOnSale event = onSale(eventId);
+        SeatMap seatMap = seatMap(event);
+        int capacity = seatMap.seats().size()
+                + seatMap.standingAreas().stream().mapToInt(SeatMap.StandingArea::capacity).sum();
+        return event.performances().stream()
+                .map(performance -> new PerformanceAvailability(
+                        performance.id(),
+                        performance.startsAt(),
+                        capacity,
+                        Math.max(0, capacity - holds.takenSeatIds(performance.id(), null).size())))
+                .toList();
+    }
+
+    private void claimNumberedSeats(Claims claims, SeatMap seatMap, List<String> seatIds) {
         Map<String, SeatMap.Seat> existing =
                 seatMap.seats().stream().collect(Collectors.toMap(SeatMap.Seat::id, Function.identity()));
         // Always in the same order, so two buyers cannot deadlock each other.
@@ -117,15 +137,13 @@ public class HoldService {
             }
             ClaimedSeat claim = new ClaimedSeat(
                     id, seat.sectorId(), seat.sectorName(), seat.row(), seat.number(), seat.gate(),
-                    priceOf(event, seat.zoneId()));
-            if (!holds.claim(event.id(), holdId, claim)) {
-                throw unavailable();
-            }
+                    priceOf(claims.event(), seat.zoneId()));
+            claim(claims, claim);
         });
     }
 
     /** Standing places are interchangeable: the request says how many, the server picks which. */
-    private void claimStandingPlaces(UUID holdId, EventOnSale event, SeatMap seatMap, List<String> seatIds) {
+    private void claimStandingPlaces(Claims claims, SeatMap seatMap, List<String> seatIds) {
         Map<String, Long> wanted = seatIds.stream()
                 .filter(id -> id.contains(STANDING))
                 .sorted(Comparator.naturalOrder())
@@ -133,19 +151,19 @@ public class HoldService {
                         id -> id.substring(0, id.indexOf(STANDING)), LinkedHashMap::new, Collectors.counting()));
         wanted.forEach((prefix, count) -> {
             SeatMap.StandingArea area = seatMap.standingAreas().stream()
-                    .filter(candidate -> prefix.equals(event.venueId() + ":" + candidate.sectorId()))
+                    .filter(candidate -> prefix.equals(claims.event().venueId() + ":" + candidate.sectorId()))
                     .findFirst()
                     .orElseThrow(HoldService::unavailable);
-            claimInArea(holdId, event, area, count.intValue());
+            claimInArea(claims, area, count.intValue());
         });
     }
 
-    private void claimInArea(UUID holdId, EventOnSale event, SeatMap.StandingArea area, int count) {
-        holds.lock("standing:" + event.id() + ":" + area.sectorId());
-        Set<String> taken = holds.takenSeatIds(event.id(), null);
+    private void claimInArea(Claims claims, SeatMap.StandingArea area, int count) {
+        holds.lock("standing:" + claims.performanceId() + ":" + area.sectorId());
+        Set<String> taken = holds.takenSeatIds(claims.performanceId(), null);
         List<String> free = new ArrayList<>();
         for (int place = 1; place <= area.capacity() && free.size() < count; place++) {
-            String id = area.placeId(event.venueId(), place);
+            String id = area.placeId(claims.event().venueId(), place);
             if (!taken.contains(id)) {
                 free.add(id);
             }
@@ -153,13 +171,23 @@ public class HoldService {
         if (free.size() < count) {
             throw unavailable();
         }
-        long price = priceOf(event, area.zoneId());
+        long price = priceOf(claims.event(), area.zoneId());
         for (String id : free) {
             ClaimedSeat claim =
                     new ClaimedSeat(id, area.sectorId(), area.name(), null, null, area.gate(), price);
-            if (!holds.claim(event.id(), holdId, claim)) {
-                throw unavailable();
-            }
+            claim(claims, claim);
+        }
+    }
+
+    private void claim(Claims claims, ClaimedSeat seat) {
+        if (!holds.claim(claims.event().id(), claims.performanceId(), claims.holdId(), seat)) {
+            throw unavailable();
+        }
+    }
+
+    private static void requirePerformance(EventOnSale event, UUID performanceId) {
+        if (event.performance(performanceId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "This event has no performance with that id.");
         }
     }
 
@@ -184,6 +212,11 @@ public class HoldService {
     private static ApiException unavailable() {
         return new ApiException(HttpStatus.CONFLICT, "That seat is no longer available.");
     }
+
+    /** Where the seats of a new hold are claimed. */
+    private record Claims(UUID holdId, UUID performanceId, EventOnSale event) {}
+
+    public record PerformanceAvailability(UUID performanceId, Instant startsAt, int capacity, int available) {}
 
     public record Availability(EventOnSale event, List<String> takenSeatIds, List<StandingAvailability> standing) {}
 

@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -64,9 +65,8 @@ public class Event {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "event_performances", joinColumns = @JoinColumn(name = "event_id"))
-    @Column(name = "starts_at")
     @BatchSize(size = 100)
-    private Set<Instant> performances = new HashSet<>();
+    private Set<Performance> performances = new HashSet<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "event_prices", joinColumns = @JoinColumn(name = "event_id"))
@@ -80,7 +80,7 @@ public class Event {
         this.venueName = venueName;
         this.startsAt = startsAt;
         if (startsAt != null) {
-            this.performances.add(startsAt);
+            this.performances.add(new Performance(UUID.randomUUID(), startsAt));
         }
     }
 
@@ -102,9 +102,12 @@ public class Event {
         this.city = newCity;
     }
 
+    /** A performance keeps its id, and with it its sold seats, as long as its time stays. */
     public void schedule(Collection<Instant> times) {
-        performances.clear();
-        performances.addAll(times);
+        performances.removeIf(performance -> !times.contains(performance.startsAt()));
+        times.stream()
+                .filter(time -> performances.stream().noneMatch(kept -> kept.startsAt().equals(time)))
+                .forEach(time -> performances.add(new Performance(UUID.randomUUID(), time)));
         startsAt = times.stream().min(Instant::compareTo).orElse(null);
     }
 
@@ -121,7 +124,7 @@ public class Event {
         this.status = newStatus;
     }
 
-    public List<Instant> sortedPerformances() {
-        return performances.stream().sorted().toList();
+    public List<Performance> sortedPerformances() {
+        return performances.stream().sorted(Comparator.comparing(Performance::startsAt)).toList();
     }
 }

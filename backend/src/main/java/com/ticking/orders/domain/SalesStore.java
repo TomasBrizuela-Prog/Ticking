@@ -21,37 +21,37 @@ public class SalesStore {
 
     private final JdbcClient jdbc;
 
-    /** Money collected per event: with the service fee, and without it. */
-    public Map<UUID, Money> moneyByEvent(Collection<UUID> eventIds) {
+    /** Money collected per performance: with the service fee, and without it. */
+    public Map<UUID, Money> moneyByPerformance(Collection<UUID> eventIds) {
         Map<UUID, Money> money = new HashMap<>();
         if (eventIds.isEmpty()) {
             return money;
         }
         jdbc.sql("""
-                        select event_id, sum(total) as total, sum(total - service_fee) as net
-                        from orders where status = 'PAID' and event_id in (:events) group by event_id
+                        select performance_id, sum(total) as total, sum(total - service_fee) as net
+                        from orders where status = 'PAID' and event_id in (:events) group by performance_id
                         """)
                 .param("events", eventIds)
                 .query((row, index) -> money.put(
-                        row.getObject("event_id", UUID.class), new Money(row.getLong("total"), row.getLong("net"))))
+                        row.getObject("performance_id", UUID.class), new Money(row.getLong("total"), row.getLong("net"))))
                 .list();
         return money;
     }
 
-    /** Tickets sold per event and sector. */
+    /** Tickets sold per performance and sector. */
     public List<SectorSales> soldBySector(Collection<UUID> eventIds) {
         if (eventIds.isEmpty()) {
             return List.of();
         }
         return jdbc.sql("""
-                        select o.event_id, l.sector_name, count(*) as sold
+                        select o.performance_id, l.sector_name, count(*) as sold
                         from orders o join order_lines l on l.order_id = o.id
                         where o.status = 'PAID' and o.event_id in (:events)
-                        group by o.event_id, l.sector_name
+                        group by o.performance_id, l.sector_name
                         """)
                 .param("events", eventIds)
                 .query((row, index) -> new SectorSales(
-                        row.getObject("event_id", UUID.class), row.getString("sector_name"), row.getInt("sold")))
+                        row.getObject("performance_id", UUID.class), row.getString("sector_name"), row.getInt("sold")))
                 .list();
     }
 
@@ -81,7 +81,7 @@ public class SalesStore {
             return List.of();
         }
         return jdbc.sql("""
-                        select o.id, o.event_name, o.buyer_email, o.total, o.status, o.paid_at,
+                        select o.id, o.event_name, o.starts_at, o.buyer_email, o.total, o.status, o.paid_at,
                                (select count(*) from order_lines l where l.order_id = o.id) as tickets
                         from orders o
                         where o.status in ('PAID', 'REFUNDED') and o.event_id in (:events)
@@ -95,6 +95,7 @@ public class SalesStore {
                     return new OrderRow(
                             row.getObject("id", UUID.class),
                             row.getString("event_name"),
+                            row.getTimestamp("starts_at").toInstant(),
                             row.getString("buyer_email"),
                             row.getInt("tickets"),
                             row.getLong("total"),
@@ -106,8 +107,15 @@ public class SalesStore {
 
     public record Money(long total, long net) {}
 
-    public record SectorSales(UUID eventId, String sector, int sold) {}
+    public record SectorSales(UUID performanceId, String sector, int sold) {}
 
     public record OrderRow(
-            UUID id, String eventName, String buyerEmail, int tickets, long total, String status, Instant paidAt) {}
+            UUID id,
+            String eventName,
+            Instant startsAt,
+            String buyerEmail,
+            int tickets,
+            long total,
+            String status,
+            Instant paidAt) {}
 }

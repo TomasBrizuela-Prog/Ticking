@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 public class TicketStore {
 
     private static final String SELECT = """
-            select id, order_id, user_id, event_id, seat_id, sector_name, row_label, seat_number, gate,
+            select id, order_id, user_id, event_id, performance_id, seat_id, sector_name, row_label, seat_number, gate,
                    price, buyer_email, event_name, venue_label, starts_at, used_at, voided_at
             from tickets
             """;
@@ -24,11 +24,13 @@ public class TicketStore {
 
     public void insert(Ticket ticket) {
         jdbc.sql("""
-                        insert into tickets (id, order_id, user_id, event_id, seat_id, sector_name, row_label,
-                            seat_number, gate, price, buyer_email, event_name, venue_label, starts_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        insert into tickets (id, order_id, user_id, event_id, performance_id, seat_id,
+                            sector_name, row_label, seat_number, gate, price, buyer_email, event_name,
+                            venue_label, starts_at)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """)
-                .params(ticket.id(), ticket.orderId(), ticket.userId(), ticket.eventId(), ticket.seatId(),
+                .params(ticket.id(), ticket.orderId(), ticket.userId(), ticket.eventId(), ticket.performanceId(),
+                        ticket.seatId(),
                         ticket.sectorName(), ticket.row(), ticket.number(), ticket.gate(), ticket.price(),
                         ticket.buyerEmail(), ticket.eventName(), ticket.venueLabel(),
                         Timestamp.from(ticket.startsAt()))
@@ -85,6 +87,7 @@ public class TicketStore {
                 row.getObject("order_id", UUID.class),
                 row.getObject("user_id", UUID.class),
                 row.getObject("event_id", UUID.class),
+                row.getObject("performance_id", UUID.class),
                 row.getString("seat_id"),
                 row.getString("sector_name"),
                 row.getString("row_label"),

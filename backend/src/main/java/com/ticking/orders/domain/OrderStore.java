@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 public class OrderStore {
 
     private static final String SELECT = """
-            select id, user_id, event_id, hold_id, status, total, service_fee, buyer_email, event_name,
+            select id, user_id, event_id, performance_id, hold_id, status, total, service_fee, buyer_email, event_name,
                    venue_label, starts_at, expires_at
             from orders
             """;
@@ -25,12 +25,13 @@ public class OrderStore {
     /** Does nothing if the hold already has an order. */
     public void insert(Order order) {
         int inserted = jdbc.sql("""
-                        insert into orders (id, user_id, event_id, hold_id, total, service_fee, event_name,
-                            venue_label, starts_at, expires_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        insert into orders (id, user_id, event_id, performance_id, hold_id, total, service_fee,
+                            event_name, venue_label, starts_at, expires_at)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (hold_id) do nothing
                         """)
-                .params(order.id(), order.userId(), order.eventId(), order.holdId(), order.total(),
+                .params(order.id(), order.userId(), order.eventId(), order.performanceId(), order.holdId(),
+                        order.total(),
                         order.serviceFee(), order.eventName(), order.venueLabel(),
                         Timestamp.from(order.startsAt()), Timestamp.from(order.expiresAt()))
                 .update();
@@ -105,6 +106,7 @@ public class OrderStore {
                 id,
                 row.getObject("user_id", UUID.class),
                 row.getObject("event_id", UUID.class),
+                row.getObject("performance_id", UUID.class),
                 row.getObject("hold_id", UUID.class),
                 Order.Status.valueOf(row.getString("status")),
                 row.getLong("total"),

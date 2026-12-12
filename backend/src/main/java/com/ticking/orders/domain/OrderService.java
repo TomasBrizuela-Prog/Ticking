@@ -38,6 +38,8 @@ public class OrderService {
         }
         HeldPurchase hold = holds.findActive(holdId, userId).orElseThrow(OrderService::expired);
         EventOnSale event = events.findOnSale(hold.eventId()).orElseThrow(OrderService::expired);
+        EventDirectory.Performance performance =
+                event.performance(hold.performanceId()).orElseThrow(OrderService::expired);
         List<Order.Line> lines = hold.seats().stream()
                 .map(seat -> new Order.Line(
                         seat.seatId(), seat.sectorName(), seat.row(), seat.number(), seat.gate(), seat.price()))
@@ -46,6 +48,7 @@ public class OrderService {
                 UUID.randomUUID(),
                 userId,
                 event.id(),
+                performance.id(),
                 holdId,
                 Order.Status.PENDING,
                 hold.total(),
@@ -53,7 +56,7 @@ public class OrderService {
                 null,
                 event.name(),
                 event.venueLabel(),
-                event.startsAt(),
+                performance.startsAt(),
                 hold.expiresAt(),
                 lines));
         return orders.findByHold(holdId).orElseThrow();
@@ -159,6 +162,7 @@ public class OrderService {
                 order.id(),
                 order.userId(),
                 order.eventId(),
+                order.performanceId(),
                 buyerEmail,
                 order.eventName(),
                 order.venueLabel(),

@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** From choosing seats to walking through the door. */
 class PurchaseTests extends PurchaseFlowTest {
@@ -39,7 +40,7 @@ class PurchaseTests extends PurchaseFlowTest {
         JsonNode tickets = read(authorized(get("/api/tickets/mine"), buyer));
         assertThat(tickets).hasSize(2);
         assertThat(tickets.get(0).get("token").asText()).startsWith("TKG1.");
-        mockMvc.perform(get("/api/events/{id}/inventory", eventId))
+        mockMvc.perform(inventory(performanceId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.soldSeatIds.length()").value(2));
     }
@@ -107,7 +108,7 @@ class PurchaseTests extends PurchaseFlowTest {
 
         JsonNode second = hold(buyer, seat(2));
 
-        read(authorized(get("/api/holds/active").param("eventId", eventId.toString()), buyer));
+        read(authorized(get("/api/holds/active").param("performanceId", performanceId.toString()), buyer));
         assertThat(tryToHold(buyer(), seat(1))).isEqualTo(200);
         assertThat(tryToHold(buyer(), seat(2))).isEqualTo(409);
         assertThat(second.get("seats")).hasSize(1);
@@ -189,7 +190,7 @@ class PurchaseTests extends PurchaseFlowTest {
         assertThat(tryToHold(buyer(), standing(1), standing(2))).isEqualTo(409);
         assertThat(tryToHold(buyer(), standing(1))).isEqualTo(200);
 
-        mockMvc.perform(get("/api/events/{id}/inventory", eventId))
+        mockMvc.perform(inventory(performanceId))
                 .andExpect(jsonPath("$.standing[0].remaining").value(0));
     }
 
@@ -269,8 +270,8 @@ class PurchaseTests extends PurchaseFlowTest {
         JsonNode report = read(authorized(get("/api/admin/sales"), signIn(admin)));
 
         JsonNode mine = null;
-        for (JsonNode event : report.get("events")) {
-            if (event.get("eventId").asText().equals(eventId.toString())) {
+        for (JsonNode event : report.get("performances")) {
+            if (event.get("performanceId").asText().equals(performanceId.toString())) {
                 mine = event;
             }
         }
@@ -291,5 +292,9 @@ class PurchaseTests extends PurchaseFlowTest {
         organizations.addMember(other, outsider.getId());
 
         assertThat(read(authorized(get("/api/producer/orders"), signIn(outsider)))).isEmpty();
+    }
+
+    private MockHttpServletRequestBuilder inventory(UUID performance) {
+        return get("/api/events/{id}/inventory", eventId).param("performanceId", performance.toString());
     }
 }

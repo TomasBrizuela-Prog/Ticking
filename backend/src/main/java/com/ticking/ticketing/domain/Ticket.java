@@ -9,6 +9,7 @@ public record Ticket(
         UUID orderId,
         UUID userId,
         UUID eventId,
+        UUID performanceId,
         String seatId,
         String sectorName,
         String row,

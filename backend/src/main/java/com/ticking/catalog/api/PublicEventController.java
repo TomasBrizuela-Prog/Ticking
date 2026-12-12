@@ -50,7 +50,7 @@ class PublicEventController {
             String venueId,
             String venueName,
             String city,
-            List<Instant> performances,
+            List<PublicPerformance> performances,
             List<PublicPrice> prices,
             @JsonRawValue String presentation) {
 
@@ -64,7 +64,9 @@ class PublicEventController {
                     event.getVenueId(),
                     event.getVenueName(),
                     event.getCity(),
-                    event.sortedPerformances(),
+                    event.sortedPerformances().stream()
+                            .map(item -> new PublicPerformance(item.id(), item.startsAt()))
+                            .toList(),
                     event.getPrices().stream()
                             .sorted(Comparator.comparing(ZonePrice::zoneId))
                             .map(price -> new PublicPrice(price.zoneId(), price.zoneName(), price.finalPrice()))
@@ -72,6 +74,8 @@ class PublicEventController {
                     event.getPresentation());
         }
     }
+
+    record PublicPerformance(UUID id, Instant startsAt) {}
 
     /** The price the buyer pays, in cents. */
     record PublicPrice(String zoneId, String zoneName, long price) {}

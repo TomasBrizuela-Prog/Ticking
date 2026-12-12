@@ -8,6 +8,7 @@ public record Order(
         UUID id,
         UUID userId,
         UUID eventId,
+        UUID performanceId,
         UUID holdId,
         Status status,
         long total,
