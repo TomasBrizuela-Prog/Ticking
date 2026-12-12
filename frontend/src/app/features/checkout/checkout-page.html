@@ -5,7 +5,7 @@
   <div class="show">
     @if (event) {
       <h1 class="senal">{{ event.name }}</h1>
-      <p>{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
+      <p>{{ when() ? when() + '. ' + event.venue : event.venue }}</p>
     }
   </div>
   <app-step-indicator [current]="3" />
@@ -24,7 +24,12 @@
     <section class="message hoja" role="alert">
       <h2>Se venció tu reserva</h2>
       <p>Pasaron los 10 minutos y liberamos los asientos. No te cobramos nada.</p>
-      <a appButton [routerLink]="['/events', event.id, 'seats']">Elegir de nuevo</a>
+      <a
+        appButton
+        [routerLink]="['/events', event.id, 'seats']"
+        [queryParams]="{ performance: order?.performanceId }"
+        >Elegir de nuevo</a
+      >
     </section>
   } @else if (order && event) {
     <section class="order hoja" aria-labelledby="order-title">
@@ -52,7 +57,12 @@
           <dd><app-price [amount]="order.total" /></dd>
         </div>
       </dl>
-      <a class="back" [routerLink]="['/events', event.id, 'seats']">Cambiar mis lugares</a>
+      <a
+        class="back"
+        [routerLink]="['/events', event.id, 'seats']"
+        [queryParams]="{ performance: order.performanceId }"
+        >Cambiar mis lugares</a
+      >
     </section>
 
     <section class="payment hoja" aria-labelledby="payment-title">

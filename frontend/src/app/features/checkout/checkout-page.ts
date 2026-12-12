@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { formatWhen } from '../../core/data/format-when';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { Price } from '../../shared/price/price';
@@ -38,6 +39,11 @@ export class CheckoutPage implements OnInit {
 
   protected readonly email = signal('');
   protected readonly emailError = signal(false);
+
+  protected readonly when = computed(() => {
+    const order = this.store.order();
+    return order ? formatWhen(order.startsAt) : '';
+  });
 
   protected readonly seats = computed(
     () =>

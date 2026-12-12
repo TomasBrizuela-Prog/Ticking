@@ -4,9 +4,10 @@ import { createTicketToken } from './ticket-token';
 
 const STORAGE_KEY = 'ticking.mock.tickets.v2';
 
-function seedTicket(ticket: Omit<Ticket, 'token' | 'buyerEmail'>): Ticket {
+function seedTicket(ticket: Omit<Ticket, 'token' | 'buyerEmail' | 'performanceId'>): Ticket {
   return {
     ...ticket,
+    performanceId: `${ticket.eventId}-1`,
     buyerEmail: 'vos@ejemplo.com',
     token: createTicketToken(ticket.id, ticket.eventId, ticket.seatId),
   };
@@ -61,7 +62,7 @@ export class MockDatabase {
   readonly holds = new Map<string, Hold>();
   /** Idempotency key -> hold id. */
   readonly holdKeys = new Map<string, string>();
-  /** Event id -> id of the user's single active hold for it. */
+  /** Performance id -> id of the user's single active hold for it. */
   readonly activeHolds = new Map<string, string>();
   readonly orders = new Map<string, Order>();
   private tickets: Ticket[] = this.restoreTickets();
@@ -72,16 +73,16 @@ export class MockDatabase {
     return `${prefix}-${Date.now().toString(36)}-${this.sequence}`;
   }
 
-  getActiveHold(eventId: string): Hold | null {
-    const id = this.activeHolds.get(eventId);
+  getActiveHold(performanceId: string): Hold | null {
+    const id = this.activeHolds.get(performanceId);
     const hold = id ? this.holds.get(id) : undefined;
     return hold && hold.expiresAt > Date.now() ? hold : null;
   }
 
   releaseHold(holdId: string): void {
-    for (const [eventId, activeId] of this.activeHolds) {
+    for (const [performanceId, activeId] of this.activeHolds) {
       if (activeId === holdId) {
-        this.activeHolds.delete(eventId);
+        this.activeHolds.delete(performanceId);
       }
     }
   }

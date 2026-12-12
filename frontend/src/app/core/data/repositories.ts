@@ -9,6 +9,7 @@ import {
   Movie,
   Order,
   PaymentRequest,
+  PerformanceAvailability,
   PurchaseSummary,
   SearchFilters,
   SeatInventory,
@@ -37,12 +38,19 @@ export interface VenuesRepository {
 }
 
 export interface InventoryRepository {
-  getInventory(eventId: string): Observable<SeatInventory>;
+  /** Places left in each performance of the event. */
+  getAvailability(eventId: string): Observable<PerformanceAvailability[]>;
+  getInventory(eventId: string, performanceId: string): Observable<SeatInventory>;
   /** Idempotent: the same key returns the same hold. Replaces the user's previous hold. */
-  createHold(eventId: string, seatIds: string[], idempotencyKey: string): Observable<Hold>;
+  createHold(
+    eventId: string,
+    performanceId: string,
+    seatIds: string[],
+    idempotencyKey: string,
+  ): Observable<Hold>;
   releaseHold(holdId: string): Observable<void>;
-  /** The user's hold for the event, if it has not expired. */
-  getActiveHold(eventId: string): Observable<Hold | null>;
+  /** The user's hold for the performance, if it has not expired. */
+  getActiveHold(performanceId: string): Observable<Hold | null>;
 }
 
 export interface OrdersRepository {

@@ -59,6 +59,19 @@ export interface PurchaseSummary {
   tickets: Ticket[];
 }
 
+/** One date and time of an event. Each one has its own seats. */
+export interface Performance {
+  id: string;
+  startsAt: string;
+}
+
+export interface PerformanceAvailability {
+  performanceId: string;
+  startsAt: string;
+  capacity: number;
+  available: number;
+}
+
 export interface EventSummary {
   /** Buying goes through the virtual queue first. */
   highDemand?: boolean;
@@ -70,7 +83,10 @@ export interface EventSummary {
   venue: string;
   venueId: string;
   dateLabel: string;
+  /** The first performance. */
   startsAt: string;
+  /** Soonest first. */
+  performances: Performance[];
   fromPrice: Cents;
   availability: Availability;
   poster: PosterArt;
@@ -110,6 +126,7 @@ export interface StandingAvailability {
 
 export interface SeatInventory {
   eventId: string;
+  performanceId: string;
   venueId: string;
   priceZones: PriceZone[];
   soldSeatIds: string[];
@@ -128,6 +145,7 @@ export interface HeldSeat {
 export interface Hold {
   id: string;
   eventId: string;
+  performanceId: string;
   seats: HeldSeat[];
   total: Cents;
   idempotencyKey: string;
@@ -141,6 +159,9 @@ export interface Order {
   id: string;
   holdId: string;
   eventId: string;
+  performanceId: string;
+  /** When the performance starts. */
+  startsAt: string;
   seats: HeldSeat[];
   /** What the buyer pays. */
   total: Cents;
@@ -159,6 +180,7 @@ export interface Ticket {
   id: string;
   orderId: string;
   eventId: string;
+  performanceId: string;
   eventName: string;
   startsAt: string;
   whenLabel: string;

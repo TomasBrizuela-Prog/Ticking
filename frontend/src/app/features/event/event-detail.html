@@ -32,19 +32,62 @@
           </p>
           <div class="buy">
             <app-price class="price" fromLabel="Desde, precio final" [amount]="event.fromPrice" />
-            <a
-              appButton
-              variant="inverse"
-              [large]="true"
-              [routerLink]="['/events', event.id, 'seats']"
-            >
-              Elegir mi lugar
-            </a>
+            @if (page.performances.length === 1) {
+              <a
+                appButton
+                variant="inverse"
+                [large]="true"
+                [routerLink]="['/events', event.id, 'seats']"
+              >
+                Elegir mi lugar
+              </a>
+            } @else {
+              <button
+                appButton
+                variant="inverse"
+                type="button"
+                [large]="true"
+                (click)="showPerformances(performanceList)"
+              >
+                Ver {{ page.performances.length }} funciones
+              </button>
+            }
           </div>
         </div>
       </div>
     </div>
   </div>
+
+  <section
+    #performanceList
+    tabindex="-1"
+    class="performances inner"
+    aria-labelledby="performances-title"
+  >
+    <h2 id="performances-title" class="senal">Funciones</h2>
+    <ul class="hoja">
+      @for (performance of page.performances; track performance.id) {
+        <li>
+          <span class="performance-when">{{ performance.when }}</span>
+          <span class="performance-status" [class.is-alert]="performance.level !== 'available'">{{
+            performance.status
+          }}</span>
+          <app-price class="zone-price" fromLabel="Desde" [amount]="event.fromPrice" />
+          @if (performance.level !== 'soldOut') {
+            <a
+              appButton
+              variant="quiet"
+              [routerLink]="['/events', event.id, 'seats']"
+              [queryParams]="{ performance: performance.id }"
+              [attr.aria-label]="'Elegir mi lugar, ' + performance.when"
+            >
+              Elegir
+            </a>
+          }
+        </li>
+      }
+    </ul>
+  </section>
 
   <section class="zones inner" aria-labelledby="zones-title">
     <h2 id="zones-title" class="senal">Sectores y precios</h2>
@@ -52,11 +95,7 @@
       @for (zone of page.zones; track zone.id) {
         <li>
           <span class="zone-name senal">{{ zone.name }}</span>
-          @if (zone.soldOut) {
-            <span class="sold-out">Agotado</span>
-          } @else {
-            <app-price class="zone-price" [amount]="zone.price" />
-          }
+          <app-price class="zone-price" [amount]="zone.price" />
         </li>
       }
     </ul>

@@ -1,5 +1,5 @@
 import { GENERATED_POSTER_PALETTE } from '../generated-poster';
-import { CategoryId, CityName, EventSummary, HeroContent, PosterArt } from '../models';
+import { CategoryId, CityName, EventSummary, HeroContent, Performance, PosterArt } from '../models';
 
 /** How the site shows an event. Events created by organizers have none yet. */
 export interface EventPresentation {
@@ -24,8 +24,8 @@ export interface PublishedEvent {
   venueId: string;
   venueName: string;
   city: CityName;
-  /** ISO instants, soonest first. */
-  performances: string[];
+  /** Soonest first. */
+  performances: Performance[];
   prices: { zoneId: string; zoneName: string; price: number }[];
   presentation?: EventPresentation | null;
 }
@@ -44,7 +44,7 @@ export function shortDate(instant: string): string {
 }
 
 export function toEventSummary(event: PublishedEvent): EventSummary {
-  const startsAt = event.performances[0];
+  const startsAt = event.performances[0].startsAt;
   const presentation = event.presentation ?? {};
   const poster = presentation.poster ?? {
     palette: GENERATED_POSTER_PALETTE,
@@ -60,6 +60,7 @@ export function toEventSummary(event: PublishedEvent): EventSummary {
     venueId: event.venueId,
     dateLabel: shortDate(startsAt),
     startsAt,
+    performances: event.performances,
     fromPrice: Math.min(...event.prices.map((price) => price.price)),
     availability: { label: 'Lugares disponibles', level: 'available' },
     poster: { ...poster, imageUrl: event.flyerUrl ?? undefined },

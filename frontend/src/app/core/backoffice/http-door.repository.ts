@@ -8,6 +8,7 @@ interface AssignedEvent {
   id: string;
   name: string;
   venueName: string;
+  performances: { id: string; startsAt: string }[];
 }
 
 /** The door of the events assigned to the staff member. A ticket only gets in once. */
@@ -16,17 +17,22 @@ export class HttpDoorRepository implements DoorRepository {
   private readonly http = inject(HttpClient);
 
   getAssignedEvents(): Observable<DoorEvent[]> {
-    return this.http
-      .get<AssignedEvent[]>('/api/staff/events')
-      .pipe(
-        map((events) => events.map(({ id, name, venueName }) => ({ id, name, venue: venueName }))),
-      );
+    return this.http.get<AssignedEvent[]>('/api/staff/events').pipe(
+      map((events) =>
+        events.map(({ id, name, venueName, performances }) => ({
+          id,
+          name,
+          venue: venueName,
+          performances,
+        })),
+      ),
+    );
   }
 
-  validate(code: string, eventId: string): Observable<ScanResult> {
+  validate(code: string, eventId: string, performanceId?: string): Observable<ScanResult> {
     return this.http.post<ScanResult>(
       `/api/staff/events/${encodeURIComponent(eventId)}/validations`,
-      { code },
+      { code, performanceId },
     );
   }
 }

@@ -41,13 +41,15 @@ export class MockOrdersRepository implements OrdersRepository {
         return existing;
       }
       const hold = this.database.holds.get(holdId);
-      if (!hold || this.database.getActiveHold(hold.eventId)?.id !== holdId) {
+      if (!hold || this.database.getActiveHold(hold.performanceId)?.id !== holdId) {
         throw new DataError('HOLD_EXPIRED');
       }
       const order: Order = {
         id: this.database.nextId('order'),
         holdId,
         eventId: hold.eventId,
+        performanceId: hold.performanceId,
+        startsAt: findMockEvent(hold.eventId).startsAt,
         seats: hold.seats,
         total: hold.total,
         serviceFee: serviceFeeIncludedIn(hold.total),
@@ -132,7 +134,7 @@ export class MockOrdersRepository implements OrdersRepository {
     if (order.status === 'paid') {
       return order;
     }
-    if (this.database.getActiveHold(order.eventId)?.id !== order.holdId) {
+    if (this.database.getActiveHold(order.performanceId)?.id !== order.holdId) {
       throw new DataError('HOLD_EXPIRED');
     }
     const status = payment.simulateRejection ? 'rejected' : 'paid';
@@ -158,6 +160,7 @@ export class MockOrdersRepository implements OrdersRepository {
         id,
         orderId: order.id,
         eventId: event.id,
+        performanceId: order.performanceId,
         eventName: event.name,
         startsAt: event.startsAt,
         whenLabel: formatWhen(event.startsAt),

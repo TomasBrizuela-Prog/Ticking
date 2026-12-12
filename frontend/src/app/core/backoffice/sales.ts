@@ -2,9 +2,12 @@ import { DayValue, BackofficeOrder, OrderState } from './backoffice.models';
 
 /** `/api/admin/sales` and `/api/producer/sales`. Amounts are in cents. */
 export interface SalesReport {
-  events: {
+  /** One row per performance. */
+  performances: {
     eventId: string;
+    performanceId: string;
     name: string;
+    startsAt: string;
     sold: number;
     capacity: number;
     /** What buyers paid. */
@@ -21,6 +24,7 @@ export interface SalesReport {
 export interface SoldOrder {
   id: string;
   eventName: string;
+  startsAt: string;
   buyerEmail: string;
   tickets: number;
   total: number;
@@ -44,8 +48,18 @@ export function toDayValues(days: SalesReport['days']): DayValue[] {
   });
 }
 
-export function toBackofficeOrder({ status, paidAt, ...order }: SoldOrder): BackofficeOrder {
-  return { ...order, state: status, placedOn: ORDER_DATE.format(new Date(paidAt)) };
+export function toBackofficeOrder({
+  status,
+  paidAt,
+  startsAt,
+  ...order
+}: SoldOrder): BackofficeOrder {
+  return {
+    ...order,
+    performanceLabel: ORDER_DATE.format(new Date(startsAt)),
+    state: status,
+    placedOn: ORDER_DATE.format(new Date(paidAt)),
+  };
 }
 
 export function sum<T>(items: T[], value: (item: T) => number): number {

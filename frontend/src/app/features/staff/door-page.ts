@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { formatWhen } from '../../core/data/format-when';
 import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { CAMERA_SCANNER, CameraScan } from './camera-scanner';
@@ -26,6 +27,7 @@ type CameraState = 'off' | 'starting' | 'on' | 'denied';
 export class DoorPage {
   protected readonly store = inject(DoorStore);
   protected readonly labels = OUTCOME_LABELS;
+  protected readonly when = formatWhen;
   protected readonly camera = signal<CameraState>('off');
 
   private readonly startScan = inject(CAMERA_SCANNER);

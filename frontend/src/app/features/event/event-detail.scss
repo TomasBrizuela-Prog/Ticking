@@ -81,9 +81,12 @@ h1 {
   line-height: 38px;
 }
 
-.zones {
-  padding-block: 56px;
+.performances {
+  padding-top: 56px;
+}
 
+.performances,
+.zones {
   h2 {
     margin-bottom: var(--space-2);
     font-size: var(--size-senal-l);
@@ -92,7 +95,7 @@ h1 {
   }
 
   ul {
-    max-width: 640px;
+    max-width: 720px;
     margin: 0;
     padding: var(--space-1) var(--space-3);
     list-style: none;
@@ -111,6 +114,29 @@ h1 {
   }
 }
 
+.zones {
+  padding-block: 56px;
+}
+
+.performances li {
+  flex-wrap: wrap;
+}
+
+.performance-when {
+  flex: 1 1 260px;
+  font-weight: 600;
+}
+
+.performance-status {
+  font-size: var(--size-small);
+  font-weight: 600;
+  color: var(--color-grafito);
+
+  &.is-alert {
+    color: var(--color-alerta);
+  }
+}
+
 .zone-name {
   font-size: 24px;
   line-height: 26px;
@@ -118,11 +144,6 @@ h1 {
 
 .zone-price {
   font-size: 20px;
-}
-
-.sold-out {
-  color: var(--color-alerta);
-  font-weight: 600;
 }
 
 .note {

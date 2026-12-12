@@ -43,7 +43,22 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
                       <span class="senal">{{ event.name }}</span>
                     </td>
                     <td>{{ event.venueName }}</td>
-                    <td>{{ event.dateLabel }}</td>
+                    <td>
+                      {{ event.dateLabel }}
+                      @if (event.performances.length > 1) {
+                        <details>
+                          <summary>{{ event.performances.length }} funciones</summary>
+                          <ul>
+                            @for (performance of event.performances; track performance.id) {
+                              <li>
+                                {{ performance.dateLabel }}: {{ count(performance.sold) }} de
+                                {{ count(performance.capacity) }}
+                              </li>
+                            }
+                          </ul>
+                        </details>
+                      }
+                    </td>
                     <td>
                       <span class="badge" [class.is-strong]="event.status === 'published'">
                         {{ event.status === 'published' ? 'Publicado' : 'Borrador' }}

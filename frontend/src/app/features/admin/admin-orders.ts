@@ -33,7 +33,10 @@ import { Price } from '../../shared/price/price';
                 @for (order of list; track order.id) {
                   <tr>
                     <td>{{ order.id.slice(0, 8) }}</td>
-                    <td>{{ order.eventName }}</td>
+                    <td>
+                      {{ order.eventName }}<br />
+                      <span class="muted-text">{{ order.performanceLabel }}</span>
+                    </td>
                     <td>{{ order.buyerEmail }}</td>
                     <td>{{ order.placedOn }}</td>
                     <td class="numeric"><app-price [amount]="order.total" /></td>

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { StoredVenue } from '../data/http/catalog-venues.repository';
+import { shortDate } from '../data/http/published-event';
 import { DataError } from '../data/repositories';
 import { generateVenue } from '../venue/venue-generator';
 import { VenueSpec } from '../venue/venue-spec';
@@ -52,14 +53,18 @@ export class HttpAdminRepository implements AdminRepository {
   getDashboard(): Observable<AdminDashboard> {
     return this.http.get<SalesReport>('/api/admin/sales').pipe(
       map((sales) => ({
-        revenue: sum(sales.events, (event) => event.revenue),
-        ticketsSold: sum(sales.events, (event) => event.sold),
+        revenue: sum(sales.performances, (item) => item.revenue),
+        ticketsSold: sum(sales.performances, (item) => item.sold),
         salesPerDay: toDayValues(sales.days),
-        topEvents: sales.events
-          .filter((event) => event.sold > 0)
+        topEvents: sales.performances
+          .filter((item) => item.sold > 0)
           .sort((a, b) => b.sold - a.sold)
           .slice(0, TOP_EVENTS)
-          .map(({ name, sold, capacity }) => ({ name, sold, capacity })),
+          .map(({ name, startsAt, sold, capacity }) => ({
+            name: `${name} · ${shortDate(startsAt)}`,
+            sold,
+            capacity,
+          })),
       })),
     );
   }
