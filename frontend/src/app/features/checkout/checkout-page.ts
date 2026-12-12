@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { VerifyEmailNotice } from '../../core/auth/verify-email-notice';
 import { formatWhen } from '../../core/data/format-when';
 import { CardToken, SimulatedOutcome } from '../../core/data/models';
 import { Button } from '../../shared/button/button';
@@ -27,7 +28,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [Button, HoloStripe, PaymentBrick, Price, RouterLink, StepIndicator],
+  imports: [Button, HoloStripe, PaymentBrick, Price, RouterLink, StepIndicator, VerifyEmailNotice],
   providers: [CheckoutStore],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -41,7 +42,9 @@ export class CheckoutPage implements OnInit {
   private readonly router = inject(Router);
   private readonly emailField = viewChild<ElementRef<HTMLInputElement>>('emailField');
 
-  private readonly accountEmail = inject(AuthService).user()?.email ?? '';
+  private readonly auth = inject(AuthService);
+  private readonly accountEmail = this.auth.user()?.email ?? '';
+  protected readonly unverified = computed(() => this.auth.user()?.emailVerified === false);
   protected readonly email = signal(this.accountEmail);
   protected readonly payerEmail = this.accountEmail;
   protected readonly emailError = signal(false);

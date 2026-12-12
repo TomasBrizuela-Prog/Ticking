@@ -41,6 +41,38 @@ export class AuthService {
     return this.start(this.repository.register(registration));
   }
 
+  /** Reads the account again, after something about it may have changed. */
+  reloadUser(): Observable<CurrentUser> {
+    return this.loadUser();
+  }
+
+  confirmEmail(token: string): Observable<void> {
+    return this.repository.confirmEmail(token).pipe(
+      switchMap(() =>
+        this.isAuthenticated()
+          ? this.loadUser().pipe(
+              map(() => undefined),
+              // The address is verified even if the account cannot be read right now.
+              catchError(() => of(undefined)),
+            )
+          : of(undefined),
+      ),
+    );
+  }
+
+  resendVerification(): Observable<void> {
+    return this.repository.resendVerification();
+  }
+
+  requestPasswordReset(email: string): Observable<void> {
+    return this.repository.requestPasswordReset(email);
+  }
+
+  /** The new password closes every session, this one included. */
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.repository.resetPassword(token, password).pipe(tap(() => this.clear()));
+  }
+
   /** Recovers the session after a reload or after returning from Google. */
   resume(): Observable<CurrentUser> {
     return this.refresh().pipe(switchMap(() => this.loadUser()));

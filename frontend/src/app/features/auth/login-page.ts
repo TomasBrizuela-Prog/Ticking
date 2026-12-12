@@ -11,7 +11,7 @@ import { safeReturnUrl } from './return-url';
 const EXTERNAL_ERRORS: Record<string, string> = {
   google: 'No pudimos entrar con Google. Probá de nuevo o usá tu email.',
   google_account_exists:
-    'Ya tenés una cuenta con ese email. Ingresá con tu contraseña en lugar de Google.',
+    'Ya hay una cuenta con ese email sin verificar. Ingresá con tu contraseña y verificá el email para poder usar Google.',
 };
 
 @Component({

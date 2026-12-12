@@ -225,6 +225,18 @@ export const routes: Routes = [
           import('./features/auth/forgot-password-page').then((m) => m.ForgotPasswordPage),
       },
       {
+        path: 'reset-password',
+        title: 'Nueva contraseña | Ticking',
+        loadComponent: () =>
+          import('./features/auth/reset-password-page').then((m) => m.ResetPasswordPage),
+      },
+      {
+        path: 'verify-email',
+        title: 'Verificar email | Ticking',
+        loadComponent: () =>
+          import('./features/auth/verify-email-page').then((m) => m.VerifyEmailPage),
+      },
+      {
         path: 'auth/callback',
         title: 'Ingresando | Ticking',
         loadComponent: () =>

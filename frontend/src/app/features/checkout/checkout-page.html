@@ -139,7 +139,9 @@
           <p class="alert" role="alert">No pudimos enviar el pago. Probá de nuevo.</p>
         }
 
-        @if (store.status() === 'processing') {
+        @if (unverified()) {
+          <app-verify-email-notice />
+        } @else if (store.status() === 'processing') {
           <p role="status">Procesando pago…</p>
         } @else {
           @switch (store.payments()?.provider) {

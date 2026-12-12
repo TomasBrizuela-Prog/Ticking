@@ -13,8 +13,11 @@ function withToken(request: HttpRequest<unknown>, token: string): HttpRequest<un
  * refreshes silently and repeats the call once.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  // The auth endpoints use the refresh cookie, and other origins must never see the token.
-  if (!request.url.startsWith('/api/') || request.url.startsWith('/api/auth/')) {
+  // Other origins must never see the token. The auth endpoints use the refresh cookie or a link's
+  // token, except asking for the verification link again, which is for who is signed in.
+  const anonymous =
+    request.url.startsWith('/api/auth/') && request.url !== '/api/auth/verification/resend';
+  if (!request.url.startsWith('/api/') || anonymous) {
     return next(request);
   }
   // AuthService depends on HttpClient, so it is resolved lazily to avoid a cycle.

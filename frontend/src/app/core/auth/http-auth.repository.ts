@@ -6,10 +6,16 @@ import { AuthError, AuthErrorCode, AuthRepository } from './auth.repository';
 
 const REFRESH_LOCK = 'ticking.refresh';
 
+const CODES: Record<number, AuthErrorCode> = {
+  400: 'invalidLink',
+  409: 'emailTaken',
+  429: 'tooSoon',
+};
+
 function mapError<T>(unauthorized: AuthErrorCode) {
   return catchError<T, Observable<never>>((error: unknown) => {
     const status = error instanceof HttpErrorResponse ? error.status : 0;
-    const code = status === 401 ? unauthorized : status === 409 ? 'emailTaken' : 'unavailable';
+    const code = status === 401 ? unauthorized : (CODES[status] ?? 'unavailable');
     return throwError(() => new AuthError(code));
   });
 }
@@ -52,5 +58,29 @@ export class HttpAuthRepository implements AuthRepository {
 
   providers(): Observable<AuthProviders> {
     return this.http.get<AuthProviders>('/api/auth/providers').pipe(mapError('unavailable'));
+  }
+
+  confirmEmail(token: string): Observable<void> {
+    return this.http
+      .post<void>('/api/auth/verification/confirm', { token })
+      .pipe(mapError('unavailable'));
+  }
+
+  resendVerification(): Observable<void> {
+    return this.http
+      .post<void>('/api/auth/verification/resend', null)
+      .pipe(mapError('sessionExpired'));
+  }
+
+  requestPasswordReset(email: string): Observable<void> {
+    return this.http
+      .post<void>('/api/auth/password-reset', { email })
+      .pipe(mapError('unavailable'));
+  }
+
+  resetPassword(token: string, password: string): Observable<void> {
+    return this.http
+      .post<void>('/api/auth/password-reset/confirm', { token, password })
+      .pipe(mapError('unavailable'));
   }
 }
