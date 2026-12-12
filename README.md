@@ -42,6 +42,13 @@ their password and role matching the file. The `local` profile reads `.env` by i
 links them to the sample organization and event; elsewhere, set them as environment
 variables. `.env` is ignored by git.
 
+### Account e-mails
+
+A new account gets a link to verify its address; browsing and signing in work without it, paying
+does not. "Olvidé mi contraseña" sends a single-use link to choose a new one. Google sign-in links
+to an existing account only if that account is verified. Locally, read those e-mails in Mailpit:
+<http://localhost:8025>.
+
 ## Publishing a show
 
 1. As an admin, create a venue (`/admin/venues`) and a producer organization with its members
