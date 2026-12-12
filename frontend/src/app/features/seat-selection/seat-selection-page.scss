@@ -446,7 +446,7 @@
       overflow-x: auto;
     }
 
-    li {
+    li:not(.empty) {
       flex: none;
     }
   }
