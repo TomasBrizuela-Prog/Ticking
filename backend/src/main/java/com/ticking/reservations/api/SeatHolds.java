@@ -34,7 +34,39 @@ public class SeatHolds {
                 .map(SeatHolds::describe);
     }
 
-    /** The seats become sold for good. Call after {@link #lockActive} in the same transaction. */
+    /**
+     * Keeps the seats until then, while the payment is decided. The buyer cannot change or release
+     * them meanwhile. Call after {@link #lockActive} in the same transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void startPayment(UUID holdId, Instant keepUntil) {
+        holds.setPayment(holdId, true, keepUntil);
+    }
+
+    /** The payment did not happen: the hold goes back to being the buyer's, with its own time. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void stopPayment(UUID holdId, Instant expiresAt) {
+        holds.setPayment(holdId, false, expiresAt);
+    }
+
+    /** Frees the seats of a hold that will not be paid. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void release(UUID holdId) {
+        holds.release(holdId);
+    }
+
+    /**
+     * Whether the seats of the hold are still claimed, even if its time ran out: then they can
+     * still be sold. Locks the hold until the caller's transaction ends.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockClaimed(UUID holdId) {
+        return holds.findForUpdate(holdId)
+                .filter(hold -> hold.status() == Hold.Status.ACTIVE)
+                .isPresent();
+    }
+
+    /** The seats become sold for good. Call after {@link #lockClaimed} in the same transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void sell(UUID holdId) {
         holds.markSold(holdId);

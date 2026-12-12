@@ -3,6 +3,7 @@ package com.ticking.orders.domain;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,24 +16,24 @@ import org.springframework.stereotype.Repository;
 public class OrderStore {
 
     private static final String SELECT = """
-            select id, user_id, event_id, performance_id, hold_id, status, total, service_fee, buyer_email, event_name,
-                   venue_label, starts_at, expires_at
+            select id, user_id, event_id, performance_id, hold_id, status, total, service_fee, buyer_email,
+                   event_name, venue_label, starts_at, expires_at, payment_provider, payment_id,
+                   payment_detail, payment_started_at, awaiting_since, refund_reason
             from orders
             """;
 
     private final JdbcClient jdbc;
 
-    /** Does nothing if the hold already has an order. */
+    /** Does nothing if the hold already has an order that can still be paid or was paid. */
     public void insert(Order order) {
         int inserted = jdbc.sql("""
                         insert into orders (id, user_id, event_id, performance_id, hold_id, total, service_fee,
                             event_name, venue_label, starts_at, expires_at)
                         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        on conflict (hold_id) do nothing
+                        on conflict (hold_id) where status in ('PENDING', 'PAYMENT_PENDING', 'PAID') do nothing
                         """)
                 .params(order.id(), order.userId(), order.eventId(), order.performanceId(), order.holdId(),
-                        order.total(),
-                        order.serviceFee(), order.eventName(), order.venueLabel(),
+                        order.total(), order.serviceFee(), order.eventName(), order.venueLabel(),
                         Timestamp.from(order.startsAt()), Timestamp.from(order.expiresAt()))
                 .update();
         if (inserted == 0) {
@@ -54,13 +55,17 @@ public class OrderStore {
         return jdbc.sql(SELECT + "where id = ?").param(id).query(this::map).optional();
     }
 
-    /** Locks the order, so two simultaneous payments are handled one after the other. */
+    /** Locks the order, so everything that changes it happens one after the other. */
     public Optional<Order> findForUpdate(UUID id) {
         return jdbc.sql(SELECT + "where id = ? for update").param(id).query(this::map).optional();
     }
 
+    /** The order of the hold that was not rejected, if there is one. */
     public Optional<Order> findByHold(UUID holdId) {
-        return jdbc.sql(SELECT + "where hold_id = ?").param(holdId).query(this::map).optional();
+        return jdbc.sql(SELECT + "where hold_id = ? and status <> 'REJECTED' order by created_at desc limit 1")
+                .param(holdId)
+                .query(this::map)
+                .optional();
     }
 
     /** Newest event first. */
@@ -71,14 +76,57 @@ public class OrderStore {
                 .list();
     }
 
-    public void markPaid(UUID id, String buyerEmail) {
-        jdbc.sql("update orders set status = 'PAID', buyer_email = ?, paid_at = now() where id = ?")
-                .params(buyerEmail, id)
+    public List<UUID> findIdsByStatus(Order.Status status) {
+        return jdbc.sql("select id from orders where status = ? order by created_at")
+                .param(status.name())
+                .query(UUID.class)
+                .list();
+    }
+
+    public void markPaymentStarted(UUID id, String buyerEmail, String provider) {
+        jdbc.sql("""
+                        update orders set status = 'PAYMENT_PENDING', buyer_email = ?, payment_provider = ?,
+                            payment_started_at = now()
+                        where id = ?
+                        """)
+                .params(buyerEmail, provider, id)
                 .update();
     }
 
-    public void markRejected(UUID id) {
-        jdbc.sql("update orders set status = 'REJECTED' where id = ?").param(id).update();
+    /** The provider answered that it is still deciding. */
+    public void markAwaiting(UUID id, String paymentId, String detail) {
+        jdbc.sql("""
+                        update orders set status = 'PAYMENT_PENDING', payment_id = ?, payment_detail = ?,
+                            awaiting_since = coalesce(awaiting_since, now())
+                        where id = ?
+                        """)
+                .params(paymentId, detail, id)
+                .update();
+    }
+
+    public void markPaid(UUID id, String paymentId, String detail) {
+        jdbc.sql("""
+                        update orders set status = 'PAID', payment_id = ?, payment_detail = ?, paid_at = now()
+                        where id = ?
+                        """)
+                .params(paymentId, detail, id)
+                .update();
+    }
+
+    public void markRejected(UUID id, String paymentId, String detail) {
+        jdbc.sql("update orders set status = 'REJECTED', payment_id = ?, payment_detail = ? where id = ?")
+                .params(paymentId, detail, id)
+                .update();
+    }
+
+    public void markRefundPending(UUID id, String paymentId, Order.RefundReason reason) {
+        jdbc.sql("""
+                        update orders set status = 'REFUND_PENDING', payment_id = ?, refund_reason = ?,
+                            paid_at = coalesce(paid_at, now())
+                        where id = ?
+                        """)
+                .params(paymentId, reason.name(), id)
+                .update();
     }
 
     public void markRefunded(UUID id) {
@@ -102,6 +150,7 @@ public class OrderStore {
                         line.getString("gate"),
                         line.getLong("price")))
                 .list();
+        String reason = row.getString("refund_reason");
         return new Order(
                 id,
                 row.getObject("user_id", UUID.class),
@@ -116,6 +165,17 @@ public class OrderStore {
                 row.getString("venue_label"),
                 row.getTimestamp("starts_at").toInstant(),
                 row.getTimestamp("expires_at").toInstant(),
-                lines);
+                lines,
+                new Order.Payment(
+                        row.getString("payment_provider"),
+                        row.getString("payment_id"),
+                        row.getString("payment_detail"),
+                        instant(row.getTimestamp("payment_started_at")),
+                        instant(row.getTimestamp("awaiting_since")),
+                        reason == null ? null : Order.RefundReason.valueOf(reason)));
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
     }
 }

@@ -5,4 +5,8 @@ ticking:
   auth:
     jwt-secret: integration-test-secret-integration-test-secret
   payments:
-    simulated: true
+    gateway: simulated
+    # Tests run the reconciliation themselves.
+    reconciliation-interval: 1h
+    mercadopago:
+      webhook-secret: test-webhook-secret

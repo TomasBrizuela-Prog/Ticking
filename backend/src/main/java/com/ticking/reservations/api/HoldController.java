@@ -72,7 +72,8 @@ class HoldController {
             List<SeatResponse> seats,
             long total,
             String idempotencyKey,
-            long expiresAt) {
+            long expiresAt,
+            boolean inPayment) {
 
         static HoldResponse of(Hold hold) {
             return new HoldResponse(
@@ -85,7 +86,8 @@ class HoldController {
                             .toList(),
                     hold.total(),
                     hold.idempotencyKey(),
-                    hold.expiresAt().toEpochMilli());
+                    hold.expiresAt().toEpochMilli(),
+                    hold.inPayment());
         }
     }
 

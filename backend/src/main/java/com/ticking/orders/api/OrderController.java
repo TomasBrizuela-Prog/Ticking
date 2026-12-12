@@ -3,11 +3,15 @@ package com.ticking.orders.api;
 import com.ticking.auth.api.UserScope;
 import com.ticking.orders.domain.Order;
 import com.ticking.orders.domain.OrderService;
+import com.ticking.orders.domain.PaymentCheckout;
+import com.ticking.payments.api.PaymentGateway;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 class OrderController {
 
     private final OrderService orders;
+    private final PaymentCheckout checkout;
     private final UserScope scope;
 
     @PostMapping
@@ -55,8 +60,13 @@ class OrderController {
             @PathVariable("id") UUID id,
             @Valid @RequestBody PaymentRequest request,
             Authentication authentication) {
-        return OrderResponse.of(orders.pay(
-                scope.userId(authentication), id, request.buyerEmail(), request.simulateRejection()));
+        return OrderResponse.of(checkout.pay(scope.userId(authentication), id, request.toRequest()));
+    }
+
+    /** Asks the provider how a payment in process is going. */
+    @PostMapping("/{id}/verification")
+    OrderResponse verify(@PathVariable("id") UUID id, Authentication authentication) {
+        return OrderResponse.of(checkout.verify(scope.userId(authentication), id));
     }
 
     @PostMapping("/{id}/resend")
@@ -70,9 +80,36 @@ class OrderController {
 
     record OrderRequest(@NotNull UUID holdId) {}
 
-    record PaymentRequest(@NotBlank @Email @Size(max = 254) String buyerEmail, boolean simulateRejection) {}
+    /** The card comes from the provider's form; the simulated gateway takes an outcome instead. */
+    record PaymentRequest(
+            @NotBlank @Email @Size(max = 254) String buyerEmail,
+            @Valid CardRequest card,
+            @Pattern(regexp = "approved|rejected|pending") String simulatedOutcome) {
 
-    /** {@code expiresAt} is in epoch milliseconds, amounts are cents. */
+        PaymentCheckout.Request toRequest() {
+            PaymentGateway.Card paidWith = card == null
+                    ? null
+                    : new PaymentGateway.Card(
+                            card.token(),
+                            card.paymentMethodId(),
+                            card.issuerId(),
+                            card.identificationType(),
+                            card.identificationNumber());
+            return new PaymentCheckout.Request(buyerEmail, paidWith, simulatedOutcome);
+        }
+    }
+
+    record CardRequest(
+            @NotBlank @Size(max = 200) String token,
+            @NotBlank @Size(max = 40) String paymentMethodId,
+            @Size(max = 40) String issuerId,
+            @Size(max = 20) String identificationType,
+            @Size(max = 40) String identificationNumber) {}
+
+    /**
+     * `expiresAt` is in epoch milliseconds, amounts are cents, except `amount`: the total in
+     * pesos, as the payment form takes it.
+     */
     record OrderResponse(
             UUID id,
             UUID holdId,
@@ -84,7 +121,9 @@ class OrderController {
             List<SeatResponse> seats,
             long total,
             long serviceFee,
+            BigDecimal amount,
             String status,
+            String paymentDetail,
             long expiresAt) {
 
         static OrderResponse of(Order order) {
@@ -102,7 +141,9 @@ class OrderController {
                             .toList(),
                     order.total(),
                     order.serviceFee(),
+                    BigDecimal.valueOf(order.total(), 2),
                     order.status().name().toLowerCase(Locale.ROOT),
+                    order.payment().detail(),
                     order.expiresAt().toEpochMilli());
         }
     }

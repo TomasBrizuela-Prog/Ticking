@@ -35,8 +35,19 @@ ticking:
     # Signs the QR codes. At least 32 characters; defaults to the JWT secret.
     signing-secret: ${TICKING_TICKET_SECRET:${ticking.auth.jwt-secret}}
   payments:
-    # Approves payments without charging. Never enable it where money is expected.
-    simulated: false
+    # "mercadopago", or "simulated" (only in the local and test profiles). Empty sells nothing.
+    gateway: ${TICKING_PAYMENTS_GATEWAY:}
+    # How long a payment in process keeps its seats before being given up.
+    pending-limit: 30m
+    # How often payments in process are re-checked with the provider.
+    reconciliation-interval: 1m
+    simulated-pending-for: 45s
+    mercadopago:
+      access-token: ${TICKING_MERCADOPAGO_ACCESS_TOKEN:}
+      public-key: ${TICKING_MERCADOPAGO_PUBLIC_KEY:}
+      webhook-secret: ${TICKING_MERCADOPAGO_WEBHOOK_SECRET:}
+      # Public URL of the webhook, when there is one (see docs/payments.md).
+      notification-url: ${TICKING_MERCADOPAGO_NOTIFICATION_URL:}
   auth:
     # Required: a random string of at least 32 characters.
     jwt-secret: ${TICKING_JWT_SECRET:}

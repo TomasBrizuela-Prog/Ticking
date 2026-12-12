@@ -18,7 +18,8 @@ import org.springframework.stereotype.Repository;
 public class HoldStore {
 
     private static final String SELECT_HOLD =
-            "select id, user_id, event_id, performance_id, idempotency_key, status, expires_at from holds ";
+            "select id, user_id, event_id, performance_id, idempotency_key, status, expires_at, "
+                    + "in_payment from holds ";
 
     private final JdbcClient jdbc;
 
@@ -103,7 +104,13 @@ public class HoldStore {
     }
 
     public void markSold(UUID holdId) {
-        jdbc.sql("update holds set status = 'SOLD' where id = ?").param(holdId).update();
+        jdbc.sql("update holds set status = 'SOLD', in_payment = false where id = ?").param(holdId).update();
+    }
+
+    public void setPayment(UUID holdId, boolean inPayment, Instant expiresAt) {
+        jdbc.sql("update holds set in_payment = ?, expires_at = ? where id = ? and status = 'ACTIVE'")
+                .params(inPayment, Timestamp.from(expiresAt), holdId)
+                .update();
     }
 
     /** Puts the seats of a sold hold back on sale, after a refund. */
@@ -157,6 +164,7 @@ public class HoldStore {
                 row.getString("idempotency_key"),
                 Hold.Status.valueOf(row.getString("status")),
                 row.getTimestamp("expires_at").toInstant(),
+                row.getBoolean("in_payment"),
                 seatsOf(id));
     }
 }

@@ -16,6 +16,7 @@ public record Email(
 
     public enum Kind {
         TICKETS,
-        REFUND
+        REFUND,
+        LATE_REFUND
     }
 }

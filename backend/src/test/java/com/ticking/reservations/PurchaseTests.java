@@ -156,11 +156,12 @@ class PurchaseTests extends PurchaseFlowTest {
     @Test
     void aRejectedPaymentCanBeRetriedAndPayingTwiceIssuesOneTicket() throws Exception {
         Session buyer = buyer();
-        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        JsonNode hold = hold(buyer, seat(1));
 
-        assertThat(pay(buyer, order, true).get("status").asText()).isEqualTo("rejected");
+        assertThat(pay(buyer, order(buyer, hold), true).get("status").asText()).isEqualTo("rejected");
         assertThat(read(authorized(get("/api/tickets/mine"), buyer))).isEmpty();
 
+        JsonNode order = order(buyer, hold);
         pay(buyer, order, false);
         pay(buyer, order, false);
 

@@ -4,14 +4,14 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * What happens to orders, published inside the transaction that does it, so a listener that
- * writes to the database does it all or nothing with the order.
+ * What happens to an order. Published inside the transaction that does it, so listeners that
+ * write to the database succeed or fail together with it.
  */
 public final class OrderEvents {
 
     private OrderEvents() {}
 
-    /** The amount is in cents. */
+    /** The order as a buyer needs to read it. The total is in cents. */
     public record Receipt(
             UUID orderId, String buyerEmail, String eventName, String venueLabel, Instant startsAt, long total) {}
 
@@ -19,6 +19,8 @@ public final class OrderEvents {
 
     public record Refunded(Receipt receipt) {}
 
-    /** Someone asked to send the tickets again. The key tells two requests apart. */
+    /** The payment was approved after the seats were gone, and the money went back. */
+    public record LateRefunded(Receipt receipt) {}
+
     public record ResendRequested(Receipt receipt, String requestKey) {}
 }

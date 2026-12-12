@@ -12,6 +12,7 @@ public record Hold(
         String idempotencyKey,
         Status status,
         Instant expiresAt,
+        boolean inPayment,
         List<ClaimedSeat> seats) {
 
     public enum Status {

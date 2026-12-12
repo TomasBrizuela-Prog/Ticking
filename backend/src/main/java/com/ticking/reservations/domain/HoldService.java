@@ -67,7 +67,10 @@ public class HoldService {
         SeatMap seatMap = seatMap(event);
 
         holds.releaseExpired(performanceId);
-        holds.findActive(userId, performanceId).ifPresent(previous -> holds.release(previous.id()));
+        holds.findActive(userId, performanceId).ifPresent(previous -> {
+            requireNotInPayment(previous);
+            holds.release(previous.id());
+        });
         UUID holdId = UUID.randomUUID();
         holds.insert(holdId, userId, eventId, performanceId, idempotencyKey, Instant.now().plus(holdDuration));
         Claims claims = new Claims(holdId, performanceId, event);
@@ -84,9 +87,18 @@ public class HoldService {
     /** Only the owner can release a hold; releasing twice is harmless. */
     @Transactional
     public void release(UUID userId, UUID holdId) {
-        holds.find(holdId)
+        holds.findForUpdate(holdId)
                 .filter(hold -> hold.userId().equals(userId))
-                .ifPresent(hold -> holds.release(holdId));
+                .ifPresent(hold -> {
+                    requireNotInPayment(hold);
+                    holds.release(holdId);
+                });
+    }
+
+    private static void requireNotInPayment(Hold hold) {
+        if (hold.inPayment()) {
+            throw new ApiException(HttpStatus.CONFLICT, "A payment for these seats is in process.");
+        }
     }
 
     @Transactional(readOnly = true)

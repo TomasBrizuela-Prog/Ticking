@@ -50,6 +50,12 @@ public class TicketIssuer {
         tickets.voidOrder(orderId);
     }
 
+    /** The money already went back: the tickets stop being valid even if one was used. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void voidReturnedTickets(UUID orderId) {
+        tickets.voidOrder(orderId);
+    }
+
     public record PaidOrder(
             UUID orderId,
             UUID userId,

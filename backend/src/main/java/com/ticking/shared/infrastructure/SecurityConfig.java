@@ -54,6 +54,9 @@ public class SecurityConfig {
                                 "/api/auth/refresh",
                                 "/api/auth/logout")
                         .permitAll()
+                        // Called by Mercado Pago; the request is authenticated by its signature.
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhooks/mercadopago")
+                        .permitAll()
                         .requestMatchers("/error")
                         .permitAll()
                         .requestMatchers("/api/**")

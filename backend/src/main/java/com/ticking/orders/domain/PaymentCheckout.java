@@ -1,0 +1,115 @@
+package com.ticking.orders.domain;
+
+import com.ticking.payments.api.PaymentGateway;
+import com.ticking.payments.api.PaymentRefusedException;
+import com.ticking.payments.api.PaymentUnavailableException;
+import com.ticking.reservations.api.SeatHolds;
+import com.ticking.shared.api.ApiException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Pays an order. The attempt is committed before talking to the provider, so no database lock is
+ * held meanwhile and a crash leaves something the reconciliation job can finish.
+ */
+@Slf4j
+@Service
+public class PaymentCheckout {
+
+    private final OrderStore orders;
+    private final OrderPayments updates;
+    private final SeatHolds holds;
+    private final ObjectProvider<PaymentGateway> gateway;
+    private final TransactionTemplate transaction;
+    private final Duration pendingLimit;
+
+    PaymentCheckout(
+            OrderStore orders,
+            OrderPayments updates,
+            SeatHolds holds,
+            ObjectProvider<PaymentGateway> gateway,
+            TransactionTemplate transaction,
+            @Value("${ticking.payments.pending-limit}") Duration pendingLimit) {
+        this.orders = orders;
+        this.updates = updates;
+        this.holds = holds;
+        this.gateway = gateway;
+        this.transaction = transaction;
+        this.pendingLimit = pendingLimit;
+    }
+
+    /** What the buyer sends: never an amount. */
+    public record Request(String buyerEmail, PaymentGateway.Card card, String simulatedOutcome) {}
+
+    /** Paying an order that already has a payment only checks how it is going. */
+    public Order pay(UUID userId, UUID orderId, Request request) {
+        PaymentGateway payments = paymentGateway();
+        Order attempt = transaction.execute(status -> start(userId, orderId, request.buyerEmail(), payments));
+        if (attempt == null) {
+            return verify(userId, orderId);
+        }
+        try {
+            updates.apply(payments.create(new PaymentGateway.NewPayment(
+                    orderId,
+                    attempt.total(),
+                    request.buyerEmail(),
+                    "Entradas para " + attempt.eventName(),
+                    request.card(),
+                    request.simulatedOutcome())));
+        } catch (PaymentRefusedException exception) {
+            log.warn("The payment of order {} was refused: {}", orderId, exception.getMessage());
+            updates.abandon(orderId, "refused");
+        } catch (PaymentUnavailableException exception) {
+            // It may have been created: the reconciliation job looks for it.
+            log.warn("Unknown outcome paying order {}: {}", orderId, exception.getMessage());
+        }
+        return verify(userId, orderId);
+    }
+
+    /** Asks the provider how a pending payment is going and applies the answer. */
+    public Order verify(UUID userId, UUID orderId) {
+        Order order = OrderService.ownedBy(orders.find(orderId).orElseThrow(OrderService::notFound), userId);
+        PaymentGateway payments = gateway.getIfAvailable();
+        String paymentId = order.payment().id();
+        if (payments != null && paymentId != null && payments.provider().equals(order.payment().provider())) {
+            try {
+                payments.find(paymentId).ifPresent(updates::apply);
+            } catch (PaymentUnavailableException exception) {
+                log.warn("Could not verify order {}: {}", orderId, exception.getMessage());
+            }
+        }
+        updates.settle(orderId);
+        return orders.find(orderId).orElseThrow();
+    }
+
+    /** Null when there is nothing to create: the order already has its payment, or one on the way. */
+    private Order start(UUID userId, UUID orderId, String buyerEmail, PaymentGateway payments) {
+        Order order =
+                OrderService.ownedBy(orders.findForUpdate(orderId).orElseThrow(OrderService::notFound), userId);
+        if (order.status() == Order.Status.REJECTED) {
+            throw new ApiException(HttpStatus.CONFLICT, "That payment was rejected. Start a new one.");
+        }
+        if (order.status() != Order.Status.PENDING) {
+            return null;
+        }
+        holds.lockActive(order.holdId(), userId).orElseThrow(OrderService::expired);
+        holds.startPayment(order.holdId(), Instant.now().plus(pendingLimit));
+        orders.markPaymentStarted(orderId, buyerEmail, payments.provider());
+        return order;
+    }
+
+    private PaymentGateway paymentGateway() {
+        PaymentGateway payments = gateway.getIfAvailable();
+        if (payments == null) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Payments are not available yet.");
+        }
+        return payments;
+    }
+}

@@ -19,7 +19,7 @@ spring:
 # Development values only. Never use them anywhere else.
 ticking:
   payments:
-    simulated: true
+    gateway: ${TICKING_PAYMENTS_GATEWAY:simulated}
   auth:
     jwt-secret: ${TICKING_JWT_SECRET:local-development-secret-not-for-production}
     # Plain HTTP on localhost.

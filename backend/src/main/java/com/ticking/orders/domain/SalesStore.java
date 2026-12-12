@@ -84,7 +84,7 @@ public class SalesStore {
                         select o.id, o.event_name, o.starts_at, o.buyer_email, o.total, o.status, o.paid_at,
                                (select count(*) from order_lines l where l.order_id = o.id) as tickets
                         from orders o
-                        where o.status in ('PAID', 'REFUNDED') and o.event_id in (:events)
+                        where o.status in ('PAID', 'REFUND_PENDING', 'REFUNDED') and o.event_id in (:events)
                         order by o.paid_at desc
                         limit :limit
                         """)
