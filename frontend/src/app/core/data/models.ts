@@ -151,9 +151,12 @@ export interface Hold {
   idempotencyKey: string;
   /** Epoch milliseconds. */
   expiresAt: number;
+  /** A payment is being decided: the seats cannot be changed meanwhile. */
+  inPayment?: boolean;
 }
 
-export type OrderStatus = 'pending' | 'paid' | 'rejected';
+export type OrderStatus =
+  'pending' | 'payment_pending' | 'paid' | 'rejected' | 'refund_pending' | 'refunded';
 
 export interface Order {
   id: string;
@@ -167,13 +170,35 @@ export interface Order {
   total: Cents;
   /** Part of the total, never added on top of it. */
   serviceFee: Cents;
+  /** The total in pesos, as the payment form takes it. */
+  amount: number;
   status: OrderStatus;
+  /** The payment provider's reason for the current status. */
+  paymentDetail: string | null;
   expiresAt: number;
 }
 
+export type SimulatedOutcome = 'approved' | 'rejected' | 'pending';
+
+/** What the provider's form returns: a one-time token, never the card number. */
+export interface CardToken {
+  token: string;
+  paymentMethodId: string;
+  issuerId?: string;
+  identificationType?: string;
+  identificationNumber?: string;
+}
+
+/** Never carries an amount: the backend charges the order's total. */
 export interface PaymentRequest {
   buyerEmail: string;
-  simulateRejection?: boolean;
+  card?: CardToken;
+  simulatedOutcome?: SimulatedOutcome;
+}
+
+export interface PaymentConfig {
+  provider: 'simulated' | 'mercadopago' | 'none';
+  publicKey?: string | null;
 }
 
 export interface Ticket {

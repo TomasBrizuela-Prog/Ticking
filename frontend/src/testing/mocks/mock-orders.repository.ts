@@ -5,6 +5,7 @@ import { VenueLayout } from '../../app/core/venue/venue-layout';
 import {
   EventSummary,
   Order,
+  PaymentConfig,
   PaymentRequest,
   PurchaseSummary,
   Ticket,
@@ -23,6 +24,12 @@ import { createTicketToken } from './ticket-token';
 
 /** Share of the base price charged as service fee. It is already inside every price. */
 const SERVICE_FEE_RATE = 0.1;
+const STATUS_BY_OUTCOME = {
+  approved: 'paid',
+  rejected: 'rejected',
+  pending: 'payment_pending',
+} as const;
+
 export function serviceFeeIncludedIn(total: number): number {
   return Math.round((total * SERVICE_FEE_RATE) / (1 + SERVICE_FEE_RATE) / 100) * 100;
 }
@@ -36,7 +43,9 @@ export class MockOrdersRepository implements OrdersRepository {
 
   createOrder(holdId: string): Observable<Order> {
     return respond(this.latency, () => {
-      const existing = [...this.database.orders.values()].find((order) => order.holdId === holdId);
+      const existing = [...this.database.orders.values()].find(
+        (order) => order.holdId === holdId && order.status !== 'rejected',
+      );
       if (existing) {
         return existing;
       }
@@ -53,7 +62,9 @@ export class MockOrdersRepository implements OrdersRepository {
         seats: hold.seats,
         total: hold.total,
         serviceFee: serviceFeeIncludedIn(hold.total),
+        amount: hold.total / 100,
         status: 'pending',
+        paymentDetail: null,
         expiresAt: hold.expiresAt,
       };
       this.database.orders.set(order.id, order);
@@ -74,6 +85,18 @@ export class MockOrdersRepository implements OrdersRepository {
           .pipe(map((spec) => this.settle(orderId, payment, event, generateVenue(spec)))),
       ),
     );
+  }
+
+  /** A payment in process is approved the next time it is checked. */
+  verifyPayment(orderId: string): Observable<Order> {
+    const order = this.requireOrder(orderId);
+    return order.status === 'payment_pending'
+      ? this.pay(orderId, { buyerEmail: 'buyer@example.com', simulatedOutcome: 'approved' })
+      : respond(this.latency, () => order);
+  }
+
+  getPaymentConfig(): Observable<PaymentConfig> {
+    return respond(this.latency, () => ({ provider: 'simulated' as const }));
   }
 
   resendTickets(): Observable<void> {
@@ -137,8 +160,9 @@ export class MockOrdersRepository implements OrdersRepository {
     if (this.database.getActiveHold(order.performanceId)?.id !== order.holdId) {
       throw new DataError('HOLD_EXPIRED');
     }
-    const status = payment.simulateRejection ? 'rejected' : 'paid';
-    const updated: Order = { ...order, status };
+    const status = STATUS_BY_OUTCOME[payment.simulatedOutcome ?? 'approved'];
+    const paymentDetail = status === 'rejected' ? 'cc_rejected_other_reason' : null;
+    const updated: Order = { ...order, status, paymentDetail };
     this.database.orders.set(orderId, updated);
     if (status === 'paid') {
       this.database.addTickets(this.issueTickets(updated, event, layout, payment.buyerEmail));

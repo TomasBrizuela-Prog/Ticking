@@ -70,7 +70,13 @@ export interface VenueOption {
   zones: { id: string; name: string }[];
 }
 
-export type OrderState = 'paid' | 'refunded';
+export type OrderState = 'paid' | 'refund_pending' | 'refunded';
+
+export const ORDER_STATE_LABELS: Record<OrderState, string> = {
+  paid: 'Pagada',
+  refund_pending: 'Reembolso en curso',
+  refunded: 'Reembolsada',
+};
 
 export interface BackofficeOrder {
   id: string;

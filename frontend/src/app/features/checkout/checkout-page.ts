@@ -11,19 +11,23 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { formatWhen } from '../../core/data/format-when';
+import { CardToken, SimulatedOutcome } from '../../core/data/models';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { Price } from '../../shared/price/price';
 import { StepIndicator } from '../../shared/step-indicator/step-indicator';
 import { seatLabel } from '../seat-selection/seat-label';
 import { CheckoutStore } from './checkout.store';
+import { PaymentBrick } from './payment-brick';
+import { rejectionMessage } from './rejection-message';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [Button, HoloStripe, Price, RouterLink, StepIndicator],
+  imports: [Button, HoloStripe, PaymentBrick, Price, RouterLink, StepIndicator],
   providers: [CheckoutStore],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -37,8 +41,14 @@ export class CheckoutPage implements OnInit {
   private readonly router = inject(Router);
   private readonly emailField = viewChild<ElementRef<HTMLInputElement>>('emailField');
 
-  protected readonly email = signal('');
+  private readonly accountEmail = inject(AuthService).user()?.email ?? '';
+  protected readonly email = signal(this.accountEmail);
+  protected readonly payerEmail = this.accountEmail;
   protected readonly emailError = signal(false);
+
+  protected readonly rejection = computed(() =>
+    rejectionMessage(this.store.order()?.paymentDetail),
+  );
 
   protected readonly when = computed(() => {
     const order = this.store.order();
@@ -71,12 +81,24 @@ export class CheckoutPage implements OnInit {
     this.emailError.set(false);
   }
 
-  protected pay(simulateRejection = false): void {
+  protected payWithCard(card: CardToken): void {
+    if (this.checkEmail()) {
+      this.store.pay({ buyerEmail: this.email(), card });
+    }
+  }
+
+  protected simulate(simulatedOutcome: SimulatedOutcome = 'approved'): void {
+    if (this.checkEmail()) {
+      this.store.pay({ buyerEmail: this.email(), simulatedOutcome });
+    }
+  }
+
+  private checkEmail(): boolean {
     if (!EMAIL_PATTERN.test(this.email())) {
       this.emailError.set(true);
       this.emailField()?.nativeElement.focus();
-      return;
+      return false;
     }
-    this.store.pay(this.email(), simulateRejection);
+    return true;
   }
 }

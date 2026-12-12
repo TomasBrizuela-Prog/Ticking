@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { BackofficeOrder } from '../../core/backoffice/backoffice.models';
+import { BackofficeOrder, ORDER_STATE_LABELS } from '../../core/backoffice/backoffice.models';
 import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { HasPermission } from '../../core/auth/has-permission.directive';
 import { EmptyState } from '../../shared/empty-state/empty-state';
@@ -41,8 +41,8 @@ import { Price } from '../../shared/price/price';
                     <td>{{ order.placedOn }}</td>
                     <td class="numeric"><app-price [amount]="order.total" /></td>
                     <td>
-                      <span class="badge" [class.is-alert]="order.state === 'refunded'">
-                        {{ order.state === 'paid' ? 'Pagada' : 'Reembolsada' }}
+                      <span class="badge" [class.is-alert]="order.state !== 'paid'">
+                        {{ stateLabel[order.state] }}
                       </span>
                     </td>
                     <td>
@@ -85,6 +85,7 @@ import { Price } from '../../shared/price/price';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrders {
+  protected readonly stateLabel = ORDER_STATE_LABELS;
   private readonly repository = inject(ADMIN_REPOSITORY);
 
   protected readonly orders = signal<BackofficeOrder[] | null>(null);
@@ -103,7 +104,12 @@ export class AdminOrders {
         this.orders.update(
           (list) => list?.map((item) => (item.id === refunded.id ? refunded : item)) ?? null,
         );
-        this.message.set(`Reembolsamos la orden ${refunded.id.slice(0, 8)}.`);
+        const order = refunded.id.slice(0, 8);
+        this.message.set(
+          refunded.state === 'refund_pending'
+            ? `Anulamos las entradas de la orden ${order}. El reembolso está en curso.`
+            : `Reembolsamos la orden ${order}.`,
+        );
       },
       error: () =>
         this.message.set('No pudimos reembolsarla. Si ya usaron alguna entrada, no se puede.'),

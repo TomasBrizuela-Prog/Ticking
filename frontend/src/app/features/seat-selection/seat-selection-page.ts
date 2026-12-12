@@ -7,6 +7,7 @@ import {
   input,
   OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -79,6 +80,12 @@ export class SeatSelectionPage implements OnInit {
         void this.router.navigate(['/events', this.id()], { replaceUrl: true });
       }
     });
+    // Seats being paid cannot be changed: go back to their checkout.
+    effect(() => {
+      if (this.store.loadState() === 'ready' && this.store.hold()?.inPayment) {
+        untracked(() => this.pay());
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -115,6 +122,9 @@ export class SeatSelectionPage implements OnInit {
   }
 
   protected pay(): void {
+    if (this.paying()) {
+      return;
+    }
     const order = this.store.createOrder();
     if (!order) {
       return;

@@ -8,6 +8,7 @@ import {
   Hold,
   Movie,
   Order,
+  PaymentConfig,
   PaymentRequest,
   PerformanceAvailability,
   PurchaseSummary,
@@ -57,8 +58,11 @@ export interface OrdersRepository {
   /** Idempotent per hold. */
   createOrder(holdId: string): Observable<Order>;
   getOrder(orderId: string): Observable<Order>;
-  /** Paying an order that is already paid returns it unchanged. */
+  /** Paying an order that already has a payment returns how it is going. */
   pay(orderId: string, payment: PaymentRequest): Observable<Order>;
+  /** Asks the payment provider about a payment in process. */
+  verifyPayment(orderId: string): Observable<Order>;
+  getPaymentConfig(): Observable<PaymentConfig>;
   getMyTickets(): Observable<Ticket[]>;
   /** E-mails the tickets of a paid order again to the buyer. */
   resendTickets(orderId: string): Observable<void>;
