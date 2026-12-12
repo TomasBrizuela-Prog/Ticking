@@ -9,6 +9,7 @@
     "venueName": "Estadio Más Monumental",
     "city": "CABA",
     "startsAt": "2027-03-14T00:00:00.000Z",
+    "laterPerformances": ["2027-03-15T00:00:00.000Z", "2027-03-21T00:00:00.000Z"],
     "prices": [
       {
         "zoneId": "campo",
@@ -356,6 +357,7 @@
     "venueName": "Teatro Gran Rex",
     "city": "CABA",
     "startsAt": "2027-02-20T23:30:00.000Z",
+    "laterPerformances": ["2027-02-21T23:30:00.000Z", "2027-02-22T23:30:00.000Z"],
     "prices": [
       {
         "zoneId": "pullman",
@@ -550,6 +552,7 @@
     "venueName": "Teatro del Libertador",
     "city": "Córdoba",
     "startsAt": "2027-02-26T00:00:00.000Z",
+    "laterPerformances": ["2027-02-27T00:00:00.000Z"],
     "prices": [
       {
         "zoneId": "pullman",
@@ -589,6 +592,7 @@
     "venueName": "Teatro Ópera",
     "city": "CABA",
     "startsAt": "2027-03-07T22:00:00.000Z",
+    "laterPerformances": ["2027-03-14T22:00:00.000Z"],
     "prices": [
       {
         "zoneId": "pullman",
@@ -765,6 +769,7 @@
     "venueName": "Teatro Independencia",
     "city": "Mendoza",
     "startsAt": "2027-02-28T23:00:00.000Z",
+    "laterPerformances": ["2027-03-01T23:00:00.000Z", "2027-03-07T23:00:00.000Z"],
     "prices": [
       {
         "zoneId": "pullman",
@@ -804,6 +809,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T21:00:00.000Z",
+    "laterPerformances": ["2027-02-14T21:00:00.000Z"],
     "prices": [
       {
         "zoneId": "general",
@@ -846,6 +852,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T20:15:00.000Z",
+    "laterPerformances": ["2027-02-14T20:15:00.000Z"],
     "prices": [
       {
         "zoneId": "general",
@@ -887,6 +894,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T19:00:00.000Z",
+    "laterPerformances": ["2027-02-14T19:00:00.000Z"],
     "prices": [
       {
         "zoneId": "general",
@@ -929,6 +937,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T23:00:00.000Z",
+    "laterPerformances": ["2027-02-14T23:00:00.000Z"],
     "prices": [
       {
         "zoneId": "general",
@@ -970,6 +979,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T17:30:00.000Z",
+    "laterPerformances": ["2027-02-14T17:30:00.000Z"],
     "prices": [
       {
         "zoneId": "general",
@@ -1011,6 +1021,7 @@
     "venueName": "Cine Sala 1",
     "city": "Córdoba",
     "startsAt": "2027-02-13T22:00:00.000Z",
+    "laterPerformances": ["2027-02-14T22:00:00.000Z"],
     "prices": [
       {
         "zoneId": "general",

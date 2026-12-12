@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticking.catalog.domain.Event;
 import com.ticking.catalog.domain.EventRepository;
 import com.ticking.catalog.domain.EventStatus;
+import com.ticking.catalog.domain.Performance;
 import com.ticking.catalog.domain.ZonePrice;
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,12 +37,29 @@ class LocalCatalogSeeder implements ApplicationRunner {
         try (InputStream file = new ClassPathResource("seed/events.json").getInputStream()) {
             for (JsonNode entry : objectMapper.readTree(file)) {
                 UUID id = UUID.fromString(entry.path("id").asText());
+                Event existing = events.findById(id).orElse(null);
                 // A draft without a venue is the placeholder earlier versions seeded.
-                if (events.findById(id).map(event -> event.getVenueId() == null).orElse(true)) {
+                if (existing == null || existing.getVenueId() == null) {
                     events.save(toEvent(id, entry));
+                } else if (stillAsSeededBefore(existing, entry)) {
+                    existing.schedule(performancesOf(entry));
+                    events.save(existing);
                 }
             }
         }
+    }
+
+    /** Earlier versions seeded one performance: those events gain the later ones. */
+    private static boolean stillAsSeededBefore(Event event, JsonNode entry) {
+        Instant first = Instant.parse(entry.path("startsAt").asText());
+        return entry.has("laterPerformances")
+                && event.sortedPerformances().stream().map(Performance::startsAt).toList().equals(List.of(first));
+    }
+
+    private static List<Instant> performancesOf(JsonNode entry) {
+        List<Instant> times = new ArrayList<>(List.of(Instant.parse(entry.path("startsAt").asText())));
+        entry.path("laterPerformances").forEach(time -> times.add(Instant.parse(time.asText())));
+        return times;
     }
 
     private static Event toEvent(UUID id, JsonNode entry) {
@@ -67,6 +85,7 @@ class LocalCatalogSeeder implements ApplicationRunner {
                 price.path("zoneName").asText(),
                 price.path("basePrice").asLong())));
         event.price(prices);
+        event.schedule(performancesOf(entry));
         event.present(entry.path("presentation").toString());
         event.changeStatus(EventStatus.PUBLISHED);
         return event;
