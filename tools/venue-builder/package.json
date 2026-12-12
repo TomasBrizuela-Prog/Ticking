@@ -1,0 +1,17 @@
+{
+  "name": "ticking-venue-builder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the 3D models of the venues with Blender and compresses them.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "ktx2-encoder": "^0.6.0",
+    "meshoptimizer": "^1.3.0"
+  }
+}
