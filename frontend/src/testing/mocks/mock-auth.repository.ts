@@ -8,8 +8,8 @@ import {
   Permission,
   Registration,
   Role,
-} from './auth.models';
-import { AuthError, AuthRepository } from './auth.repository';
+} from '../../app/core/auth/auth.models';
+import { AuthError, AuthRepository } from '../../app/core/auth/auth.repository';
 
 const CUSTOMER: Permission[] = [
   'event:read',

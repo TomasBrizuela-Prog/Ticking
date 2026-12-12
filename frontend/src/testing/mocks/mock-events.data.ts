@@ -1,4 +1,4 @@
-import { Category, CityName, EventSummary, Movie, PosterShape } from '../models';
+import { Category, CityName, EventSummary, Movie, PosterShape } from '../../app/core/data/models';
 
 // Sample content for demos. Artists and teams are real, but dates, venues and prices are made up.
 

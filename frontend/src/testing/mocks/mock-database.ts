@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Hold, Order, Ticket } from '../models';
+import { Hold, Order, Ticket } from '../../app/core/data/models';
 import { createTicketToken } from './ticket-token';
 
 const STORAGE_KEY = 'ticking.mock.tickets.v2';

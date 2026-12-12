@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CityName, EventSummary, Movie, SearchFilters } from '../models';
-import { filterEvents } from '../search-events';
-import { DataError, EventsRepository } from '../repositories';
+import { Category, CityName, EventSummary, Movie, SearchFilters } from '../../app/core/data/models';
+import { filterEvents } from '../../app/core/data/search-events';
+import { DataError, EventsRepository } from '../../app/core/data/repositories';
 import {
   CATEGORIES,
   EVENTS,

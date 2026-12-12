@@ -1,14 +1,18 @@
 import { Provider } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { MOCK_LATENCY } from '../app/core/data/mock/mock-latency';
-import { provideMockData } from '../app/core/data/mock/provide-mock-data';
-import { composeRoom } from '../app/core/data/mock/mock-venues.repository';
+import { MOCK_LATENCY } from './mocks/mock-latency';
+import { provideMockData } from './mocks/provide-mock-data';
 import { VENUES_REPOSITORY, VenuesRepository } from '../app/core/data/repositories';
 import { BowlSpec, RoomSpec, RowsSpec, VenueSpec } from '../app/core/venue/venue-spec';
-import cinemaBase from '../assets/venues/cinema-base.json';
-import cinemaRoom from '../assets/venues/cinema-room-1.json';
-import monumental from '../assets/venues/monumental.json';
-import theatre from '../assets/venues/theatre.json';
+import cinemaBase from './venues/cinema-base.json';
+import cinemaRoom from './venues/cinema-room-1.json';
+import monumental from './venues/monumental.json';
+import theatre from './venues/theatre.json';
+
+/** Applies a room file on top of its base template. */
+function composeRoom(template: RowsSpec, room: RoomSpec): RowsSpec {
+  return { ...template, id: room.id, name: room.name, patch: room.patch };
+}
 
 export const MONUMENTAL = monumental as unknown as BowlSpec;
 export const THEATRE = theatre as unknown as RowsSpec;

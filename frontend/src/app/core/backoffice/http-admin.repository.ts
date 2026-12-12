@@ -7,7 +7,7 @@ import { generateVenue } from '../venue/venue-generator';
 import { VenueSpec } from '../venue/venue-spec';
 import { AdminDashboard, BackofficeOrder, QueueSetting, VenueSummary } from './backoffice.models';
 import { AdminRepository } from './backoffice.repositories';
-import { QUEUE_SETTINGS } from './mock-backoffice.data';
+import { QUEUE_SETTINGS } from '../queue/queue-settings';
 import { SalesReport, SoldOrder, sum, toBackofficeOrder, toDayValues } from './sales';
 
 const TOP_EVENTS = 4;

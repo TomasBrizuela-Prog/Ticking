@@ -1,4 +1,4 @@
-import { GENERATED_POSTER_PALETTE } from '../../backoffice/mock-backoffice.data';
+import { GENERATED_POSTER_PALETTE } from '../generated-poster';
 import { CategoryId, CityName, EventSummary, HeroContent, PosterArt } from '../models';
 
 /** How the site shows an event. Events created by organizers have none yet. */

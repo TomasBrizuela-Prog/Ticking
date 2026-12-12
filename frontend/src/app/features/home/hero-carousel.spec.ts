@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { findMockEvent } from '../../core/data/mock/mock-events.repository';
+import { findMockEvent } from '../../../testing/mocks/mock-events.repository';
 import { HeroCarousel } from './hero-carousel';
 import { AUTOPLAY_INTERVAL_MS, HeroCarouselState } from './hero-carousel.state';
 

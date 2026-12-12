@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AUTH_REPOSITORY } from './auth.repository';
 import { AuthService } from './auth.service';
 import { HasPermission } from './has-permission.directive';
-import { MOCK_PASSWORD, MockAuthRepository } from './mock-auth.repository';
+import { MOCK_PASSWORD, MockAuthRepository } from '../../../testing/mocks/mock-auth.repository';
 
 @Component({
   imports: [HasPermission],

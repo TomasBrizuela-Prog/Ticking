@@ -12,7 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { EventStatus } from '../../core/backoffice/backoffice.models';
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
-import { GENERATED_POSTER_PALETTE } from '../../core/backoffice/mock-backoffice.data';
+import { GENERATED_POSTER_PALETTE } from '../../core/data/generated-poster';
 import { ORGANIZATIONS_REPOSITORY } from '../../core/backoffice/organizations.repository';
 import { CategoryId } from '../../core/data/models';
 import { Button } from '../../shared/button/button';

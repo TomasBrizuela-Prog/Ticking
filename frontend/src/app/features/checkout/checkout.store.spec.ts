@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { provideTestData } from '../../../testing/venue-fixtures';
 import { INVENTORY_REPOSITORY, ORDERS_REPOSITORY } from '../../core/data/repositories';
-import { HOLD_DURATION_MS } from '../../core/data/mock/mock-inventory.repository';
+import { HOLD_DURATION_MS } from '../../../testing/mocks/mock-inventory.repository';
 import { CheckoutStore } from './checkout.store';
 
 describe('CheckoutStore', () => {

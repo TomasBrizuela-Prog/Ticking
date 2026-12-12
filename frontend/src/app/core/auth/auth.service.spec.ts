@@ -3,7 +3,7 @@ import { firstValueFrom, Subject } from 'rxjs';
 import { AccessToken } from './auth.models';
 import { AUTH_REPOSITORY } from './auth.repository';
 import { AuthService } from './auth.service';
-import { MOCK_PASSWORD, MockAuthRepository } from './mock-auth.repository';
+import { MOCK_PASSWORD, MockAuthRepository } from '../../../testing/mocks/mock-auth.repository';
 
 describe('AuthService', () => {
   let repository: MockAuthRepository;

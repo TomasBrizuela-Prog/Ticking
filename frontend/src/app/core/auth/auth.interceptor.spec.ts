@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { AUTH_REPOSITORY } from './auth.repository';
 import { AuthService } from './auth.service';
-import { MOCK_PASSWORD, MockAuthRepository } from './mock-auth.repository';
+import { MOCK_PASSWORD, MockAuthRepository } from '../../../testing/mocks/mock-auth.repository';
 
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
 

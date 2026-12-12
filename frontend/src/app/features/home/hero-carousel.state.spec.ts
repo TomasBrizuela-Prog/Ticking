@@ -1,4 +1,4 @@
-import { findMockEvent } from '../../core/data/mock/mock-events.repository';
+import { findMockEvent } from '../../../testing/mocks/mock-events.repository';
 import { HeroCarouselState } from './hero-carousel.state';
 
 describe('HeroCarouselState', () => {

@@ -1,14 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { map, mergeMap, Observable } from 'rxjs';
-import { generateVenue } from '../../venue/venue-generator';
-import { VenueLayout } from '../../venue/venue-layout';
-import { EventSummary, HeldSeat, Hold, PriceZone, SeatInventory } from '../models';
+import { generateVenue } from '../../app/core/venue/venue-generator';
+import { VenueLayout } from '../../app/core/venue/venue-layout';
+import { EventSummary, HeldSeat, Hold, PriceZone, SeatInventory } from '../../app/core/data/models';
 import {
   DataError,
   EVENTS_REPOSITORY,
   InventoryRepository,
   VENUES_REPOSITORY,
-} from '../repositories';
+} from '../../app/core/data/repositories';
 import { MockDatabase } from './mock-database';
 import { MOCK_LATENCY, respond } from './mock-latency';
 import { hashText } from './ticket-token';

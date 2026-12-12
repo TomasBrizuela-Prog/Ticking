@@ -1,10 +1,21 @@
 import { inject, Injectable } from '@angular/core';
 import { map, mergeMap, Observable } from 'rxjs';
-import { generateVenue } from '../../venue/venue-generator';
-import { VenueLayout } from '../../venue/venue-layout';
-import { EventSummary, Order, PaymentRequest, PurchaseSummary, Ticket } from '../models';
-import { formatWhen } from '../format-when';
-import { DataError, EVENTS_REPOSITORY, OrdersRepository, VENUES_REPOSITORY } from '../repositories';
+import { generateVenue } from '../../app/core/venue/venue-generator';
+import { VenueLayout } from '../../app/core/venue/venue-layout';
+import {
+  EventSummary,
+  Order,
+  PaymentRequest,
+  PurchaseSummary,
+  Ticket,
+} from '../../app/core/data/models';
+import { formatWhen } from '../../app/core/data/format-when';
+import {
+  DataError,
+  EVENTS_REPOSITORY,
+  OrdersRepository,
+  VENUES_REPOSITORY,
+} from '../../app/core/data/repositories';
 import { MockDatabase } from './mock-database';
 import { findMockEvent } from './mock-events.repository';
 import { MOCK_LATENCY, respond } from './mock-latency';
