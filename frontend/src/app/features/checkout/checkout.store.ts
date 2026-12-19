@@ -26,6 +26,14 @@ export type CheckoutStatus =
   | 'expired'
   | 'notFound';
 
+function queueRefusalOf(error: unknown): 'turnLost' | 'unavailable' | null {
+  const code = error instanceof DataError ? error.code : null;
+  if (code === 'QUEUE_REQUIRED') {
+    return 'turnLost';
+  }
+  return code === 'QUEUE_UNAVAILABLE' ? 'unavailable' : null;
+}
+
 @Injectable()
 export class CheckoutStore {
   private readonly orders = inject(ORDERS_REPOSITORY);
@@ -39,6 +47,9 @@ export class CheckoutStore {
   readonly payments = signal<PaymentConfig | null>(null);
   /** Set when the payment could not even be attempted. */
   readonly failed = signal(false);
+
+  /** Why the queue of the performance refused the payment. */
+  readonly queueRefusal = signal<'turnLost' | 'unavailable' | null>(null);
 
   readonly canPay = computed(() => this.state() === 'ready' || this.state() === 'rejected');
 
@@ -95,6 +106,7 @@ export class CheckoutStore {
     }
     const retrying = this.state() === 'rejected';
     this.failed.set(false);
+    this.queueRefusal.set(null);
     this.state.set('processing');
     (retrying ? this.orders.createOrder(order.holdId) : of(order))
       .pipe(
@@ -129,6 +141,7 @@ export class CheckoutStore {
       this.state.set('expired');
       return;
     }
+    this.queueRefusal.set(queueRefusalOf(error));
     const order = this.order();
     if (!order) {
       return;

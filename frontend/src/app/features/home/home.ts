@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { EventSummary } from '../../core/data/models';
 import { EVENTS_REPOSITORY } from '../../core/data/repositories';
 import { CityService } from '../../core/location/city.service';
+import { queueNotes } from '../../core/queue/queue-note';
+import { QUEUE_REPOSITORY } from '../../core/queue/queue.repository';
 import { CarouselRow } from '../../shared/carousel-row/carousel-row';
 import { Chip } from '../../shared/chip/chip';
 import { Reveal } from '../../shared/motion/reveal';
@@ -37,6 +39,17 @@ export class Home {
   private readonly events = inject(EVENTS_REPOSITORY);
   protected readonly location = inject(CityService);
   protected readonly hero = new HeroCarouselState();
+
+  /** "Venta con fila virtual" of the events that have one. */
+  protected readonly queueNotes = toSignal(
+    inject(QUEUE_REPOSITORY)
+      .queued()
+      .pipe(
+        map((queued) => queueNotes(queued)),
+        catchError(() => of(new Map<string, string>())),
+      ),
+    { initialValue: new Map<string, string>() },
+  );
 
   protected readonly published = toSignal(this.events.getPublished(), { initialValue: [] });
   protected readonly ranking = toSignal(this.events.getMostSearched(), { initialValue: [] });

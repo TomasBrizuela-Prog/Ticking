@@ -9,6 +9,7 @@
   </div>
   <app-step-indicator [current]="2" />
 </header>
+<app-admission-banner [performanceId]="store.performance()?.id" />
 
 @if (store.loadState() === 'notFound') {
   <main class="not-found">

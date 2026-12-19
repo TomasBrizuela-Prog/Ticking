@@ -93,8 +93,6 @@ export interface ZoneAvailability {
 }
 
 export interface EventSummary {
-  /** Buying goes through the virtual queue first. */
-  highDemand?: boolean;
   id: string;
   name: string;
   shortName: string;

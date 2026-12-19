@@ -63,3 +63,18 @@ h1 {
   max-width: 40ch;
   font-size: var(--size-ui);
 }
+
+.leave {
+  padding: var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--color-on-dark-muted);
+  font: inherit;
+  font-size: var(--size-ui);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-yeso);
+  }
+}

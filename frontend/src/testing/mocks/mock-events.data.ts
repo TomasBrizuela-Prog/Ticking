@@ -36,7 +36,6 @@ export const EVENTS: SampleEvent[] = [
   },
   {
     id: 'the-weeknd',
-    highDemand: true,
     name: 'The Weeknd: After Hours Til Dawn',
     shortName: 'The Weeknd',
     category: 'recitales',
@@ -167,7 +166,6 @@ export const EVENTS: SampleEvent[] = [
   },
   {
     id: 'argentina-brasil',
-    highDemand: true,
     name: 'Argentina vs. Brasil',
     shortName: 'Argentina vs. Brasil',
     category: 'deportes',

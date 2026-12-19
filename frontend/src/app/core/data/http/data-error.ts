@@ -10,8 +10,11 @@ const CODES: Record<number, DataErrorCode> = {
 
 function codeOf(error: HttpErrorResponse): DataErrorCode | undefined {
   const problem = error.error as { code?: string } | null;
-  return problem?.code === 'PURCHASE_LIMIT' ? 'PURCHASE_LIMIT' : CODES[error.status];
+  return PROBLEMS.find((code) => code === problem?.code) ?? CODES[error.status];
 }
+
+/** Codes of the backend's problem details that mean something to the features. */
+const PROBLEMS: DataErrorCode[] = ['PURCHASE_LIMIT', 'QUEUE_REQUIRED', 'QUEUE_UNAVAILABLE'];
 
 /** Turns the backend's answers into the errors the features understand. */
 export function toDataError(error: unknown): Observable<never> {

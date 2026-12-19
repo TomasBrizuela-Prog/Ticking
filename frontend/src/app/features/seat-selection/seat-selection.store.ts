@@ -24,6 +24,7 @@ import {
 } from '../../core/data/models';
 import {
   DataError,
+  DataErrorCode,
   EVENTS_REPOSITORY,
   INVENTORY_REPOSITORY,
   ORDERS_REPOSITORY,
@@ -67,6 +68,8 @@ export type LoadState = 'loading' | 'ready' | 'choosePerformance' | 'standingOnl
 
 const EXPIRED_MESSAGE = 'Se venció tu reserva y liberamos los asientos. Elegilos de nuevo.';
 const TAKEN_MESSAGE = 'Ese lugar se acaba de ocupar. Actualizamos el mapa, elegí otro.';
+const QUEUE_DOWN_MESSAGE =
+  'La fila virtual no está disponible. Nadie puede reservar sin turno: probá en un momento.';
 
 function newIdempotencyKey(): string {
   return (
@@ -227,6 +230,9 @@ export class SeatSelectionStore {
       })
       .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
   });
+
+  /** Set when the backend refused a hold because the turn in the queue is not good any more. */
+  readonly turnLost = signal(false);
 
   constructor() {
     this.holdRequests
@@ -433,8 +439,9 @@ export class SeatSelectionStore {
     const key = newIdempotencyKey();
     return this.inventories.createHold(this.eventId, performanceId, selection, key).pipe(
       catchError((error: unknown) => {
-        const overLimit = error instanceof DataError && error.code === 'PURCHASE_LIMIT';
-        this.message.set(overLimit ? purchaseLimitMessage(this.maxQuantity()) : TAKEN_MESSAGE);
+        const code = error instanceof DataError ? error.code : null;
+        this.turnLost.set(code === 'QUEUE_REQUIRED');
+        this.message.set(this.holdError(code));
         this.clearSelection();
         this.refreshInventory();
         // Nothing is selected any more, so the previous hold is given back too.
@@ -446,6 +453,13 @@ export class SeatSelectionStore {
           : of(null);
       }),
     );
+  }
+
+  private holdError(code: DataErrorCode | null): string {
+    if (code === 'PURCHASE_LIMIT') {
+      return purchaseLimitMessage(this.maxQuantity());
+    }
+    return code === 'QUEUE_UNAVAILABLE' ? QUEUE_DOWN_MESSAGE : TAKEN_MESSAGE;
   }
 
   private expire(hold: Hold): void {

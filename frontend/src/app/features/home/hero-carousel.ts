@@ -23,6 +23,8 @@ import { AUTOPLAY_INTERVAL_MS, HeroCarouselState } from './hero-carousel.state';
 })
 export class HeroCarousel {
   readonly state = input.required<HeroCarouselState>();
+  /** By event id. */
+  readonly queueNotes = input<ReadonlyMap<string, string>>(new Map());
 
   protected readonly interval = `${AUTOPLAY_INTERVAL_MS}ms`;
 
