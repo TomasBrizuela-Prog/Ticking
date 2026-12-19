@@ -6,7 +6,8 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { SellerAccount } from '../../core/backoffice/backoffice.models';
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { Button } from '../../shared/button/button';
@@ -91,7 +92,7 @@ const STATUS_LABELS: Record<SellerAccount['status'], string> = {
 export class SellerAccounts implements OnInit {
   private readonly repository = inject(PRODUCER_REPOSITORY);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly document = inject(DOCUMENT);
 
   protected readonly labels = STATUS_LABELS;
@@ -108,8 +109,8 @@ export class SellerAccounts implements OnInit {
       this.load();
       return;
     }
-    // The code works once: it must not stay in the address bar or the history.
-    void this.router.navigate(['/producer/payments'], { replaceUrl: true });
+    // The code works once, so it leaves the address bar. Navigating would replace this component.
+    this.location.replaceState('/producer/payments');
     this.repository.completeConnection(code, state).subscribe({
       next: (account) => {
         this.message.set(`Conectamos la cuenta de ${account.organizationName}.`);
