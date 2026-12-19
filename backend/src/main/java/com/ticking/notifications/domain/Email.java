@@ -29,6 +29,8 @@ public record Email(
         TRANSFER_SENT,
         TRANSFER_RECEIVED,
         TRANSFER_INVITE,
+        HOLDER_CANCEL,
+        HOLDER_RESCHEDULE,
         VERIFY_EMAIL,
         RESET_PASSWORD,
         SELLER_BROKEN

@@ -26,8 +26,8 @@ final class EmailText {
             case REFUND, LATE_REFUND -> "Reembolsamos tu compra de " + email.eventName();
             case VERIFY_EMAIL -> "Verificá tu email en Ticking";
             case RESET_PASSWORD -> "Cambiá tu contraseña de Ticking";
-            case CANCELLATION -> "Se canceló " + email.eventName();
-            case RESCHEDULE -> "Cambió la fecha de " + email.eventName();
+            case CANCELLATION, HOLDER_CANCEL -> "Se canceló " + email.eventName();
+            case RESCHEDULE, HOLDER_RESCHEDULE -> "Cambió la fecha de " + email.eventName();
             case TRANSFER_SENT -> "Transferiste una entrada para " + email.eventName();
             case TRANSFER_RECEIVED -> "Te pasaron una entrada para " + email.eventName();
             case TRANSFER_INVITE -> "Tenés una entrada esperándote para " + email.eventName();
@@ -105,6 +105,10 @@ final class EmailText {
             case RESCHEDULE -> "La función del " + format(email.previousStartsAt()) + " pasó al "
                     + format(email.startsAt()) + ". Tus entradas siguen valiendo. Si la fecha nueva no te sirve,"
                     + " podés pedir el reembolso desde Mis entradas hasta el " + format(email.refundUntil()) + ".";
+            case HOLDER_CANCEL -> "La función se canceló y tu entrada ya no sirve. El reembolso lo recibe quien"
+                    + " hizo la compra.";
+            case HOLDER_RESCHEDULE -> "La función del " + format(email.previousStartsAt()) + " pasó al "
+                    + format(email.startsAt()) + ". Tu entrada sigue valiendo.";
             case TRANSFER_SENT -> "La entrada quedó a nombre de otra cuenta. Tu código anterior ya no sirve.";
             case TRANSFER_RECEIVED -> "Ya está en tu cuenta, con un código nuevo.";
             case TRANSFER_INVITE -> "Creá tu cuenta de Ticking con este email y verificalo: la entrada aparece"

@@ -241,6 +241,23 @@ class EventOperationsTests extends PurchaseFlowTest {
     }
 
     @Test
+    void whoWasPassedATicketIsToldAboutTheCancellation() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = bought(buyer, seat(1), seat(2));
+        User friend = createUser();
+        transfer(buyer, tickets(buyer).get(0), friend.getEmail(), 200);
+
+        cancel(signIn(admin), performanceId, 204);
+
+        assertThat(emails(order, "CANCELLATION")).isEqualTo(1);
+        assertThat(jdbc.sql("select recipient from email_outbox where kind = 'HOLDER_CANCEL' and order_id = cast(? as uuid)")
+                        .param(order.get("id").asText())
+                        .query(String.class)
+                        .list())
+                .containsExactly(friend.getEmail());
+    }
+
+    @Test
     void aTransferWaitsForItsRecipientToHaveAnAccount() throws Exception {
         Session buyer = buyer();
         JsonNode order = bought(buyer, seat(1));

@@ -22,7 +22,8 @@ Once confirmed:
 1. The performance (or every upcoming one) is marked cancelled. It stays on the public site,
    labelled as cancelled, and nothing of it can be held or bought.
 2. Active holds are released.
-3. One refund task is queued per paid order, and each buyer gets an e-mail.
+3. One refund task is queued per paid order, and each buyer gets an e-mail. Whoever was passed a
+   ticket is told too.
 4. A scheduled job (`ticking.payments.refund-interval`, 5 s) processes the tasks. For each order,
    in its own transaction, it voids the tickets, frees the seats and marks the money as due back;
    then it asks the payment provider for the refund with the seller's token.
@@ -36,7 +37,7 @@ Refunds go to whoever paid, even when some of the tickets were transferred.
 ## Rescheduling a performance
 
 The new date must be in the future. Tickets stay valid and every buyer gets an e-mail with the
-old and the new date.
+old and the new date, and so does whoever was passed a ticket.
 
 Buyers may ask for their money back from their ticket until the refund window closes:
 `TICKING_RESCHEDULE_REFUND_WINDOW` (default `7d`), or the new start if that comes first. The

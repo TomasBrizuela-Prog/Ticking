@@ -17,6 +17,15 @@ public final class TicketEvents {
             String venueLabel,
             Instant startsAt) {}
 
+    /** Somebody who was passed a ticket: the order, and its e-mails, belong to another account. */
+    public record Holder(
+            UUID orderId, UUID performanceId, String email, String eventName, String venueLabel, Instant startsAt) {}
+
+    public record HolderCancelled(Holder holder) {}
+
+    /** The holder's start is already the new one. */
+    public record HolderRescheduled(Holder holder, Instant previousStartsAt) {}
+
     public record Transferred(Notice notice) {}
 
     /** The recipient has no verified account yet: the ticket waits for it. */

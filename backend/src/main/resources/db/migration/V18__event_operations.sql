@@ -61,5 +61,6 @@ ALTER TABLE email_outbox
     DROP CONSTRAINT ck_email_outbox_kind,
     ADD CONSTRAINT ck_email_outbox_kind CHECK (
         (kind IN ('TICKETS', 'REFUND', 'LATE_REFUND', 'CANCELLATION', 'RESCHEDULE', 'TRANSFER_SENT',
-                  'TRANSFER_RECEIVED', 'TRANSFER_INVITE') AND order_id IS NOT NULL)
+                  'TRANSFER_RECEIVED', 'TRANSFER_INVITE',
+                  'HOLDER_CANCEL', 'HOLDER_RESCHEDULE') AND order_id IS NOT NULL)
         OR (kind IN ('VERIFY_EMAIL', 'RESET_PASSWORD', 'SELLER_BROKEN') AND account_id IS NOT NULL));

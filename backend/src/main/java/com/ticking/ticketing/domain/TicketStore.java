@@ -1,5 +1,6 @@
 package com.ticking.ticketing.domain;
 
+import com.ticking.ticketing.api.TicketEvents;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -64,6 +65,24 @@ public class TicketStore {
         jdbc.sql("update tickets set starts_at = ? where performance_id = ?")
                 .params(Timestamp.from(startsAt), performanceId)
                 .update();
+    }
+
+    /** Who holds a valid ticket of the performance that was passed to them. */
+    public List<TicketEvents.Holder> transferredHolders(UUID performanceId) {
+        return jdbc.sql("""
+                        select distinct order_id, buyer_email, event_name, venue_label, starts_at from tickets
+                        where performance_id = ? and transferred_from is not null
+                            and voided_at is null and cancelled_at is null
+                        """)
+                .param(performanceId)
+                .query((row, index) -> new TicketEvents.Holder(
+                        row.getObject("order_id", UUID.class),
+                        performanceId,
+                        row.getString("buyer_email"),
+                        row.getString("event_name"),
+                        row.getString("venue_label"),
+                        row.getTimestamp("starts_at").toInstant()))
+                .list();
     }
 
     /** Whether every ticket of the order is still valid, unused and in the hands of that user. */
