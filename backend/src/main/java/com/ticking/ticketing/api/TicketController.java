@@ -1,6 +1,7 @@
 package com.ticking.ticketing.api;
 
 import com.ticking.auth.api.UserScope;
+import com.ticking.shared.api.RateLimited;
 import com.ticking.ticketing.domain.Ticket;
 import com.ticking.ticketing.domain.TicketCodes;
 import com.ticking.ticketing.domain.TicketStore;
@@ -51,6 +52,7 @@ class TicketController {
 
     @PostMapping("/api/tickets/{id}/transfer")
     @PreAuthorize("hasAuthority('ticket:read:own')")
+    @RateLimited("transfer")
     TransferResponse transfer(
             @PathVariable("id") UUID id,
             @Valid @RequestBody TransferRequest request,
