@@ -52,6 +52,8 @@ export class SeatSelectionPage implements OnInit {
   readonly id = input.required<string>();
   /** Query parameter: which performance to buy. */
   readonly performance = input<string>();
+  /** Query parameter: the price zone picked on the event page. */
+  readonly zone = input<string>();
 
   protected readonly store = inject(SeatSelectionStore);
   private readonly router = inject(Router);
@@ -141,6 +143,16 @@ export class SeatSelectionPage implements OnInit {
         void this.router.navigate(['/events', this.id()], { replaceUrl: true });
       }
     });
+    // Coming from a price on the event page: open the section of that zone with most room.
+    let zoneOpened = false;
+    effect(() => {
+      const zone = this.zone();
+      if (zoneOpened || !zone || this.store.loadState() !== 'ready') {
+        return;
+      }
+      zoneOpened = true;
+      untracked(() => this.openZone(zone));
+    });
     // Seats being paid cannot be changed: go back to their checkout.
     effect(() => {
       if (this.store.loadState() === 'ready' && this.store.hold()?.inPayment) {
@@ -160,6 +172,16 @@ export class SeatSelectionPage implements OnInit {
     const sector = this.store.summaries().find((entry) => entry.id === sectorId);
     if (sector?.standing && sector.available >= this.store.quantity()) {
       this.store.selectStanding(sectorId);
+    }
+  }
+
+  private openZone(zoneId: string): void {
+    const [best] = this.store
+      .summaries()
+      .filter((sector) => sector.zoneId === zoneId && !sector.standing && sector.available > 0)
+      .sort((a, b) => b.blocks - a.blocks || b.available - a.available);
+    if (best) {
+      this.selectSector(best.id);
     }
   }
 

@@ -1,5 +1,9 @@
 @if (ready(); as page) {
   @let event = page.event;
+  @let prices = board()!;
+  @let performanceId = selectedId();
+  @let soldOut = selected()?.level === 'soldOut';
+
   <div class="band on-dark" [style.background-color]="event.hero?.bandColor">
     <div class="inner">
       <a class="back" routerLink="/">Volver al inicio</a>
@@ -27,80 +31,248 @@
             {{
               event.hero?.description ??
                 event.description ??
-                'Elegí tu lugar y mirá la vista desde tu asiento antes de comprar.'
+                (standingOnly()
+                  ? 'Entrada general: elegí cuántas y pagá.'
+                  : 'Elegí tu lugar y mirá la vista desde tu asiento antes de comprar.')
             }}
           </p>
           <div class="buy">
             <app-price class="price" fromLabel="Desde, precio final" [amount]="event.fromPrice" />
-            @if (page.performances.length === 1) {
-              <a
-                appButton
-                variant="inverse"
-                [large]="true"
-                [routerLink]="['/events', event.id, 'seats']"
-              >
-                Elegir mi lugar
-              </a>
-            } @else {
-              <button
-                appButton
-                variant="inverse"
-                type="button"
-                [large]="true"
-                (click)="showPerformances(performanceList)"
-              >
-                Ver {{ page.performances.length }} funciones
-              </button>
+            @if (highestPrice() > event.fromPrice) {
+              <app-price class="highest" fromLabel="Hasta" [amount]="highestPrice()" />
             }
+            <ng-container *ngTemplateOutlet="cta; context: { variant: 'inverse' }" />
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <section
-    #performanceList
-    tabindex="-1"
-    class="performances inner"
-    aria-labelledby="performances-title"
-  >
-    <h2 id="performances-title" class="senal">Funciones</h2>
-    <ul class="hoja">
-      @for (performance of page.performances; track performance.id) {
-        <li>
-          <span class="performance-when">{{ performance.when }}</span>
-          <span class="performance-status" [class.is-alert]="performance.level !== 'available'">{{
-            performance.status
-          }}</span>
-          <app-price class="zone-price" fromLabel="Desde" [amount]="event.fromPrice" />
-          @if (performance.level !== 'soldOut') {
-            <a
-              appButton
-              variant="quiet"
-              [routerLink]="['/events', event.id, 'seats']"
-              [queryParams]="{ performance: performance.id }"
-              [attr.aria-label]="'Elegir mi lugar, ' + performance.when"
-            >
-              Elegir
-            </a>
-          }
-        </li>
+  <div class="body inner">
+    <div class="main">
+      @if (performances().length > 1) {
+        <section aria-labelledby="performances-title">
+          <h2 id="performances-title" class="senal">Funciones</h2>
+          <ul class="performances hoja">
+            @for (row of performances(); track row.id) {
+              <li [class.is-selected]="row.id === performanceId">
+                <span class="performance-when">{{ row.when }}</span>
+                <span class="performance-status">
+                  <span class="availability-dot" [attr.data-level]="row.level"></span>
+                  {{ row.status }}
+                </span>
+                <button
+                  appButton
+                  variant="quiet"
+                  type="button"
+                  [disabled]="row.level === 'soldOut'"
+                  [attr.aria-pressed]="row.id === performanceId"
+                  [attr.aria-label]="'Elegir la función del ' + row.when"
+                  (click)="selectedId.set(row.id)"
+                >
+                  {{ row.id === performanceId ? 'Elegida' : 'Elegir' }}
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
       }
-    </ul>
-  </section>
 
-  <section class="zones inner" aria-labelledby="zones-title">
-    <h2 id="zones-title" class="senal">Sectores y precios</h2>
-    <ul class="hoja">
-      @for (zone of page.zones; track zone.id) {
-        <li>
-          <span class="zone-name senal">{{ zone.name }}</span>
-          <app-price class="zone-price" [amount]="zone.price" />
-        </li>
+      <div #standing class="standing" tabindex="-1">
+        @if (message()) {
+          <p class="alert" role="alert">{{ message() }}</p>
+        }
+        @for (cell of prices.standing; track cell.zoneId) {
+          <app-standing-card
+            [cell]="cell"
+            [busy]="buying()"
+            [class.is-active]="pointedZone() === cell.zoneId"
+            (mouseenter)="pointedZone.set(cell.zoneId)"
+            (mouseleave)="pointedZone.set(null)"
+            (buy)="buy(cell.zoneId, $event)"
+          />
+        }
+      </div>
+
+      @if (prices.matrix; as matrix) {
+        <section aria-labelledby="prices-title">
+          <h2 id="prices-title" class="senal">Plateas y tribunas</h2>
+          <table class="matrix hoja">
+            <thead>
+              <tr>
+                <td></td>
+                @for (column of matrix.columns; track column) {
+                  <th scope="col" class="senal">{{ column }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of matrix.rows; track row.name) {
+                <tr>
+                  <th scope="row" class="senal">{{ row.name }}</th>
+                  @if (row.note) {
+                    <td class="note" [attr.colspan]="matrix.columns.length">{{ row.note }}</td>
+                  } @else {
+                    @for (cell of row.cells; track $index) {
+                      <td>
+                        @if (cell) {
+                          <ng-container *ngTemplateOutlet="price; context: { $implicit: cell }" />
+                        } @else {
+                          <span class="none">No hay</span>
+                        }
+                      </td>
+                    }
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <div class="groups">
+            @for (row of matrix.rows; track row.name; let first = $first) {
+              <details class="hoja" [open]="first">
+                <summary class="senal">{{ row.name }}</summary>
+                @if (row.note) {
+                  <p class="note">{{ row.note }}</p>
+                } @else {
+                  <ul>
+                    @for (cell of row.cells; track $index; let column = $index) {
+                      @if (cell) {
+                        <li>
+                          <span>{{ matrix.columns[column] }}</span>
+                          <ng-container *ngTemplateOutlet="price; context: { $implicit: cell }" />
+                        </li>
+                      }
+                    }
+                  </ul>
+                }
+              </details>
+            }
+          </div>
+        </section>
       }
-    </ul>
-    <p class="note">Precio final por entrada, con cargo incluido.</p>
-  </section>
+
+      @if (prices.blocks.length) {
+        <section aria-labelledby="zones-title">
+          <h2 id="zones-title" class="senal">Sectores y precios</h2>
+          @for (block of prices.blocks; track block.name) {
+            @if (block.name) {
+              <h3 class="senal">{{ block.name }}</h3>
+            }
+            <ul class="zones hoja">
+              @for (cell of block.cells; track cell.zoneId) {
+                <li>
+                  <span class="zone-name senal">{{ cell.name }}</span>
+                  <ng-container *ngTemplateOutlet="price; context: { $implicit: cell }" />
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <p class="footnote">Precio final por entrada, con cargo incluido.</p>
+    </div>
+
+    <aside class="side" aria-label="La sala y datos del show">
+      <div class="map hoja">
+        <app-venue-mini-map
+          [plan]="plan()!"
+          [zoneId]="pointedZone()"
+          (pointed)="pointedZone.set($event)"
+          (chosen)="choose($event, standing)"
+        />
+        <p class="venue">{{ event.venue }}</p>
+      </div>
+      <ng-container *ngTemplateOutlet="cta; context: { variant: 'primary' }" />
+      @if (event.doorsOpen || event.address || event.minimumAge !== undefined) {
+        <dl class="practical hoja">
+          @if (event.doorsOpen) {
+            <div>
+              <dt>Apertura de puertas</dt>
+              <dd class="tabular">{{ event.doorsOpen }}</dd>
+            </div>
+          }
+          @if (event.address) {
+            <div>
+              <dt>Dirección</dt>
+              <dd>{{ event.address }}</dd>
+            </div>
+          }
+          @if (event.minimumAge !== undefined) {
+            <div>
+              <dt>Edad mínima</dt>
+              <dd>{{ event.minimumAge ? event.minimumAge + ' años' : 'Apto todo público' }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </aside>
+  </div>
+
+  <div class="bottom-bar hoja">
+    <app-price fromLabel="Desde" [amount]="event.fromPrice" />
+    <ng-container *ngTemplateOutlet="cta; context: { variant: 'primary' }" />
+  </div>
+
+  <ng-template #cta let-variant="variant">
+    @if (soldOut) {
+      <span class="sold-out">Agotado</span>
+    } @else if (standingOnly()) {
+      <button
+        appButton
+        type="button"
+        class="cta"
+        [variant]="variant"
+        [large]="true"
+        (click)="reveal(standing)"
+      >
+        Comprar entradas
+      </button>
+    } @else {
+      <a
+        appButton
+        class="cta"
+        [variant]="variant"
+        [large]="true"
+        [routerLink]="['/events', event.id, 'seats']"
+        [queryParams]="{ performance: performanceId }"
+      >
+        Elegir mi lugar
+      </a>
+    }
+  </ng-template>
+
+  <ng-template #price let-cell>
+    @if (cell.level === 'soldOut') {
+      <span class="cell is-sold-out" [class.is-active]="pointedZone() === cell.zoneId">
+        <app-price [amount]="cell.price" />
+        <span class="cell-status">
+          <span class="availability-dot" data-level="soldOut"></span>
+          Agotado
+        </span>
+      </span>
+    } @else {
+      <a
+        class="cell"
+        [class.is-active]="pointedZone() === cell.zoneId"
+        [attr.data-zone]="cell.zoneId"
+        [attr.aria-label]="label(cell)"
+        [routerLink]="['/events', event.id, 'seats']"
+        [queryParams]="{ performance: performanceId, zone: cell.zoneId }"
+        (mouseenter)="pointedZone.set(cell.zoneId)"
+        (mouseleave)="pointedZone.set(null)"
+        (focus)="pointedZone.set(cell.zoneId)"
+        (blur)="pointedZone.set(null)"
+      >
+        <app-price [amount]="cell.price" />
+        <span class="cell-status">
+          <span class="availability-dot" [attr.data-level]="cell.level"></span>
+          {{ status(cell) }}
+        </span>
+      </a>
+    }
+  </ng-template>
 } @else if (page().status === 'notFound') {
   <section class="message inner">
     <h1 class="senal">No encontramos este show</h1>
