@@ -1,0 +1,44 @@
+@let section = sector();
+<section aria-labelledby="section-title">
+  <button type="button" class="back" (click)="back.emit()">
+    {{ view() === 'section' || flat() ? '← Todo el estadio' : '← Volver al sector' }}
+  </button>
+  <h2 id="section-title" class="title senal">{{ section.name }}</h2>
+  <p class="availability">{{ availability() }}</p>
+  @if (section.price !== null) {
+    <p class="price"><app-price [amount]="section.price" /> final por entrada</p>
+  }
+  <div class="actions">
+    @if (!flat()) {
+      <button
+        appButton
+        variant="quiet"
+        type="button"
+        [attr.aria-pressed]="view() === 'pov'"
+        (click)="viewChange.emit('pov')"
+      >
+        Ver desde acá
+      </button>
+    }
+    @if (section.standing) {
+      <button
+        appButton
+        type="button"
+        [disabled]="section.available < quantity()"
+        (click)="standingChosen.emit()"
+      >
+        Elegir entradas
+      </button>
+    } @else if (!flat()) {
+      <button
+        appButton
+        type="button"
+        [disabled]="section.available === 0"
+        [attr.aria-pressed]="view() === 'seats'"
+        (click)="viewChange.emit('seats')"
+      >
+        Elegir asientos
+      </button>
+    }
+  </div>
+</section>

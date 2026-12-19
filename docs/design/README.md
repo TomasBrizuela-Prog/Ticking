@@ -42,6 +42,42 @@ Event posters and category tiles use their own palettes as content data (in the 
 
 Spanish (Argentina), "vos", plain verbs: "Elegí cuántas entradas", "Pagar $224.000". Errors say what happened and what to do, without apologizing. No exclamation marks, no fake urgency.
 
+## Función de noche
+
+Venues with a 3D model of their own (Estadio Monumental first) are shown as they look during a
+show: dark, lit from above and from the stage, everything else in shadow.
+
+**Only the scene is dark.** The header, panels, buttons, labels and the 2D map keep "Maqueta +
+holograma". The night palette is used by the 3D canvas, its floating labels and nothing else.
+
+| Token | Value | Use |
+|---|---|---|
+| `--color-night-sky` | `#06080F` | Background |
+| `--color-night-ground` | `#0B0E1B` | Ground |
+| `--color-night-field` | `#1C2236` | Covered pitch |
+| `--color-night-structure` | `#555D7C` | Concrete |
+| `--color-night-steel` | `#8D95B5` | Trusses, towers |
+| `--color-night-seat` | `#3F4A86` | Seats seen from far away |
+| `--color-night-seat-closed` | `#262B45` | Stands not on sale |
+| `--color-night-floor-lit` | `#AAB1C6` | House lights of the section being seated |
+| `--color-night-chair-sold` | `#6A7191` | Sold chairs |
+| `--color-night-light` | `#DFE5FF` | Light from above |
+| `--color-night-beam` | `#8EA6FF` | Beams and haze |
+| `--color-night-screen` | `#2C37A0` | Stage screens |
+| `--color-night-led` | `#24177A` | LED ribbon background |
+| `--color-night-led-text` | `#F7F8FA` | LED ribbon text |
+| `--color-night-led-price` | `#FFB454` | LED ribbon prices |
+| `--color-night-glow` | `#FFD27A` | Hovered or focused section |
+| `--color-night-crowd` | `#CFD8FF` | Shimmer over sold seats |
+
+Seat colors follow the usual rules. When a section is opened for seating, its house lights come
+up so that the available chairs can be tinta; sold chairs are dimmed; yours are iridescent. The
+hover glow is amber on purpose: the holographic gradient stays reserved for what is the buyer's.
+
+Life in the scene is subtle: sweeping stage beams, glowing screens, haze, a faint shimmer over
+sold seats and a slow camera drift. With `prefers-reduced-motion` there is no idle motion and
+camera changes are instant cuts.
+
 ## 3D venue approach
 
 - Each venue is a JSON `VenueSpec`: stage or screen, plus sectors defined by shape (ring, arc, straight block or free polygon), rows, seats per row, radius, angle, slope and tier height.

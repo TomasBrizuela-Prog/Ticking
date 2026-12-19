@@ -26,10 +26,11 @@ import {
   ORDERS_REPOSITORY,
   VENUES_REPOSITORY,
 } from '../../core/data/repositories';
-import { countBlocks, findBestSeats } from '../../core/venue/seat-blocks';
+import { findBestSeats } from '../../core/venue/seat-blocks';
 import { generateVenue, standingSeatId } from '../../core/venue/venue-generator';
 import { VenueLayout } from '../../core/venue/venue-layout';
 import { createCountdown } from '../../shared/countdown/countdown';
+import { SectorSummary, seatsBySector, summarize } from './sector-summaries';
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 8;
@@ -45,6 +46,8 @@ export interface SectorRow {
   isLow: boolean;
   standing: boolean;
   containsMine: boolean;
+  /** Only in stadiums. */
+  stand: string | null;
 }
 
 /** `choosePerformance`: the event has several and none was picked. */
@@ -136,54 +139,60 @@ export class SeatSelectionStore {
     return [...this.selectedIds()].reverse().find((id) => statuses.has(id)) ?? null;
   });
 
-  /** Sectors that can still seat the whole group together, cheapest first. */
-  readonly sectorRows = computed<SectorRow[]>(() => {
+  private readonly groupedSeats = computed(() => {
+    const layout = this.layout();
+    return layout ? seatsBySector(layout) : new Map();
+  });
+
+  /** Price and availability of every sector, sold out or not. */
+  readonly summaries = computed<SectorSummary[]>(() => {
     const layout = this.layout();
     const inventory = this.inventory();
     if (!layout || !inventory) {
       return [];
     }
-    const quantity = this.quantity();
-    const sold = this.sold();
+    const stock = {
+      seats: this.groupedSeats(),
+      sold: this.sold(),
+      standing: new Map(inventory.standing.map((entry) => [entry.zoneId, entry.remaining])),
+      prices: this.prices(),
+      quantity: this.quantity(),
+    };
+    return layout.sectors.map((sector) => summarize(sector, stock));
+  });
+
+  /** Sectors that can still seat the whole group together, cheapest first. */
+  readonly sectorRows = computed<SectorRow[]>(() => {
     const mine = new Set(this.selectedSeats().map((seat) => seat.sectorName));
 
-    return layout.sectors
+    return this.summaries()
       .flatMap((sector): SectorRow[] => {
         const containsMine = mine.has(sector.name);
-        const remaining =
-          inventory.standing.find((entry) => entry.zoneId === sector.zoneId)?.remaining ?? 0;
-        const blocks = sector.standing
-          ? 0
-          : countBlocks(
-              layout.seats.filter((seat) => seat.sectorId === sector.id),
-              sold,
-              quantity,
-            );
-        const fits = sector.standing ? remaining >= quantity : blocks > 0;
-        if (!fits && !containsMine) {
+        if (sector.blocks === 0 && !containsMine) {
           return [];
         }
-        const few = sector.standing && remaining < FEW_STANDING_PLACES;
+        const few = sector.standing && sector.available < FEW_STANDING_PLACES;
         const availability = sector.standing
           ? few
             ? 'Quedan pocas'
             : 'Lugares disponibles'
-          : blocks === 1
+          : sector.blocks === 1
             ? '1 bloque disponible'
-            : `${blocks} bloques disponibles`;
+            : `${sector.blocks} bloques disponibles`;
         return [
           {
             id: sector.id,
             name: sector.name,
-            price: this.prices().get(sector.zoneId) ?? 0,
+            price: sector.price ?? 0,
             status: containsMine ? 'Tus asientos están acá' : availability,
             isLow: few && !containsMine,
             standing: sector.standing,
             containsMine,
+            stand: sector.stand,
           },
         ];
       })
-      .sort((a, b) => a.price - b.price);
+      .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
   });
 
   constructor() {

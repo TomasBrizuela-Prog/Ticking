@@ -16,12 +16,15 @@ import { generateVenue } from '../../core/venue/venue-generator';
 import { VenueSpec } from '../../core/venue/venue-spec';
 import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { NightVenueView } from '../seat-selection/scene/night/night-venue-view';
 import { Venue3dView } from '../seat-selection/scene/venue-3d-view';
+import { SectorSummary } from '../seat-selection/sector-summaries';
 import { WEBGL_AVAILABLE } from '../seat-selection/webgl-support';
 
 /** Venues whose geometry is already loaded. A new venue starts from one of them. */
 export const VENUE_MODELS = [
-  { id: 'monumental', label: 'Estadio (modelo Monumental)' },
+  { id: 'monumental', label: 'Estadio Monumental (modelo 3D)' },
+  { id: 'kempes', label: 'Estadio genérico (modelo simple)' },
   { id: 'gran-rex', label: 'Teatro (modelo Gran Rex)' },
   { id: 'cinema-room-1', label: 'Cine (modelo Sala 1)' },
 ] as const;
@@ -32,7 +35,7 @@ export const VENUE_MODELS = [
  */
 @Component({
   selector: 'app-venue-editor-page',
-  imports: [Button, EmptyState, RouterLink, Venue3dView],
+  imports: [Button, EmptyState, NightVenueView, RouterLink, Venue3dView],
   templateUrl: './venue-editor-page.html',
   styleUrl: './venue-editor-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +81,7 @@ export class VenueEditorPage {
   protected readonly show3d = computed(() => this.webgl && !this.renderFailed());
   protected readonly noStatuses = new Map<string, 'available'>();
   protected readonly noPrices = new Map<string, number>();
+  protected readonly noSummaries: SectorSummary[] = [];
 
   constructor() {
     effect(() => {

@@ -52,6 +52,27 @@
   --color-scene-center: #f2f4f8;
   --color-scene-edge: #e3e7ee;
 
+  // "Función de noche": the palette of the 3D venue scene and of nothing else. The interface
+  // around the scene stays light. The venue builder (tools/venue-builder) bakes these colors
+  // into the models: rebuild them after changing a value.
+  --color-night-sky: #06080f; // Background behind the venue
+  --color-night-ground: #0b0e1b; // Ground around and under the stands
+  --color-night-field: #1c2236; // Covered pitch
+  --color-night-structure: #555d7c; // Concrete: treads, walls, stairs
+  --color-night-steel: #8d95b5; // Trusses, towers, railings
+  --color-night-seat: #3f4a86; // Seat backs seen from far away
+  --color-night-seat-closed: #262b45; // Seats of stands that are not on sale
+  --color-night-floor-lit: #aab1c6; // House lights of the section being seated
+  --color-night-chair-sold: #6a7191; // Sold chairs, dimmed
+  --color-night-light: #dfe5ff; // Light from above
+  --color-night-beam: #8ea6ff; // Stage beams and haze
+  --color-night-screen: #2c37a0; // Stage screens
+  --color-night-led: #24177a; // LED ribbon background
+  --color-night-led-text: #f7f8fa; // LED ribbon text
+  --color-night-led-price: #ffb454; // Prices on the LED ribbons
+  --color-night-glow: #ffd27a; // Hovered or focused section (never holographic)
+  --color-night-crowd: #cfd8ff; // Shimmer over sold seats
+
   // Spacing
   --space-1: 8px;
   --space-2: 16px;
