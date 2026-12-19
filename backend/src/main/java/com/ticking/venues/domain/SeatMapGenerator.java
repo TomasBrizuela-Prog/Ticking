@@ -20,6 +20,7 @@ public final class SeatMapGenerator {
         return switch (spec.path("generator").asText()) {
             case "bowl" -> bowl(venueId, spec);
             case "stadium" -> stadium(venueId, spec);
+            case "standing" -> new SeatMap(List.of(), standingAreas(spec));
             default -> rows(venueId, spec);
         };
     }
@@ -39,17 +40,23 @@ public final class SeatMapGenerator {
         return new SeatMap(seats, standingAreas(spec));
     }
 
+    /** A stadium or bowl has one field; an open-air venue lists its areas. */
     private static List<SeatMap.StandingArea> standingAreas(JsonNode spec) {
-        JsonNode field = spec.path("field");
-        if (!field.has("sectorId")) {
-            return List.of();
+        List<SeatMap.StandingArea> areas = new ArrayList<>();
+        if (spec.path("field").has("sectorId")) {
+            areas.add(standingArea(spec.path("field")));
         }
-        return List.of(new SeatMap.StandingArea(
-                field.path("sectorId").asText(),
-                field.path("name").asText(),
-                field.path("zoneId").asText(),
-                field.path("gate").asText(),
-                field.path("capacity").asInt()));
+        spec.path("areas").forEach(area -> areas.add(standingArea(area)));
+        return areas;
+    }
+
+    private static SeatMap.StandingArea standingArea(JsonNode area) {
+        return new SeatMap.StandingArea(
+                area.path("sectorId").asText(),
+                area.path("name").asText(),
+                area.path("zoneId").asText(),
+                area.path("gate").asText(),
+                area.path("capacity").asInt());
     }
 
     private static SeatMap bowl(String venueId, JsonNode spec) {
