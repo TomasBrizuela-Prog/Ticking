@@ -16,7 +16,12 @@ describe('CheckoutStore', () => {
     const inventory = TestBed.inject(INVENTORY_REPOSITORY);
     // A standing place is always available for this event.
     const hold = await firstValueFrom(
-      inventory.createHold('bad-bunny', 'bad-bunny-1', ['monumental:campo:standing:1'], 'key'),
+      inventory.createHold(
+        'bad-bunny',
+        'bad-bunny-1',
+        { seats: [], standing: [{ zoneId: 'campo', quantity: 1 }] },
+        'key',
+      ),
     );
     orderId = (await firstValueFrom(TestBed.inject(ORDERS_REPOSITORY).createOrder(hold.id))).id;
     store = TestBed.inject(CheckoutStore);

@@ -46,7 +46,7 @@ export interface InventoryRepository {
   createHold(
     eventId: string,
     performanceId: string,
-    seatIds: string[],
+    selection: HoldSelection,
     idempotencyKey: string,
   ): Observable<Hold>;
   releaseHold(holdId: string): Observable<void>;

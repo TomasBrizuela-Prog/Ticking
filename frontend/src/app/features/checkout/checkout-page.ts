@@ -19,7 +19,7 @@ import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { Price } from '../../shared/price/price';
 import { StepIndicator } from '../../shared/step-indicator/step-indicator';
-import { seatLabel } from '../seat-selection/seat-label';
+import { placeLines } from '../seat-selection/seat-label';
 import { CheckoutStore } from './checkout.store';
 import { PaymentBrick } from './payment-brick';
 import { rejectionMessage } from './rejection-message';
@@ -58,14 +58,10 @@ export class CheckoutPage implements OnInit {
     return order ? formatWhen(order.startsAt) : '';
   });
 
-  protected readonly seats = computed(
-    () =>
-      this.store.order()?.seats.map((seat, index) => ({
-        id: seat.seatId,
-        text: seatLabel(seat, index),
-        price: seat.price,
-      })) ?? [],
-  );
+  protected readonly lines = computed(() => {
+    const order = this.store.order();
+    return order ? placeLines(order) : [];
+  });
 
   constructor() {
     effect(() => {

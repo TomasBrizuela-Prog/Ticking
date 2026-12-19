@@ -1,6 +1,13 @@
 import { seatPosition } from './stadium-geometry';
 import { ArcTier, LayoutSector, Seat, SlabTier, VenueLayout } from './venue-layout';
-import { BowlSectorSpec, BowlSpec, RowsSpec, StadiumSpec, VenueSpec } from './venue-spec';
+import {
+  BowlSectorSpec,
+  BowlSpec,
+  RowsSpec,
+  StadiumSpec,
+  StandingSpec,
+  VenueSpec,
+} from './venue-spec';
 
 /**
  * Turns a VenueSpec into seats and tier descriptors. Pure: no DOM and no rendering library,
@@ -12,6 +19,8 @@ export function generateVenue(spec: VenueSpec): VenueLayout {
       return generateBowl(spec);
     case 'stadium':
       return generateStadium(spec);
+    case 'standing':
+      return generateStanding(spec);
     default:
       return generateRows(spec);
   }
@@ -313,7 +322,32 @@ function generateStadium(spec: StadiumSpec): VenueLayout {
   };
 }
 
-/** Id of one place in a standing area, which has no numbered seats. */
-export function standingSeatId(venueId: string, sectorId: string, place: number): string {
-  return `${venueId}:${sectorId}:standing:${place}`;
+function generateStanding(spec: StandingSpec): VenueLayout {
+  return {
+    id: spec.id,
+    name: spec.name,
+    zones: spec.zones,
+    sectors: spec.areas.map(({ sectorId, name, zoneId, gate, capacity }) => ({
+      id: sectorId,
+      name,
+      zoneId,
+      gate,
+      standing: true,
+      capacity,
+    })),
+    seats: [],
+    tiers: [],
+    stage: {
+      kind: 'stage',
+      label: spec.stage.label,
+      position: { x: 0, y: 0, z: 0 },
+      width: 0,
+      height: 0,
+      depth: 0,
+    },
+    field: null,
+    focus: { x: 0, y: 0, z: 0 },
+    radius: 0,
+    seatRadius: 0,
+  };
 }

@@ -33,14 +33,21 @@
           <dt>Sector</dt>
           <dd class="sector senal">{{ ticket.sectorName }}</dd>
         </div>
-        <div>
-          <dt>Fila</dt>
-          <dd class="senal">{{ ticket.row ?? '—' }}</dd>
-        </div>
-        <div>
-          <dt>Asiento</dt>
-          <dd class="senal">{{ ticket.number ?? '—' }}</dd>
-        </div>
+        @if (ticket.row !== null) {
+          <div>
+            <dt>Fila</dt>
+            <dd class="senal">{{ ticket.row }}</dd>
+          </div>
+          <div>
+            <dt>Asiento</dt>
+            <dd class="senal">{{ ticket.number }}</dd>
+          </div>
+        } @else {
+          <div>
+            <dt>Entrada</dt>
+            <dd class="senal">General</dd>
+          </div>
+        }
         <div>
           <dt>Puerta</dt>
           <dd class="senal">{{ ticket.gate }}</dd>

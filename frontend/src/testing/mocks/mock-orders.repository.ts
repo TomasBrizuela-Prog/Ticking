@@ -60,6 +60,7 @@ export class MockOrdersRepository implements OrdersRepository {
         performanceId: hold.performanceId,
         startsAt: findMockEvent(hold.eventId).startsAt,
         seats: hold.seats,
+        standing: hold.standing,
         total: hold.total,
         serviceFee: serviceFeeIncludedIn(hold.total),
         amount: hold.total / 100,
@@ -177,7 +178,19 @@ export class MockOrdersRepository implements OrdersRepository {
     layout: VenueLayout,
     buyerEmail: string,
   ): Ticket[] {
-    return order.seats.map((seat, index) => {
+    const places = [
+      ...order.standing.flatMap((line) =>
+        Array.from({ length: line.quantity }, () => ({
+          seatId: null,
+          sectorName: line.name,
+          row: null,
+          number: null,
+          price: line.price,
+        })),
+      ),
+      ...order.seats,
+    ];
+    return places.map((seat, index) => {
       const id = `${order.id}-${index + 1}`;
       const sector = layout.sectors.find((candidate) => candidate.name === seat.sectorName);
       return {
@@ -197,7 +210,7 @@ export class MockOrdersRepository implements OrdersRepository {
         gate: sector?.gate ?? 'A',
         price: seat.price,
         buyerEmail,
-        token: createTicketToken(id, event.id, seat.seatId),
+        token: createTicketToken(id, event.id, seat.seatId ?? 'general'),
       };
     });
   }

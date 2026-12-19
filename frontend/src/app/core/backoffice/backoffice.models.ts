@@ -85,6 +85,8 @@ export interface BackofficeOrder {
   performanceLabel: string;
   buyerEmail: string;
   tickets: number;
+  /** "Campo de pie, entrada general × 2; Sívori baja, fila 1, asiento 1" */
+  places: string;
   total: Cents;
   state: OrderState;
   placedOn: string;

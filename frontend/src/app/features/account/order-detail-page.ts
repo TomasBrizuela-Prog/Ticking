@@ -25,7 +25,11 @@ import { Price } from '../../shared/price/price';
                   <app-holo-stripe [vertical]="true" />
                   <span>
                     {{ ticket.sectorName
-                    }}{{ ticket.row ? ', fila ' + ticket.row + ', asiento ' + ticket.number : '' }}
+                    }}{{
+                      ticket.row
+                        ? ', fila ' + ticket.row + ', asiento ' + ticket.number
+                        : ', entrada general'
+                    }}
                   </span>
                   <a [routerLink]="['/my-tickets', ticket.id]">Ver entrada</a>
                 </li>

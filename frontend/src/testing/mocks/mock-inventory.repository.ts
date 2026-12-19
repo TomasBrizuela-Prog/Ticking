@@ -5,7 +5,9 @@ import { VenueLayout } from '../../app/core/venue/venue-layout';
 import {
   EventSummary,
   HeldSeat,
+  HeldStanding,
   Hold,
+  HoldSelection,
   PerformanceAvailability,
   PriceZone,
   SeatInventory,
@@ -49,14 +51,29 @@ export class MockInventoryRepository implements InventoryRepository {
   private readonly latency = inject(MOCK_LATENCY);
 
   getAvailability(eventId: string): Observable<PerformanceAvailability[]> {
-    return this.withVenue(eventId, (event, layout) =>
-      event.performances.map(({ id, startsAt }) => ({
+    return this.withVenue(eventId, (event, layout) => {
+      const inventory = this.inventory(event, layout);
+      const sold = new Set(inventory.soldSeatIds);
+      const zones = layout.zones.map(({ id: zoneId }) => {
+        const seats = layout.seats.filter((seat) => seat.zoneId === zoneId);
+        const standing = inventory.standing.find((entry) => entry.zoneId === zoneId);
+        return {
+          zoneId,
+          capacity: standing?.capacity ?? seats.length,
+          available: standing?.remaining ?? seats.filter((seat) => !sold.has(seat.id)).length,
+          standing: !!standing,
+        };
+      });
+      const total = (value: (zone: (typeof zones)[number]) => number) =>
+        zones.reduce((sum, zone) => sum + value(zone), 0);
+      return event.performances.map(({ id, startsAt }) => ({
         performanceId: id,
         startsAt,
-        capacity: layout.seats.length,
-        available: layout.seats.length - this.inventory(event, layout).soldSeatIds.length,
-      })),
-    );
+        capacity: total((zone) => zone.capacity),
+        available: total((zone) => zone.available),
+        zones,
+      }));
+    });
   }
 
   getInventory(eventId: string): Observable<SeatInventory> {
@@ -66,7 +83,7 @@ export class MockInventoryRepository implements InventoryRepository {
   createHold(
     eventId: string,
     performanceId: string,
-    seatIds: string[],
+    selection: HoldSelection,
     idempotencyKey: string,
   ): Observable<Hold> {
     return this.withVenue(eventId, (event, layout) => {
@@ -74,13 +91,19 @@ export class MockInventoryRepository implements InventoryRepository {
       if (existing) {
         return existing;
       }
-      const seats = this.describeSeats(seatIds, this.inventory(event, layout), layout);
+      const inventory = this.inventory(event, layout);
+      const seats = this.describeSeats(selection.seats, inventory, layout);
+      const standing = this.describeStanding(selection.standing, inventory);
       const hold: Hold = {
         id: this.database.nextId('hold'),
         eventId,
         performanceId,
         seats,
-        total: seats.reduce((sum, seat) => sum + seat.price, 0),
+        standing,
+        total: standing.reduce(
+          (sum, line) => sum + line.price * line.quantity,
+          seats.reduce((sum, seat) => sum + seat.price, 0),
+        ),
         idempotencyKey,
         expiresAt: Date.now() + HOLD_DURATION_MS,
       };
@@ -137,6 +160,7 @@ export class MockInventoryRepository implements InventoryRepository {
         .filter((sector) => sector.standing)
         .map((sector) => ({
           zoneId: sector.zoneId,
+          name: sector.name,
           capacity: sector.capacity,
           remaining: STANDING_SOLD_OUT.has(event.id) ? 0 : STANDING_REMAINING,
         })),
@@ -153,28 +177,25 @@ export class MockInventoryRepository implements InventoryRepository {
     const prices = new Map(inventory.priceZones.map((zone) => [zone.id, zone.price]));
     return seatIds.map((seatId) => {
       const seat = layout.seats.find((candidate) => candidate.id === seatId);
-      if (seat && !sold.has(seatId)) {
-        return {
-          seatId,
-          sectorName: seat.sectorName,
-          row: seat.row,
-          number: seat.number,
-          price: prices.get(seat.zoneId) ?? 0,
-        };
+      if (!seat || sold.has(seatId)) {
+        throw new DataError('SEAT_UNAVAILABLE');
       }
-      const [, sectorId, kind, place] = seatId.split(':');
-      const sector = layout.sectors.find((candidate) => candidate.id === sectorId);
-      const standing = inventory.standing.find((entry) => entry.zoneId === sector?.zoneId);
-      if (kind === 'standing' && sector && standing && Number(place) <= standing.remaining) {
-        return {
-          seatId,
-          sectorName: sector.name,
-          row: null,
-          number: null,
-          price: prices.get(sector.zoneId) ?? 0,
-        };
+      const { sectorName, row, number, zoneId } = seat;
+      return { seatId, sectorName, row, number, price: prices.get(zoneId) ?? 0 };
+    });
+  }
+
+  private describeStanding(
+    requests: HoldSelection['standing'],
+    inventory: SeatInventory,
+  ): HeldStanding[] {
+    const prices = new Map(inventory.priceZones.map((zone) => [zone.id, zone.price]));
+    return requests.map(({ zoneId, quantity }) => {
+      const area = inventory.standing.find((entry) => entry.zoneId === zoneId);
+      if (!area || quantity > area.remaining) {
+        throw new DataError('SEAT_UNAVAILABLE');
       }
-      throw new DataError('SEAT_UNAVAILABLE');
+      return { zoneId, name: area.name, quantity, price: prices.get(zoneId) ?? 0 };
     });
   }
 }

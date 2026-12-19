@@ -9,7 +9,7 @@ function seedTicket(ticket: Omit<Ticket, 'token' | 'buyerEmail' | 'performanceId
     ...ticket,
     performanceId: `${ticket.eventId}-1`,
     buyerEmail: 'vos@ejemplo.com',
-    token: createTicketToken(ticket.id, ticket.eventId, ticket.seatId),
+    token: createTicketToken(ticket.id, ticket.eventId, ticket.seatId ?? 'general'),
   };
 }
 

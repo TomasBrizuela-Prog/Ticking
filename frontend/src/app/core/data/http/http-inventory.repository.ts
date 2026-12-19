@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { Hold, PerformanceAvailability, SeatInventory } from '../models';
+import { Hold, HoldSelection, PerformanceAvailability, SeatInventory } from '../models';
 import { InventoryRepository } from '../repositories';
 import { toDataError } from './data-error';
 
@@ -29,11 +29,11 @@ export class HttpInventoryRepository implements InventoryRepository {
   createHold(
     eventId: string,
     performanceId: string,
-    seatIds: string[],
+    selection: HoldSelection,
     idempotencyKey: string,
   ): Observable<Hold> {
     return this.http
-      .post<Hold>('/api/holds', { eventId, performanceId, seatIds, idempotencyKey })
+      .post<Hold>('/api/holds', { eventId, performanceId, ...selection, idempotencyKey })
       .pipe(catchError(toDataError));
   }
 

@@ -42,7 +42,8 @@ import { Price } from '../../shared/price/price';
                     <td>{{ order.id.slice(0, 8) }}</td>
                     <td>
                       {{ order.eventName }}<br />
-                      <span class="muted-text">{{ order.performanceLabel }}</span>
+                      <span class="muted-text">{{ order.performanceLabel }}</span><br />
+                      <span class="muted-text">{{ order.places }}</span>
                     </td>
                     <td>{{ order.buyerEmail }}</td>
                     <td>{{ order.placedOn }}</td>

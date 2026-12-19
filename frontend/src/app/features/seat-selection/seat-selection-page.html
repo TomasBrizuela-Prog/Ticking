@@ -301,15 +301,11 @@
     <div class="selection">
       <p class="message" role="status">{{ store.message() }}</p>
       <ul>
-        @for (seat of seatLabels(); track seat.id) {
+        @for (chip of chips(); track chip.id) {
           <li>
             <app-holo-stripe [vertical]="true" />
-            <span>{{ seat.text }}</span>
-            <button
-              type="button"
-              [attr.aria-label]="'Quitar ' + seat.text"
-              (click)="store.toggleSeat(seat.id)"
-            >
+            <span>{{ chip.text }}</span>
+            <button type="button" [attr.aria-label]="'Quitar ' + chip.text" (click)="chip.remove()">
               ×
             </button>
           </li>
@@ -324,12 +320,9 @@
         <strong class="tabular" role="timer">{{ store.countdown.label() }}</strong>
       </p>
     }
-    @if (seatLabels().length) {
+    @if (store.count()) {
       <div class="total">
-        <span
-          >Total, {{ seatLabels().length }}
-          {{ seatLabels().length === 1 ? 'entrada' : 'entradas' }}</span
-        >
+        <span>Total, {{ store.count() }} {{ store.count() === 1 ? 'entrada' : 'entradas' }}</span>
         <strong class="tabular">{{ total() }}</strong>
       </div>
     }
@@ -340,7 +333,7 @@
       [disabled]="!store.hold() || store.holdPending() || paying()"
       (click)="pay()"
     >
-      {{ seatLabels().length ? 'Pagar ' + total() : 'Pagar' }}
+      {{ store.count() ? 'Pagar ' + total() : 'Pagar' }}
     </button>
   </footer>
 } @else {
