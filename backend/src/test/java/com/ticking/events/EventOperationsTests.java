@@ -1,5 +1,6 @@
 package com.ticking.events;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -182,7 +183,10 @@ class EventOperationsTests extends PurchaseFlowTest {
         Session buyer = buyer();
         bought(buyer, seat(1), seat(2));
 
-        assertThat(tryToHold(buyer, seat(3), seat(4))).isEqualTo(409);
+        mockMvc.perform(authorized(
+                        json(post("/api/holds"), holdOf(UUID.randomUUID().toString(), seat(3), seat(4))), buyer))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PURCHASE_LIMIT"));
         assertThat(tryToHold(buyer, seat(3))).isEqualTo(200);
         // Replacing the hold does not add to what was held.
         assertThat(tryToHold(buyer, seat(4))).isEqualTo(200);

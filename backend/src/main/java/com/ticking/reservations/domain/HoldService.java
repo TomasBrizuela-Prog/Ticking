@@ -122,7 +122,8 @@ public class HoldService {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "You can buy up to " + event.purchaseLimit() + " tickets per performance with your account"
-                            + (bought == 0 ? "." : ", and you already bought " + bought + "."));
+                            + (bought == 0 ? "." : ", and you already bought " + bought + "."),
+                    "PURCHASE_LIMIT");
         }
     }
 
