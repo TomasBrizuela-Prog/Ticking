@@ -4,6 +4,7 @@ import com.ticking.auth.api.VerifiedAccounts;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentRefusedException;
 import com.ticking.payments.api.PaymentUnavailableException;
+import com.ticking.payments.api.SellerDirectory;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.shared.api.ApiException;
 import java.time.Duration;
@@ -31,6 +32,8 @@ public class PaymentCheckout {
     private final ObjectProvider<PaymentGateway> gateway;
     private final TransactionTemplate transaction;
     private final Duration pendingLimit;
+    private final SellerDirectory sellers;
+    private final RefundTasks refunds;
 
     PaymentCheckout(
             OrderStore orders,
@@ -39,7 +42,9 @@ public class PaymentCheckout {
             VerifiedAccounts accounts,
             ObjectProvider<PaymentGateway> gateway,
             TransactionTemplate transaction,
-            @Value("${ticking.payments.pending-limit}") Duration pendingLimit) {
+            @Value("${ticking.payments.pending-limit}") Duration pendingLimit,
+            SellerDirectory sellers,
+            RefundTasks refunds) {
         this.orders = orders;
         this.updates = updates;
         this.holds = holds;
@@ -47,6 +52,8 @@ public class PaymentCheckout {
         this.gateway = gateway;
         this.transaction = transaction;
         this.pendingLimit = pendingLimit;
+        this.sellers = sellers;
+        this.refunds = refunds;
     }
 
     /** What the buyer sends: never an amount. */
@@ -62,7 +69,9 @@ public class PaymentCheckout {
         try {
             updates.apply(payments.create(new PaymentGateway.NewPayment(
                     orderId,
+                    attempt.organizationId(),
                     attempt.total(),
+                    attempt.serviceFee(),
                     request.buyerEmail(),
                     "Entradas para " + attempt.eventName(),
                     request.card(),
@@ -84,7 +93,7 @@ public class PaymentCheckout {
         String paymentId = order.payment().id();
         if (payments != null && paymentId != null && payments.provider().equals(order.payment().provider())) {
             try {
-                payments.find(paymentId).ifPresent(updates::apply);
+                payments.find(order.organizationId(), paymentId).ifPresent(updates::apply);
             } catch (PaymentUnavailableException exception) {
                 log.warn("Could not verify order {}: {}", orderId, exception.getMessage());
             }
@@ -105,6 +114,12 @@ public class PaymentCheckout {
         }
         if (!accounts.isVerified(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Verify your e-mail before paying.");
+        }
+        if (refunds.isCancelled(order.performanceId())) {
+            throw new ApiException(HttpStatus.GONE, "That performance was cancelled.");
+        }
+        if (!sellers.canSell(order.organizationId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ticket sales of this event are paused.");
         }
         holds.lockActive(order.holdId(), userId).orElseThrow(OrderService::expired);
         holds.startPayment(order.holdId(), Instant.now().plus(pendingLimit));

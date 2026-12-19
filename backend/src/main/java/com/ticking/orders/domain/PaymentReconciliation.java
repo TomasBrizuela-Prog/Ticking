@@ -73,11 +73,11 @@ public class PaymentReconciliation {
 
     private void refresh(PaymentGateway payments, Order order) {
         if (order.payment().id() != null) {
-            payments.find(order.payment().id()).ifPresent(updates::apply);
+            payments.find(order.organizationId(), order.payment().id()).ifPresent(updates::apply);
             return;
         }
         // The answer to creating it was lost: an approved one, if any, wins.
-        payments.findByOrder(order.id()).stream()
+        payments.findByOrder(order.organizationId(), order.id()).stream()
                 .min(Comparator.comparing(PaymentGateway.Payment::status))
                 .ifPresentOrElse(updates::apply, () -> {
                     if (olderThan(order, LOST_AFTER)) {
@@ -89,8 +89,8 @@ public class PaymentReconciliation {
     private void giveUpIfTooLate(PaymentGateway payments, Order order) {
         boolean waiting = order.status() == Order.Status.PAYMENT_PENDING && order.payment().id() != null;
         if (waiting && olderThan(order, pendingLimit)) {
-            payments.cancel(order.payment().id());
-            payments.find(order.payment().id()).ifPresent(updates::apply);
+            payments.cancel(order.organizationId(), order.payment().id());
+            payments.find(order.organizationId(), order.payment().id()).ifPresent(updates::apply);
         }
     }
 

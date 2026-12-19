@@ -1,4 +1,6 @@
 ticking:
+  ticketing:
+    transfer-claim-interval: 1h
   mail:
     # Tests send the pending e-mails themselves.
     dispatch-interval: 1h
@@ -6,8 +8,10 @@ ticking:
     jwt-secret: integration-test-secret-integration-test-secret
   payments:
     gateway: simulated
+    encryption-key: aW50ZWdyYXRpb24tdGVzdC1lbmNyeXB0aW9uLWtleSE=
     # Tests run the reconciliation themselves.
     reconciliation-interval: 1h
+    refund-interval: 1h
     mercadopago:
       webhook-secret: test-webhook-secret
   storage:

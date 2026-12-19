@@ -3,10 +3,13 @@ package com.ticking.orders.domain;
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.catalog.api.EventDirectory.EventOnSale;
 import com.ticking.orders.api.OrderEvents;
+import com.ticking.payments.api.SellerDirectory;
+import com.ticking.shared.api.AuditLog;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.reservations.api.SeatHolds.HeldPurchase;
 import com.ticking.shared.api.ApiException;
 import com.ticking.ticketing.api.TicketIssuer;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +29,9 @@ public class OrderService {
     private final EventDirectory events;
     private final TicketIssuer tickets;
     private final ApplicationEventPublisher published;
+    private final SellerDirectory sellers;
+    private final RefundTasks refunds;
+    private final AuditLog audit;
 
     /**
      * Idempotent per hold: asking again returns the same order, unless its payment was rejected,
@@ -41,6 +47,9 @@ public class OrderService {
         EventOnSale event = events.findOnSale(hold.eventId()).orElseThrow(OrderService::expired);
         EventDirectory.Performance performance =
                 event.performance(hold.performanceId()).orElseThrow(OrderService::expired);
+        if (!sellers.canSell(event.organizationId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ticket sales of this event are paused.");
+        }
         List<Order.Line> lines = hold.seats().stream()
                 .map(seat -> new Order.Line(
                         seat.seatId(), seat.sectorName(), seat.row(), seat.number(), seat.gate(), seat.price()))
@@ -60,7 +69,9 @@ public class OrderService {
                 performance.startsAt(),
                 hold.expiresAt(),
                 lines,
-                Order.Payment.NONE));
+                Order.Payment.NONE,
+                event.organizationId(),
+                null));
         return orders.findByHold(holdId).orElseThrow();
     }
 
@@ -84,7 +95,7 @@ public class OrderService {
      * is given back once this is committed. Refunding again changes nothing.
      */
     @Transactional
-    public void refund(UUID orderId) {
+    public void refund(UUID orderId, UUID actorId) {
         Order order = orders.findForUpdate(orderId).orElseThrow(OrderService::notFound);
         if (order.status() == Order.Status.REFUNDED || order.status() == Order.Status.REFUND_PENDING) {
             return;
@@ -95,6 +106,31 @@ public class OrderService {
         tickets.voidTickets(orderId);
         holds.cancelSale(order.holdId());
         orders.markRefundPending(orderId, order.payment().id(), Order.RefundReason.ADMIN);
+        audit.record(new AuditLog.Entry(
+                actorId, AuditLog.Action.ORDER_REFUNDED, "order", orderId, Order.RefundReason.ADMIN.name()));
+    }
+
+    /**
+     * The buyer does not want the new date of a rescheduled performance. The refund joins the
+     * same queue as the rest; asking again changes nothing.
+     */
+    @Transactional
+    public void requestRefund(UUID userId, UUID orderId) {
+        Order order = ownedBy(orders.findForUpdate(orderId).orElseThrow(OrderService::notFound), userId);
+        if (order.status() == Order.Status.REFUNDED || order.status() == Order.Status.REFUND_PENDING) {
+            return;
+        }
+        if (order.status() != Order.Status.PAID
+                || order.refundUntil() == null
+                || !order.refundUntil().isAfter(Instant.now())) {
+            throw new ApiException(HttpStatus.CONFLICT, "This order can no longer be refunded on request.");
+        }
+        if (!tickets.allStillWith(orderId, userId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "A ticket of this order was used or transferred to someone else.");
+        }
+        refunds.add(orderId, Order.RefundReason.RESCHEDULE, userId);
+        audit.record(new AuditLog.Entry(userId, AuditLog.Action.REFUND_REQUESTED, "order", orderId, null));
     }
 
     /** Sends the buyer their tickets again. */

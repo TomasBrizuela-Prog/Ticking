@@ -3,6 +3,7 @@ package com.ticking.notifications.infrastructure;
 import com.ticking.notifications.domain.Email;
 import com.ticking.ticketing.api.TicketDirectory.IssuedTicket;
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -25,6 +26,12 @@ final class EmailText {
             case REFUND, LATE_REFUND -> "Reembolsamos tu compra de " + email.eventName();
             case VERIFY_EMAIL -> "Verificá tu email en Ticking";
             case RESET_PASSWORD -> "Cambiá tu contraseña de Ticking";
+            case CANCELLATION -> "Se canceló " + email.eventName();
+            case RESCHEDULE -> "Cambió la fecha de " + email.eventName();
+            case TRANSFER_SENT -> "Transferiste una entrada para " + email.eventName();
+            case TRANSFER_RECEIVED -> "Te pasaron una entrada para " + email.eventName();
+            case TRANSFER_INVITE -> "Tenés una entrada esperándote para " + email.eventName();
+            case SELLER_BROKEN -> "Volvé a conectar Mercado Pago en Ticking";
         };
     }
 
@@ -38,6 +45,9 @@ final class EmailText {
         if (isRefund(email)) {
             body.append("<p>Te devolvimos <strong>").append(money(email.total()))
                     .append("</strong>. ").append(refundReason(email)).append("</p>");
+        } else if (email.kind() != Email.Kind.TICKETS) {
+            body.append("<p>").append(escape(notice(email))).append("</p>")
+                    .append("<p><a href=\"").append(escape(ticketsUrl)).append("\">Ver mis entradas</a></p>");
         } else {
             body.append("<p>Mostrá el código de cada entrada en la puerta. Cada uno sirve para ingresar una vez.</p>");
             for (int index = 0; index < tickets.size(); index++) {
@@ -62,6 +72,9 @@ final class EmailText {
         if (isRefund(email)) {
             return header + "Te devolvimos " + money(email.total()) + ". " + refundReason(email) + "\n";
         }
+        if (email.kind() != Email.Kind.TICKETS) {
+            return header + notice(email) + "\n\nVer mis entradas: " + ticketsUrl + "\n";
+        }
         StringBuilder body = new StringBuilder(header);
         tickets.forEach(ticket ->
                 body.append(seat(ticket)).append(", puerta ").append(ticket.gate()).append('\n'));
@@ -84,7 +97,30 @@ final class EmailText {
         return words.intro() + "\n\n" + words.action() + ": " + link + "\n\n" + words.otherwise() + "\n";
     }
 
+    /** What changed, for the e-mails that are only a message. */
+    private static String notice(Email email) {
+        return switch (email.kind()) {
+            case CANCELLATION -> "La función se canceló. Tus entradas ya no sirven y te vamos a devolver "
+                    + money(email.total()) + " al medio de pago que usaste.";
+            case RESCHEDULE -> "La función del " + format(email.previousStartsAt()) + " pasó al "
+                    + format(email.startsAt()) + ". Tus entradas siguen valiendo. Si la fecha nueva no te sirve,"
+                    + " podés pedir el reembolso desde Mis entradas hasta el " + format(email.refundUntil()) + ".";
+            case TRANSFER_SENT -> "La entrada quedó a nombre de otra cuenta. Tu código anterior ya no sirve.";
+            case TRANSFER_RECEIVED -> "Ya está en tu cuenta, con un código nuevo.";
+            case TRANSFER_INVITE -> "Creá tu cuenta de Ticking con este email y verificalo: la entrada aparece"
+                    + " sola en Mis entradas. Tiene que ser antes de que empiece la función.";
+            default -> throw new IllegalStateException("Not a notice: " + email.kind());
+        };
+    }
+
     private static LinkText linkText(Email email) {
+        if (email.kind() == Email.Kind.SELLER_BROKEN) {
+            return new LinkText(
+                    "No pudimos renovar el acceso a tu cuenta de Mercado Pago. Hasta que la vuelvas a conectar no"
+                            + " se pueden vender entradas ni publicar shows.",
+                    "Conectar Mercado Pago",
+                    "Si ya la conectaste de nuevo, ignorá este mensaje.");
+        }
         return email.kind() == Email.Kind.VERIFY_EMAIL
                 ? new LinkText(
                         "Confirmá que este email es tuyo para poder comprar entradas. El link dura 24 horas.",
@@ -112,6 +148,10 @@ final class EmailText {
         return ticket.row() == null
                 ? ticket.sectorName() + ", entrada general"
                 : ticket.sectorName() + ", fila " + ticket.row() + ", asiento " + ticket.number();
+    }
+
+    private static String format(Instant moment) {
+        return WHEN.format(moment);
     }
 
     private static String when(Email email) {

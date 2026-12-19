@@ -30,6 +30,20 @@ class OrderEmails {
         add("refund:" + event.receipt().orderId(), Email.Kind.LATE_REFUND, event.receipt());
     }
 
+    @EventListener
+    void on(OrderEvents.Cancelled event) {
+        add("cancellation:" + event.receipt().orderId(), Email.Kind.CANCELLATION, event.receipt());
+    }
+
+    /** One per new date, so a second change is told too. */
+    @EventListener
+    void on(OrderEvents.Rescheduled event) {
+        OrderEvents.Receipt receipt = event.receipt();
+        String key = "reschedule:" + receipt.orderId() + ":" + receipt.startsAt().getEpochSecond();
+        outbox.add(key, email(Email.Kind.RESCHEDULE, receipt)
+                .rescheduled(event.previousStartsAt(), event.refundUntil()));
+    }
+
     /** One resend per order per minute, so the button cannot be used to flood a mailbox. */
     @EventListener
     void on(OrderEvents.ResendRequested event) {
@@ -42,15 +56,17 @@ class OrderEmails {
     }
 
     private void add(String key, Email.Kind kind, OrderEvents.Receipt receipt) {
-        outbox.add(key, new Email(
-                UUID.randomUUID(),
+        outbox.add(key, email(kind, receipt));
+    }
+
+    private static Email email(Email.Kind kind, OrderEvents.Receipt receipt) {
+        return Email.aboutOrder(
                 kind,
                 receipt.orderId(),
                 receipt.buyerEmail(),
                 receipt.eventName(),
                 receipt.venueLabel(),
                 receipt.startsAt(),
-                receipt.total(),
-                null));
+                receipt.total());
     }
 }

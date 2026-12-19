@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +23,7 @@ import com.ticking.payments.api.PaymentRefusedException;
 import com.ticking.payments.api.PaymentUnavailableException;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,11 +32,16 @@ class MercadoPagoPaymentGatewayTest {
 
     private final PaymentClient payments = mock(PaymentClient.class);
     private final PaymentRefundClient refunds = mock(PaymentRefundClient.class);
-    private final MercadoPagoPaymentGateway gateway = new MercadoPagoPaymentGateway(payments, refunds, "");
+    private final UUID sellerId = UUID.randomUUID();
+    private final MercadoPagoPaymentGateway gateway = new MercadoPagoPaymentGateway(
+            payments,
+            refunds,
+            seller -> seller.equals(sellerId) ? Optional.of("seller-token") : Optional.empty(),
+            "https://ticking.example/api/payments/webhooks/mercadopago");
     private final UUID orderId = UUID.randomUUID();
 
     @Test
-    void sendsTheTotalInPesosWithTheOrderAsIdempotencyKey() throws Exception {
+    void chargesTheSellerWithTheServiceFeeAndTheOrderAsIdempotencyKey() throws Exception {
         Payment created = payment("approved");
         when(payments.create(any(PaymentCreateRequest.class), any(MPRequestOptions.class)))
                 .thenReturn(created);
@@ -46,7 +54,9 @@ class MercadoPagoPaymentGatewayTest {
         assertThat(body.getValue().getTransactionAmount()).isEqualByComparingTo("11000.00");
         assertThat(body.getValue().getInstallments()).isEqualTo(1);
         assertThat(body.getValue().getExternalReference()).isEqualTo(orderId.toString());
-        assertThat(body.getValue().getNotificationUrl()).isNull();
+        assertThat(body.getValue().getApplicationFee()).isEqualByComparingTo("1000.00");
+        assertThat(body.getValue().getNotificationUrl()).endsWith("?seller=" + sellerId);
+        assertThat(options.getValue().getAccessToken()).isEqualTo("seller-token");
         assertThat(options.getValue().getCustomHeaders()).containsEntry("X-Idempotency-Key", orderId.toString());
         assertThat(result.amount()).isEqualTo(1_100_000);
         assertThat(result.orderId()).isEqualTo(orderId);
@@ -84,17 +94,34 @@ class MercadoPagoPaymentGatewayTest {
         MPApiException alreadyRefunded = answer(400);
         Payment refunded = payment("refunded");
         when(refunds.refund(anyLong(), any(MPRequestOptions.class))).thenThrow(alreadyRefunded);
-        when(payments.get(42L)).thenReturn(refunded);
+        when(payments.get(eq(42L), any(MPRequestOptions.class))).thenReturn(refunded);
 
-        gateway.refund("42", 1_100_000);
+        gateway.refund(sellerId, "42", 1_100_000);
 
-        verify(payments).get(42L);
+        ArgumentCaptor<MPRequestOptions> options = ArgumentCaptor.forClass(MPRequestOptions.class);
+        verify(refunds).refund(eq(42L), options.capture());
+        assertThat(options.getValue().getAccessToken()).isEqualTo("seller-token");
+        verify(payments).get(eq(42L), any(MPRequestOptions.class));
+    }
+
+    @Test
+    void aSellerWithoutAConnectionCannotBeCharged() {
+        PaymentGateway.NewPayment unknown = new PaymentGateway.NewPayment(
+                orderId, UUID.randomUUID(), 1_100_000, 100_000, "buyer@example.com", "Tickets",
+                new PaymentGateway.Card("token", "visa", "1", "DNI", "12345678"), null);
+
+        assertThatThrownBy(() -> gateway.create(unknown)).isInstanceOf(PaymentRefusedException.class);
+        assertThatThrownBy(() -> gateway.find(UUID.randomUUID(), "42"))
+                .isInstanceOf(PaymentUnavailableException.class);
+        verifyNoInteractions(payments);
     }
 
     private PaymentGateway.NewPayment request() {
         return new PaymentGateway.NewPayment(
                 orderId,
+                sellerId,
                 1_100_000,
+                100_000,
                 "buyer@example.com",
                 "Tickets",
                 new PaymentGateway.Card("token", "visa", "1", "DNI", "12345678"),

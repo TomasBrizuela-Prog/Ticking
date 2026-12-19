@@ -4,8 +4,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -135,6 +137,46 @@ public class HoldStore {
                 .params(performanceId, viewerId == null ? null : viewerId.toString())
                 .query(String.class)
                 .list());
+    }
+
+    /** Price zone by seat, of those sold or held; {@code unknown} stands for an unrecorded zone. */
+    public Map<String, String> takenPlaces(UUID performanceId, String unknown) {
+        Map<String, String> places = new HashMap<>();
+        jdbc.sql("""
+                        select c.seat_id, coalesce(c.zone_id, ?) as zone_id
+                        from seat_claims c join holds h on h.id = c.hold_id
+                        where c.performance_id = ?
+                          and (h.status = 'SOLD' or (h.status = 'ACTIVE' and h.expires_at > now()))
+                        """)
+                .params(unknown, performanceId)
+                .query((row, index) -> places.put(row.getString("seat_id"), row.getString("zone_id")))
+                .list();
+        return places;
+    }
+
+    /** How many places of a performance a user already bought and keeps. */
+    public int boughtBy(UUID userId, UUID performanceId) {
+        return jdbc.sql("""
+                        select count(*) from seat_claims c join holds h on h.id = c.hold_id
+                        where h.user_id = ? and c.performance_id = ? and h.status = 'SOLD'
+                        """)
+                .params(userId, performanceId)
+                .query(Integer.class)
+                .single();
+    }
+
+    /** Frees every active hold of a performance that is not being paid. */
+    public void releaseUnpaid(UUID performanceId) {
+        jdbc.sql("""
+                        with released as (
+                            update holds set status = 'RELEASED'
+                            where performance_id = ? and status = 'ACTIVE' and not in_payment
+                            returning id
+                        )
+                        delete from seat_claims where hold_id in (select id from released)
+                        """)
+                .param(performanceId)
+                .update();
     }
 
     private List<ClaimedSeat> seatsOf(UUID holdId) {

@@ -38,10 +38,11 @@ record EventDraft(
         @NotNull @Pattern(regexp = "draft|published") String status,
         @JsonFormat(pattern = "HH:mm") LocalTime doorsOpen,
         @Size(max = 200) String address,
-        @Min(0) @Max(99) Integer minimumAge) {
+        @Min(0) @Max(99) Integer minimumAge,
+        @Min(1) @Max(20) Integer purchaseLimit) {
 
     /** Organizers type dates and times as they are in Argentina. */
-    private static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
+    static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
 
     EventEditor.Changes toChanges() {
         return new EventEditor.Changes(
@@ -58,7 +59,8 @@ record EventDraft(
                 EventStatus.valueOf(status.toUpperCase(Locale.ROOT)),
                 doorsOpen,
                 address,
-                minimumAge);
+                minimumAge,
+                purchaseLimit == null ? Event.DEFAULT_PURCHASE_LIMIT : purchaseLimit);
     }
 
     static EventDraft of(Event event) {
@@ -69,6 +71,7 @@ record EventDraft(
                 event.getDescription(),
                 FlyerUrls.url(event.getFlyer()),
                 event.sortedPerformances().stream()
+                        .filter(performance -> !performance.isCancelled())
                         .map(performance -> ZonedDateTime.ofInstant(performance.startsAt(), ZONE))
                         .map(time -> new Performance(time.toLocalDate(), time.toLocalTime()))
                         .toList(),
@@ -80,7 +83,8 @@ record EventDraft(
                 event.getStatus().name().toLowerCase(Locale.ROOT),
                 event.getDoorsOpen(),
                 event.getAddress(),
-                event.getMinimumAge());
+                event.getMinimumAge(),
+                event.getPurchaseLimit());
     }
 
     record Performance(@NotNull LocalDate date, @NotNull @JsonFormat(pattern = "HH:mm") LocalTime time) {}

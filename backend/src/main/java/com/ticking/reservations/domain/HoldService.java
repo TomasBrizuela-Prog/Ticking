@@ -2,6 +2,7 @@ package com.ticking.reservations.domain;
 
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.catalog.api.EventDirectory.EventOnSale;
+import com.ticking.payments.api.SellerDirectory;
 import com.ticking.shared.api.ApiException;
 import com.ticking.venues.api.SeatMap;
 import com.ticking.venues.api.VenueDirectory;
@@ -24,26 +25,33 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Takes seats for a buyer while they pay. */
+/**
+ * Takes seats for a buyer while they pay. An account may have up to the event's purchase limit for
+ * each performance, counting what it already bought and what it holds.
+ */
 @Service
 public class HoldService {
 
-    public static final int MAX_SEATS = 8;
+    /** The highest purchase limit an event may set. */
+    public static final int MAX_SEATS = 20;
     private static final String STANDING = ":standing:";
 
     private final HoldStore holds;
     private final EventDirectory events;
     private final VenueDirectory venues;
+    private final SellerDirectory sellers;
     private final Duration holdDuration;
 
     public HoldService(
             HoldStore holds,
             EventDirectory events,
             VenueDirectory venues,
+            SellerDirectory sellers,
             @Value("${ticking.reservations.hold-duration:10m}") Duration holdDuration) {
         this.holds = holds;
         this.events = events;
         this.venues = venues;
+        this.sellers = sellers;
         this.holdDuration = holdDuration;
     }
 
@@ -62,9 +70,10 @@ public class HoldService {
                     .filter(hold -> hold.isActiveAt(Instant.now()))
                     .orElseThrow(() -> new ApiException(HttpStatus.GONE, "That hold has expired."));
         }
-        requireValid(selection);
+        int places = requireValid(selection);
         EventOnSale event = onSale(eventId);
         requirePerformance(event, performanceId);
+        requireSellable(event);
         SeatMap seatMap = seatMap(event);
 
         holds.releaseExpired(performanceId);
@@ -72,6 +81,8 @@ public class HoldService {
             requireNotInPayment(previous);
             holds.release(previous.id());
         });
+        // After releasing: a hold being sold right now is waited for, and then counted.
+        requireWithinLimit(event, userId, performanceId, places);
         UUID holdId = UUID.randomUUID();
         holds.insert(holdId, userId, eventId, performanceId, idempotencyKey, Instant.now().plus(holdDuration));
         Claims claims = new Claims(holdId, performanceId, event);
@@ -80,7 +91,8 @@ public class HoldService {
         return holds.find(holdId).orElseThrow();
     }
 
-    private static void requireValid(Selection selection) {
+    /** Returns how many places are asked for. */
+    private static int requireValid(Selection selection) {
         List<String> seatIds = selection.seatIds();
         List<StandingRequest> standing = selection.standing();
         int places = seatIds.size()
@@ -90,6 +102,27 @@ public class HoldService {
         boolean empty = standing.stream().anyMatch(request -> request.quantity() < 1);
         if (places < 1 || places > MAX_SEATS || repeated || empty) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Choose between 1 and " + MAX_SEATS + " places.");
+        }
+        return places;
+    }
+
+    private void requireSellable(EventOnSale event) {
+        if (!sellers.canSell(event.organizationId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Ticket sales of this event are paused.");
+        }
+    }
+
+    /**
+     * The user's previous hold of the performance is replaced, so only what was bought is added.
+     * The lock of {@link #create} keeps two requests of one user from passing at once.
+     */
+    private void requireWithinLimit(EventOnSale event, UUID userId, UUID performanceId, int places) {
+        int bought = holds.boughtBy(userId, performanceId);
+        if (bought + places > event.purchaseLimit()) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "You can buy up to " + event.purchaseLimit() + " tickets per performance with your account"
+                            + (bought == 0 ? "." : ", and you already bought " + bought + "."));
         }
     }
 

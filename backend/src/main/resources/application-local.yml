@@ -27,6 +27,8 @@ ticking:
       secret-key: ticking-local
   payments:
     gateway: ${TICKING_PAYMENTS_GATEWAY:simulated}
+    # "local-development-key-not-secret" in base64. Only for this profile.
+    encryption-key: ${TICKING_ENCRYPTION_KEY:bG9jYWwtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=}
   auth:
     jwt-secret: ${TICKING_JWT_SECRET:local-development-secret-not-for-production}
     # Plain HTTP on localhost.

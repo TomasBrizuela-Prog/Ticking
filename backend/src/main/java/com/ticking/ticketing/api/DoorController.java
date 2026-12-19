@@ -4,6 +4,7 @@ import com.ticking.auth.api.UserScope;
 import com.ticking.ticketing.domain.Ticket;
 import com.ticking.ticketing.domain.TicketCodes;
 import com.ticking.ticketing.domain.TicketStore;
+import com.ticking.ticketing.domain.TransferStore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -30,6 +31,7 @@ class DoorController {
 
     private final TicketStore tickets;
     private final TicketCodes codes;
+    private final TransferStore transfers;
     private final UserScope scope;
 
     @PostMapping("/api/staff/events/{eventId}/validations")
@@ -46,8 +48,13 @@ class DoorController {
         if (!ticket.eventId().equals(eventId)) {
             return new ValidationResponse("wrongEvent", "Es para " + ticket.eventName());
         }
+        if (ticket.cancelled()) {
+            return new ValidationResponse("invalid", "La función se canceló");
+        }
         if (ticket.voided()) {
-            return new ValidationResponse("invalid", "Se reembolsó");
+            boolean transferred = transfers.completedOf(ticket.id()).isPresent();
+            return new ValidationResponse(
+                    "invalid", transferred ? "Se transfirió: este código ya no vale" : "Se reembolsó");
         }
         // The door can be opened for one performance: tickets for another one stay outside.
         if (request.performanceId() != null && !ticket.performanceId().equals(request.performanceId())) {

@@ -16,7 +16,7 @@ public record EventResponse(
         List<Item> performances,
         String status) {
 
-    record Item(UUID id, Instant startsAt) {}
+    record Item(UUID id, Instant startsAt, boolean cancelled) {}
 
     static EventResponse of(Event event) {
         return new EventResponse(
@@ -26,8 +26,10 @@ public record EventResponse(
                 event.getVenueName(),
                 event.getStartsAt(),
                 event.sortedPerformances().stream()
-                        .map(performance -> new Item(performance.id(), performance.startsAt()))
+                        .map(performance -> new Item(performance.id(), performance.startsAt(), performance.isCancelled()))
                         .toList(),
-                event.getStatus().name().toLowerCase(Locale.ROOT));
+                event.getCancelledAt() != null
+                        ? "cancelled"
+                        : event.getStatus().name().toLowerCase(Locale.ROOT));
     }
 }

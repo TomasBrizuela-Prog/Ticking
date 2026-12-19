@@ -60,11 +60,14 @@ public class EventDirectory {
                         .toList(),
                 event.getPrices().stream()
                         .map(price -> new Price(price.zoneId(), price.zoneName(), price.finalPrice()))
-                        .collect(Collectors.toMap(Price::zoneId, Function.identity())));
+                        .collect(Collectors.toMap(Price::zoneId, Function.identity())),
+                event.getOrganizationId(),
+                event.getPurchaseLimit());
     }
 
     private static List<Performance> performancesOf(Event event) {
         return event.sortedPerformances().stream()
+                .filter(performance -> !performance.isCancelled())
                 .map(performance -> new Performance(performance.id(), performance.startsAt()))
                 .toList();
     }
@@ -82,7 +85,9 @@ public class EventDirectory {
             String venueId,
             String venueLabel,
             List<Performance> performances,
-            Map<String, Price> prices) {
+            Map<String, Price> prices,
+            UUID organizationId,
+            int purchaseLimit) {
 
         public Optional<Performance> performance(UUID performanceId) {
             return performances.stream()

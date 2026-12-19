@@ -3,6 +3,7 @@ package com.ticking.ticketing.api;
 import com.ticking.shared.api.ApiException;
 import com.ticking.ticketing.domain.Ticket;
 import com.ticking.ticketing.domain.TicketStore;
+import com.ticking.ticketing.domain.TransferStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TicketIssuer {
 
     private final TicketStore tickets;
+    private final TransferStore transfers;
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void issue(PaidOrder order) {
@@ -38,7 +40,9 @@ public class TicketIssuer {
                 order.venueLabel(),
                 order.startsAt(),
                 null,
-                false)));
+                false,
+                false,
+                null)));
     }
 
     /** Voids the tickets of a refunded order. Fails if someone already got in with one of them. */
@@ -54,6 +58,12 @@ public class TicketIssuer {
     @Transactional(propagation = Propagation.MANDATORY)
     public void voidReturnedTickets(UUID orderId) {
         tickets.voidOrder(orderId);
+    }
+
+    /** Whether the buyer still has every ticket of the order, so they may ask for a refund. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean allStillWith(UUID orderId, UUID userId) {
+        return tickets.allStillWith(orderId, userId) && !transfers.anyPendingOfOrder(orderId);
     }
 
     public record PaidOrder(

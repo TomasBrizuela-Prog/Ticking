@@ -40,28 +40,34 @@ class SimulatedPaymentGateway implements PaymentGateway {
         // The order id is the idempotency key, so it also names the payment.
         String id = "sim-" + request.orderId();
         payments.computeIfAbsent(id, key -> new Simulated(
-                new Payment(id, request.orderId(), outcome(request), detail(request), request.amount()),
+                new Payment(
+                        id,
+                        request.orderId(),
+                        outcome(request),
+                        detail(request),
+                        request.amount(),
+                        request.sellerId()),
                 Instant.now()));
-        return find(id).orElseThrow();
+        return find(request.sellerId(), id).orElseThrow();
     }
 
     @Override
-    public Optional<Payment> find(String paymentId) {
+    public Optional<Payment> find(UUID sellerId, String paymentId) {
         return Optional.ofNullable(payments.get(paymentId)).map(this::current);
     }
 
     @Override
-    public List<Payment> findByOrder(UUID orderId) {
-        return find("sim-" + orderId).map(List::of).orElse(List.of());
+    public List<Payment> findByOrder(UUID sellerId, UUID orderId) {
+        return find(sellerId, "sim-" + orderId).map(List::of).orElse(List.of());
     }
 
     @Override
-    public void cancel(String paymentId) {
+    public void cancel(UUID sellerId, String paymentId) {
         change(paymentId, Status.CANCELLED);
     }
 
     @Override
-    public void refund(String paymentId, long amount) {
+    public void refund(UUID sellerId, String paymentId, long amount) {
         // No money was moved, so there is nothing to give back.
         change(paymentId, Status.REFUNDED);
     }
@@ -70,7 +76,8 @@ class SimulatedPaymentGateway implements PaymentGateway {
         payments.computeIfPresent(paymentId, (id, simulated) -> {
             Payment payment = simulated.payment();
             return new Simulated(
-                    new Payment(id, payment.orderId(), status, null, payment.amount()), simulated.createdAt());
+                    new Payment(id, payment.orderId(), status, null, payment.amount(), payment.sellerId()),
+                    simulated.createdAt());
         });
     }
 
@@ -79,7 +86,13 @@ class SimulatedPaymentGateway implements PaymentGateway {
         boolean done = payment.status() == Status.PENDING
                 && !simulated.createdAt().plus(pendingFor).isAfter(Instant.now());
         return done
-                ? new Payment(payment.id(), payment.orderId(), Status.APPROVED, "accredited", payment.amount())
+                ? new Payment(
+                        payment.id(),
+                        payment.orderId(),
+                        Status.APPROVED,
+                        "accredited",
+                        payment.amount(),
+                        payment.sellerId())
                 : payment;
     }
 

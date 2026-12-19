@@ -4,6 +4,8 @@ import com.ticking.auth.api.UserScope;
 import com.ticking.orders.domain.Order;
 import com.ticking.orders.domain.OrderService;
 import com.ticking.orders.domain.PaymentCheckout;
+import com.ticking.orders.domain.RefundQueue;
+import com.ticking.payments.api.SellerDirectory;
 import com.ticking.payments.api.PaymentGateway;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -36,23 +38,25 @@ class OrderController {
 
     private final OrderService orders;
     private final PaymentCheckout checkout;
+    private final RefundQueue refunds;
+    private final SellerDirectory sellers;
     private final UserScope scope;
 
     @PostMapping
     OrderResponse create(@Valid @RequestBody OrderRequest request, Authentication authentication) {
-        return OrderResponse.of(orders.create(scope.userId(authentication), request.holdId()));
+        return response(orders.create(scope.userId(authentication), request.holdId()));
     }
 
     @GetMapping("/mine")
     List<OrderResponse> mine(Authentication authentication) {
         return orders.paidBy(scope.userId(authentication)).stream()
-                .map(OrderResponse::of)
+                .map(this::response)
                 .toList();
     }
 
     @GetMapping("/{id}")
     OrderResponse get(@PathVariable("id") UUID id, Authentication authentication) {
-        return OrderResponse.of(orders.get(scope.userId(authentication), id));
+        return response(orders.get(scope.userId(authentication), id));
     }
 
     @PostMapping("/{id}/payment")
@@ -60,13 +64,27 @@ class OrderController {
             @PathVariable("id") UUID id,
             @Valid @RequestBody PaymentRequest request,
             Authentication authentication) {
-        return OrderResponse.of(checkout.pay(scope.userId(authentication), id, request.toRequest()));
+        return response(checkout.pay(scope.userId(authentication), id, request.toRequest()));
     }
 
     /** Asks the provider how a payment in process is going. */
     @PostMapping("/{id}/verification")
     OrderResponse verify(@PathVariable("id") UUID id, Authentication authentication) {
-        return OrderResponse.of(checkout.verify(scope.userId(authentication), id));
+        return response(checkout.verify(scope.userId(authentication), id));
+    }
+
+    /** Money back for a performance that changed its date, within the window. */
+    @PostMapping("/{id}/refund-request")
+    OrderResponse requestRefund(@PathVariable("id") UUID id, Authentication authentication) {
+        UUID userId = scope.userId(authentication);
+        orders.requestRefund(userId, id);
+        // Done right away when it can be; the queue retries otherwise.
+        refunds.process(id);
+        return response(orders.get(userId, id));
+    }
+
+    private OrderResponse response(Order order) {
+        return OrderResponse.of(order, sellers.publicKey(order.organizationId()).orElse(null));
     }
 
     @PostMapping("/{id}/resend")
@@ -125,9 +143,16 @@ class OrderController {
             BigDecimal amount,
             String status,
             String paymentDetail,
-            long expiresAt) {
+            long expiresAt,
+            // Set while the buyer may ask for the money back.
+            Instant refundableUntil,
+            // The seller's key the card form is drawn with; null when payments are simulated.
+            String paymentPublicKey) {
 
-        static OrderResponse of(Order order) {
+        static OrderResponse of(Order order, String publicKey) {
+            boolean refundable = order.status() == Order.Status.PAID
+                    && order.refundUntil() != null
+                    && order.refundUntil().isAfter(Instant.now());
             return new OrderResponse(
                     order.id(),
                     order.holdId(),
@@ -146,7 +171,9 @@ class OrderController {
                     BigDecimal.valueOf(order.total(), 2),
                     order.status().name().toLowerCase(Locale.ROOT),
                     order.payment().detail(),
-                    order.expiresAt().toEpochMilli());
+                    order.expiresAt().toEpochMilli(),
+                    refundable ? order.refundUntil() : null,
+                    publicKey);
         }
     }
 

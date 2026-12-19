@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 /** Payments through Mercado Pago's Payments API, with their official SDK. */
 class MercadoPagoPaymentGateway implements PaymentGateway {
@@ -29,11 +30,17 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
 
     private final PaymentClient payments;
     private final PaymentRefundClient refunds;
+    private final Function<UUID, Optional<String>> sellerTokens;
     private final String notificationUrl;
 
-    MercadoPagoPaymentGateway(PaymentClient payments, PaymentRefundClient refunds, String notificationUrl) {
+    MercadoPagoPaymentGateway(
+            PaymentClient payments,
+            PaymentRefundClient refunds,
+            Function<UUID, Optional<String>> sellerTokens,
+            String notificationUrl) {
         this.payments = payments;
         this.refunds = refunds;
+        this.sellerTokens = sellerTokens;
         this.notificationUrl = notificationUrl;
     }
 
@@ -43,13 +50,21 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
     }
 
     @Override
+    public boolean requiresSellerAccount() {
+        return true;
+    }
+
+    @Override
     public Payment create(NewPayment request) {
         Card card = request.card();
         if (card == null) {
             throw new PaymentRefusedException("A card is required.");
         }
+        String token = sellerTokens.apply(request.sellerId())
+                .orElseThrow(() -> new PaymentRefusedException("The seller is not connected."));
         PaymentCreateRequest body = PaymentCreateRequest.builder()
                 .transactionAmount(toPesos(request.amount()))
+                .applicationFee(request.applicationFee() > 0 ? toPesos(request.applicationFee()) : null)
                 .token(card.token())
                 .paymentMethodId(card.paymentMethodId())
                 .issuerId(card.issuerId())
@@ -57,14 +72,15 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
                 .installments(1)
                 .description(request.description())
                 .externalReference(request.orderId().toString())
-                .notificationUrl(notificationUrl.isBlank() ? null : notificationUrl)
+                .notificationUrl(notificationUrlFor(request.sellerId()))
                 .payer(PaymentPayerRequest.builder()
                         .email(request.buyerEmail())
                         .identification(identification(card))
                         .build())
                 .build();
         try {
-            return toPayment(payments.create(body, idempotent(request.orderId().toString())));
+            return toPayment(
+                    payments.create(body, options(token, request.orderId().toString())), request.sellerId());
         } catch (MPApiException exception) {
             int code = exception.getStatusCode();
             if (code >= 400 && code < 500 && !UNKNOWN_OUTCOME.contains(code)) {
@@ -77,13 +93,13 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public Optional<Payment> find(String paymentId) {
+    public Optional<Payment> find(UUID sellerId, String paymentId) {
         Long id = numericId(paymentId);
         if (id == null) {
             return Optional.empty();
         }
         try {
-            return Optional.of(toPayment(payments.get(id)));
+            return Optional.of(toPayment(payments.get(id, options(tokenOf(sellerId), null)), sellerId));
         } catch (MPApiException exception) {
             if (exception.getStatusCode() == 404) {
                 return Optional.empty();
@@ -95,15 +111,15 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public List<Payment> findByOrder(UUID orderId) {
+    public List<Payment> findByOrder(UUID sellerId, UUID orderId) {
         MPSearchRequest search = MPSearchRequest.builder()
                 .filters(Map.of("external_reference", orderId.toString()))
                 .limit(10)
                 .offset(0)
                 .build();
         try {
-            return payments.search(search).getResults().stream()
-                    .map(MercadoPagoPaymentGateway::toPayment)
+            return payments.search(search, options(tokenOf(sellerId), null)).getResults().stream()
+                    .map(payment -> toPayment(payment, sellerId))
                     .toList();
         } catch (MPApiException | MPException exception) {
             throw unavailable(exception);
@@ -111,34 +127,36 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public void cancel(String paymentId) {
+    public void cancel(UUID sellerId, String paymentId) {
         try {
-            payments.cancel(numericId(paymentId), idempotent("cancel-" + paymentId));
+            payments.cancel(numericId(paymentId), options(tokenOf(sellerId), "cancel-" + paymentId));
         } catch (MPApiException | MPException exception) {
             throw unavailable(exception);
         }
     }
 
     @Override
-    public void refund(String paymentId, long amount) {
+    public void refund(UUID sellerId, String paymentId, long amount) {
         try {
-            refunds.refund(numericId(paymentId), idempotent("refund-" + paymentId));
+            // Omitting the amount refunds everything, and the fee goes back in the same proportion.
+            refunds.refund(numericId(paymentId), options(tokenOf(sellerId), "refund-" + paymentId));
         } catch (MPApiException | MPException exception) {
             // Refunding twice is an error for them; it is done all the same.
-            boolean done = find(paymentId).map(payment -> payment.status() == Status.REFUNDED).orElse(false);
+            boolean done = find(sellerId, paymentId).map(payment -> payment.status() == Status.REFUNDED).orElse(false);
             if (!done) {
                 throw unavailable(exception);
             }
         }
     }
 
-    static Payment toPayment(com.mercadopago.resources.payment.Payment payment) {
+    static Payment toPayment(com.mercadopago.resources.payment.Payment payment, UUID sellerId) {
         return new Payment(
                 String.valueOf(payment.getId()),
                 orderId(payment.getExternalReference()),
                 status(payment.getStatus()),
                 payment.getStatusDetail(),
-                payment.getTransactionAmount().movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact());
+                payment.getTransactionAmount().movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact(),
+                sellerId);
     }
 
     /** Anything not final, including statuses added later, counts as still in process. */
@@ -166,8 +184,25 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
                 .build();
     }
 
-    private static MPRequestOptions idempotent(String key) {
-        return MPRequestOptions.builder().customHeaders(Map.of(IDEMPOTENCY_HEADER, key)).build();
+    private String tokenOf(UUID sellerId) {
+        return sellerTokens.apply(sellerId)
+                .orElseThrow(() -> new PaymentUnavailableException("The seller is not connected.", null));
+    }
+
+    /** The notification says whose payment it is, so it can be read with that account. */
+    private String notificationUrlFor(UUID sellerId) {
+        if (notificationUrl.isBlank()) {
+            return null;
+        }
+        return notificationUrl + (notificationUrl.contains("?") ? "&" : "?") + "seller=" + sellerId;
+    }
+
+    private static MPRequestOptions options(String accessToken, String idempotencyKey) {
+        return MPRequestOptions.builder()
+                .accessToken(accessToken)
+                .customHeaders(
+                        idempotencyKey == null ? Map.of() : Map.of(IDEMPOTENCY_HEADER, idempotencyKey))
+                .build();
     }
 
     private static UUID orderId(String externalReference) {
