@@ -1,0 +1,82 @@
+package com.ticking.shared;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ticking.ApiTest;
+import com.ticking.auth.domain.User;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@TestPropertySource(
+        properties = {
+            "ticking.rate-limit.enabled=true",
+            "ticking.rate-limit.rules.login.per-ip=5",
+            "ticking.rate-limit.rules.login.per-account=3",
+            "ticking.rate-limit.rules.login.window=1m",
+            "ticking.rate-limit.rules.hold.per-ip=100",
+            "ticking.rate-limit.rules.hold.per-account=2",
+            "ticking.rate-limit.rules.hold.window=1m"
+        })
+class RateLimitTests extends ApiTest {
+
+    @Test
+    void oneAccountIsLimitedFromAnyAddress() throws Exception {
+        User user = createUser();
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            signInFrom("10.1.0." + attempt, user.getEmail()).andExpect(status().isUnauthorized());
+        }
+
+        ResultActions limited = signInFrom("10.1.0.9", user.getEmail().toUpperCase())
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.status").value(429));
+        // Three a minute: the next one is at most twenty seconds away.
+        long retryAfter = Long.parseLong(limited.andReturn().getResponse().getHeader("Retry-After"));
+        assertThat(retryAfter).isBetween(1L, 20L);
+        // Other accounts are not affected.
+        signInFrom("10.1.0.9", createUser().getEmail()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void oneAddressIsLimitedAcrossAccounts() throws Exception {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            signInFrom("10.2.0.1", UUID.randomUUID() + "@example.com").andExpect(status().isUnauthorized());
+        }
+
+        signInFrom("10.2.0.1", UUID.randomUUID() + "@example.com").andExpect(status().isTooManyRequests());
+        signInFrom("10.2.0.2", UUID.randomUUID() + "@example.com").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void signedInEndpointsCountByAccount() throws Exception {
+        Session first = signIn(createUser());
+        Map<String, Object> hold = Map.of(
+                "eventId", UUID.randomUUID(),
+                "performanceId", UUID.randomUUID(),
+                "seats", java.util.List.of("none"),
+                "idempotencyKey", "key");
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mockMvc.perform(authorized(json(post("/api/holds"), hold), first)).andExpect(status().isNotFound());
+        }
+
+        mockMvc.perform(authorized(json(post("/api/holds"), hold), first)).andExpect(status().isTooManyRequests());
+        mockMvc.perform(authorized(json(post("/api/holds"), hold), signIn(createUser())))
+                .andExpect(status().isNotFound());
+    }
+
+    private ResultActions signInFrom(String address, String email) throws Exception {
+        MockHttpServletRequestBuilder request =
+                json(post("/api/auth/login"), Map.of("email", email, "password", "wrong-password"));
+        return mockMvc.perform(request.with(servlet -> {
+            servlet.setRemoteAddr(address);
+            return servlet;
+        }));
+    }
+}
