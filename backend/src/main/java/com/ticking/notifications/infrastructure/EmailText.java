@@ -110,7 +110,7 @@ final class EmailText {
 
     private static String seat(IssuedTicket ticket) {
         return ticket.row() == null
-                ? ticket.sectorName()
+                ? ticket.sectorName() + ", entrada general"
                 : ticket.sectorName() + ", fila " + ticket.row() + ", asiento " + ticket.number();
     }
 

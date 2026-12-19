@@ -119,6 +119,7 @@ class OrderController {
             String venue,
             Instant startsAt,
             List<SeatResponse> seats,
+            List<Order.StandingPlaces> standing,
             long total,
             long serviceFee,
             BigDecimal amount,
@@ -135,10 +136,11 @@ class OrderController {
                     order.eventName(),
                     order.venueLabel(),
                     order.startsAt(),
-                    order.lines().stream()
+                    order.numberedLines().stream()
                             .map(line -> new SeatResponse(
                                     line.seatId(), line.sectorName(), line.row(), line.number(), line.price()))
                             .toList(),
+                    order.standingPlaces(),
                     order.total(),
                     order.serviceFee(),
                     BigDecimal.valueOf(order.total(), 2),
