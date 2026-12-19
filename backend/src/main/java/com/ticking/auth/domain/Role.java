@@ -22,7 +22,8 @@ public enum Role {
             REPORT_READ_OWN,
             ORDER_READ_OWN,
             ORDER_RESEND_OWN,
-            VENUE_READ)),
+            VENUE_READ,
+            PAYMENT_CONNECT_OWN)),
     ADMIN(EnumSet.allOf(Permission.class));
 
     private static final Set<Permission> BASE =

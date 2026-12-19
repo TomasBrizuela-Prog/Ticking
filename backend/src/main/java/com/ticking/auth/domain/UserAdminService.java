@@ -1,9 +1,11 @@
 package com.ticking.auth.domain;
 
 import com.ticking.shared.api.ApiException;
+import com.ticking.shared.api.AuditLog;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserAdminService {
 
     private final UserRepository users;
+    private final AuditLog audit;
 
     @Transactional(readOnly = true)
     public Page<User> search(String term, int page, int size) {
@@ -32,7 +35,15 @@ public class UserAdminService {
         if (userId.equals(actingUserId) && !roles.contains(Role.ADMIN)) {
             throw new ApiException(HttpStatus.CONFLICT, "You cannot remove your own admin role.");
         }
-        user.replaceRoles(roles);
+        if (!user.getRoles().equals(roles)) {
+            String change = describe(user.getRoles()) + " -> " + describe(roles);
+            user.replaceRoles(roles);
+            audit.record(new AuditLog.Entry(actingUserId, AuditLog.Action.ROLES_CHANGED, "user", userId, change));
+        }
         return user;
+    }
+
+    private static String describe(Set<Role> roles) {
+        return roles.stream().map(Role::name).sorted().collect(Collectors.joining(", "));
     }
 }

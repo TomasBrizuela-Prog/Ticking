@@ -21,7 +21,9 @@ public enum Permission {
     ORDER_REFUND("order:refund"),
     REPORT_READ_ALL("report:read:all"),
     QUEUE_MANAGE("queue:manage"),
-    HOME_CURATE("home:curate");
+    HOME_CURATE("home:curate"),
+    PAYMENT_CONNECT_OWN("payment:connect:own"),
+    AUDIT_READ("audit:read");
 
     private final String value;
 
