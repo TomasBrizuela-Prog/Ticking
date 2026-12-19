@@ -109,6 +109,21 @@ public class SalesStore {
                 .list();
     }
 
+    /** Paid tickets per event since a moment. */
+    public Map<UUID, Integer> soldSince(Instant since) {
+        Map<UUID, Integer> sold = new HashMap<>();
+        jdbc.sql("""
+                        select o.event_id, count(*) as sold
+                        from orders o join order_lines l on l.order_id = o.id
+                        where o.status = 'PAID' and o.paid_at >= :since
+                        group by o.event_id
+                        """)
+                .param("since", Timestamp.from(since))
+                .query((row, index) -> sold.put(row.getObject("event_id", UUID.class), row.getInt("sold")))
+                .list();
+        return sold;
+    }
+
     /** What each order bought, as the back office reads it. */
     public Map<UUID, String> placesOf(Collection<UUID> orderIds) {
         if (orderIds.isEmpty()) {

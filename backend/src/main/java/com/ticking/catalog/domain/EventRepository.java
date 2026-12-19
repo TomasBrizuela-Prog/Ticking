@@ -13,5 +13,5 @@ public interface EventRepository extends JpaRepository<Event, UUID> {
 
     List<Event> findAllByOrderByStartsAt();
 
-    List<Event> findByStatusOrderByStartsAt(EventStatus status);
+    List<Event> findByFlyerStartingWith(String prefix);
 }

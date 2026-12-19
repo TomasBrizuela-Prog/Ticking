@@ -23,11 +23,11 @@ public class EventDirectory {
 
     private final EventRepository events;
 
-    /** Only published events can be sold. */
+    /** Only published events can be sold, and only the performances that have not started. */
     @Transactional(readOnly = true)
     public Optional<EventOnSale> findOnSale(UUID id) {
         return events.findById(id)
-                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+                .filter(event -> event.isOnSaleAt(Instant.now()))
                 .map(EventDirectory::describe);
     }
 
@@ -55,7 +55,9 @@ public class EventDirectory {
                 event.getName(),
                 event.getVenueId(),
                 event.getVenueName() + ", " + event.getCity(),
-                performancesOf(event),
+                performancesOf(event).stream()
+                        .filter(performance -> performance.startsAt().isAfter(Instant.now()))
+                        .toList(),
                 event.getPrices().stream()
                         .map(price -> new Price(price.zoneId(), price.zoneName(), price.finalPrice()))
                         .collect(Collectors.toMap(Price::zoneId, Function.identity())));
