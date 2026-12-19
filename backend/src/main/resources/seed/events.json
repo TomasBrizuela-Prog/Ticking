@@ -81,10 +81,11 @@
         "whenLabel": "Sábado 13 de marzo de 2027, 21 h. Estadio Más Monumental, CABA",
         "bandColor": "#3A1607",
         "titleColor": "#FFB38F"
-      },
-      "featuredRank": 1,
-      "popularRank": 1
-    }
+      }
+    },
+    "doorsOpen": "18:00",
+    "address": "Av. Figueroa Alcorta 7597, Núñez",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000100",
@@ -165,10 +166,11 @@
         "bandColor": "#10133A",
         "titleColor": "#9DE6F2"
       },
-      "highDemand": true,
-      "featuredRank": 2,
-      "popularRank": 2
-    }
+      "highDemand": true
+    },
+    "doorsOpen": "18:00",
+    "address": "Av. Figueroa Alcorta 7597, Núñez",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000101",
@@ -223,9 +225,7 @@
         "whenLabel": "Sábado 6 de marzo de 2027, 21 h. Quality Arena, Córdoba",
         "bandColor": "#4A0E25",
         "titleColor": "#F6B8CB"
-      },
-      "featuredRank": 3,
-      "popularRank": 5
+      }
     }
   },
   {
@@ -306,10 +306,11 @@
         "whenLabel": "Domingo 28 de febrero de 2027, 17 h. Estadio Más Monumental, CABA",
         "bandColor": "#3D060A",
         "titleColor": "#FFA8AD"
-      },
-      "featuredRank": 4,
-      "popularRank": 3
-    }
+      }
+    },
+    "doorsOpen": "18:00",
+    "address": "Av. Figueroa Alcorta 7597, Núñez",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000103",
@@ -364,8 +365,7 @@
         "whenLabel": "Sábado 27 de febrero de 2027, 19 h. Estadio Kempes, Córdoba",
         "bandColor": "#07224F",
         "titleColor": "#9FC0F5"
-      },
-      "popularRank": 4
+      }
     }
   },
   {
@@ -380,29 +380,14 @@
     "startsAt": "2027-02-13T17:00:00.000Z",
     "prices": [
       {
-        "zoneId": "campo",
-        "zoneName": "Campo de pie",
+        "zoneId": "general",
+        "zoneName": "Campo general",
         "basePrice": 5909091
       },
       {
-        "zoneId": "belgrano-alta",
-        "zoneName": "Platea Belgrano alta",
-        "basePrice": 6654545
-      },
-      {
-        "zoneId": "sanmartin-alta",
-        "zoneName": "Platea San Martín alta",
-        "basePrice": 7163636
-      },
-      {
-        "zoneId": "sanmartin-media",
-        "zoneName": "Platea San Martín media",
-        "basePrice": 9336364
-      },
-      {
-        "zoneId": "platea-baja",
-        "zoneName": "Platea baja",
-        "basePrice": 12090909
+        "zoneId": "vip",
+        "zoneName": "Campo VIP",
+        "basePrice": 11818182
       }
     ],
     "presentation": {
@@ -421,9 +406,11 @@
         "whenLabel": "13 y 14 de febrero de 2027. Aeródromo Santa María de Punilla, Córdoba",
         "bandColor": "#14301C",
         "titleColor": "#FFE38A"
-      },
-      "popularRank": 6
-    }
+      }
+    },
+    "doorsOpen": "12:00",
+    "address": "Aeródromo de Santa María de Punilla",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000104",
@@ -473,7 +460,10 @@
         "bandColor": "#240A0E",
         "titleColor": "#F0A0AA"
       }
-    }
+    },
+    "doorsOpen": "20:00",
+    "address": "Av. Corrientes 857, San Nicolás",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000105",
@@ -548,7 +538,10 @@
         "shape": "stripes"
       },
       "highDemand": true
-    }
+    },
+    "doorsOpen": "18:00",
+    "address": "Av. Figueroa Alcorta 7597, Núñez",
+    "minimumAge": 0
   },
   {
     "id": "20000000-0000-0000-0000-000000000106",
