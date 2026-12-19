@@ -127,3 +127,13 @@ Change them under `ticking.rate-limit.rules` in `application.yml`, or switch the
 
 The script creates users `flood-<n>@flood.invalid`, which cannot log in, in the local database. Set
 `TICKING_FLOOD_DATABASE` if the backend uses one other than `ticking`.
+
+## Screenshots
+
+| Waiting room | In line |
+|--------------|---------|
+| ![Waiting room](screenshots/queue/waiting-room.png) | ![Place in the line](screenshots/queue/line.png) |
+
+| Admitted, choosing seats | Admin figures |
+|--------------------------|---------------|
+| ![Seat selection with the time left](screenshots/queue/admitted-seats.png) | ![Queue settings and figures](screenshots/queue/admin-metrics.png) |
