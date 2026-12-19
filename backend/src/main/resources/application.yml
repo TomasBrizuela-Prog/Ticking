@@ -18,9 +18,20 @@ spring:
     redis:
       repositories:
         enabled: false
+      # A Redis that does not answer must be noticed quickly, not waited for.
+      timeout: 2s
+      connect-timeout: 2s
+  task:
+    scheduling:
+      pool:
+        # So that sending mail cannot stall the virtual queue.
+        size: 4
 
 management:
   health:
+    # Without Redis only the queued performances stop selling; the application stays up.
+    redis:
+      enabled: false
     # A mail server that is down delays e-mails; it does not make the application unhealthy.
     mail:
       enabled: false
@@ -45,6 +56,25 @@ ticking:
     dispatch-interval: 5s
   reservations:
     hold-duration: 10m
+  queue:
+    # How often the queues move and their listeners are told.
+    tick-interval: 1s
+    # How long a user who disconnected keeps their place.
+    grace-period: ${TICKING_QUEUE_GRACE_PERIOD:5m}
+    # Signs the admissions. At least 32 characters; defaults to the JWT secret.
+    signing-secret: ${TICKING_QUEUE_SIGNING_SECRET:${ticking.auth.jwt-secret}}
+  rate-limit:
+    enabled: ${TICKING_RATE_LIMIT_ENABLED:true}
+    # Requests allowed in each window, by client address and by account.
+    rules:
+      login: { per-ip: 30, per-account: 10, window: 1m }
+      register: { per-ip: 20, window: 1h }
+      password-reset: { per-ip: 20, per-account: 3, window: 1h }
+      verification-resend: { per-ip: 20, per-account: 3, window: 10m }
+      hold: { per-ip: 300, per-account: 40, window: 1m }
+      order: { per-ip: 100, per-account: 10, window: 1m }
+      payment: { per-ip: 100, per-account: 10, window: 1m }
+      transfer: { per-ip: 60, per-account: 10, window: 1h }
   events:
     # How long buyers of a rescheduled performance may ask for their money back.
     reschedule-refund-window: ${TICKING_RESCHEDULE_REFUND_WINDOW:7d}

@@ -4,6 +4,7 @@ import com.ticking.orders.api.OrderEvents;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentUnavailableException;
 import com.ticking.payments.api.PaymentUpdates;
+import com.ticking.queue.api.QueueGate;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.ticketing.api.TicketIssuer;
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class OrderPayments implements PaymentUpdates {
     private final ObjectProvider<PaymentGateway> gateway;
     private final ApplicationEventPublisher published;
     private final TransactionTemplate transaction;
+    private final QueueGate queue;
 
     @Override
     @Transactional
@@ -114,6 +116,7 @@ public class OrderPayments implements PaymentUpdates {
             return;
         }
         holds.sell(order.holdId());
+        queue.completed(order.userId(), order.performanceId());
         orders.markPaid(order.id(), payment.id(), payment.detail());
         tickets.issue(paidOrder(order));
         published.publishEvent(new OrderEvents.Paid(OrderService.receipt(order)));

@@ -6,6 +6,8 @@ import com.ticking.orders.domain.OrderService;
 import com.ticking.orders.domain.PaymentCheckout;
 import com.ticking.orders.domain.RefundQueue;
 import com.ticking.payments.api.SellerDirectory;
+import com.ticking.queue.api.QueueGate;
+import com.ticking.shared.api.RateLimited;
 import com.ticking.payments.api.PaymentGateway;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,8 +46,12 @@ class OrderController {
     private final UserScope scope;
 
     @PostMapping
-    OrderResponse create(@Valid @RequestBody OrderRequest request, Authentication authentication) {
-        return response(orders.create(scope.userId(authentication), request.holdId()));
+    @RateLimited("order")
+    OrderResponse create(
+            @Valid @RequestBody OrderRequest request,
+            @RequestHeader(name = QueueGate.HEADER, required = false) String admission,
+            Authentication authentication) {
+        return response(orders.create(scope.userId(authentication), request.holdId(), admission));
     }
 
     @GetMapping("/mine")
@@ -60,11 +67,13 @@ class OrderController {
     }
 
     @PostMapping("/{id}/payment")
+    @RateLimited("payment")
     OrderResponse pay(
             @PathVariable("id") UUID id,
             @Valid @RequestBody PaymentRequest request,
+            @RequestHeader(name = QueueGate.HEADER, required = false) String admission,
             Authentication authentication) {
-        return response(checkout.pay(scope.userId(authentication), id, request.toRequest()));
+        return response(checkout.pay(scope.userId(authentication), id, request.toRequest(), admission));
     }
 
     /** Asks the provider how a payment in process is going. */

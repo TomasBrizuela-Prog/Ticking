@@ -5,6 +5,7 @@ import com.ticking.catalog.api.EventDirectory.EventOnSale;
 import com.ticking.orders.api.OrderEvents;
 import com.ticking.payments.api.SellerDirectory;
 import com.ticking.shared.api.AuditLog;
+import com.ticking.queue.api.QueueGate;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.reservations.api.SeatHolds.HeldPurchase;
 import com.ticking.shared.api.ApiException;
@@ -26,6 +27,7 @@ public class OrderService {
 
     private final OrderStore orders;
     private final SeatHolds holds;
+    private final QueueGate queue;
     private final EventDirectory events;
     private final TicketIssuer tickets;
     private final ApplicationEventPublisher published;
@@ -38,12 +40,13 @@ public class OrderService {
      * in which case a new one is created to try again.
      */
     @Transactional
-    public Order create(UUID userId, UUID holdId) {
+    public Order create(UUID userId, UUID holdId, String admission) {
         Order existing = orders.findByHold(holdId).orElse(null);
         if (existing != null) {
             return ownedBy(existing, userId);
         }
         HeldPurchase hold = holds.findActive(holdId, userId).orElseThrow(OrderService::expired);
+        queue.requireAdmission(userId, hold.performanceId(), admission);
         EventOnSale event = events.findOnSale(hold.eventId()).orElseThrow(OrderService::expired);
         EventDirectory.Performance performance =
                 event.performance(hold.performanceId()).orElseThrow(OrderService::expired);
