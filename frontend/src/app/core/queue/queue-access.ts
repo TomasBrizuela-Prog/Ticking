@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal, untracked } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { EVENTS_REPOSITORY } from '../data/repositories';
@@ -49,8 +49,9 @@ export class QueueAccess {
       .map((turn) => turn.token);
   }
 
+  /** Untracked: an effect that writes the turns must not depend on them, or it never ends. */
   private without(performanceId: string): QueueTurn[] {
-    return this.turns().filter((turn) => turn.performanceId !== performanceId);
+    return untracked(this.turns).filter((turn) => turn.performanceId !== performanceId);
   }
 
   private store(turns: QueueTurn[]): void {

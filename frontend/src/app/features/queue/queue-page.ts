@@ -17,6 +17,7 @@ import { VerifyEmailNotice } from '../../core/auth/verify-email-notice';
 import { formatWhen } from '../../core/data/format-when';
 import { EVENTS_REPOSITORY } from '../../core/data/repositories';
 import { QueueAccess } from '../../core/queue/queue-access';
+import { onDay } from '../../core/queue/queue-note';
 import { QUEUE_REPOSITORY, QueueState } from '../../core/queue/queue.repository';
 import { Button } from '../../shared/button/button';
 import { createCountdown } from '../../shared/countdown/countdown';
@@ -81,7 +82,7 @@ export class QueuePage {
   );
   protected readonly opensLabel = computed(() => {
     const opensAt = this.current()?.opensAt;
-    return opensAt ? formatWhen(opensAt) : '';
+    return opensAt ? onDay(opensAt) : '';
   });
 
   protected readonly turn = createCountdown(

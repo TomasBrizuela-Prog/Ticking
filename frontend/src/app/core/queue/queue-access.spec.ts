@@ -1,5 +1,6 @@
 import { provideHttpClient, HttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, convertToParamMap, provideRouter, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -43,6 +44,25 @@ describe('queue turns', () => {
     const hold = http.expectOne('/api/holds');
     expect(hold.request.headers.get(QUEUE_HEADER)).toBe('token-a,token-c');
     hold.flush({ code: 'QUEUE_REQUIRED' }, { status: 403, statusText: 'Forbidden' });
+    expect(access.tokens()).toEqual([]);
+  });
+
+  it('can be forgotten from an effect, which then runs only once', () => {
+    const access = TestBed.inject(QueueAccess);
+    access.admit(turn('a'));
+    let runs = 0;
+    TestBed.runInInjectionContext(() =>
+      effect(() => {
+        // A runaway effect would hang the test: stop feeding it.
+        if (++runs < 5) {
+          access.forget('a');
+        }
+      }),
+    );
+
+    TestBed.tick();
+
+    expect(runs).toBe(1);
     expect(access.tokens()).toEqual([]);
   });
 

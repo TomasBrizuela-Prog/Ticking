@@ -1,10 +1,16 @@
 import { formatWhen } from '../data/format-when';
 import { QueuedPerformance } from './queue.repository';
 
+/** A date in the middle of a sentence: "el sábado 19 de diciembre de 2026, 15.18 h". */
+export function onDay(instant: string): string {
+  const when = formatWhen(instant);
+  return `el ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
+}
+
 /** "Venta con fila virtual", with the opening time while the sale has not opened. */
 export function queueNote(opensAt: string | null, now = Date.now()): string {
   const note = 'Venta con fila virtual';
-  return opensAt && Date.parse(opensAt) > now ? `${note}. Abre ${formatWhen(opensAt)}` : note;
+  return opensAt && Date.parse(opensAt) > now ? `${note}. Abre ${onDay(opensAt)}` : note;
 }
 
 /** The note of each event with a queue, about its performance that opens first. */

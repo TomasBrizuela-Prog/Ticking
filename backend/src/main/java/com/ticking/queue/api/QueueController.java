@@ -4,6 +4,7 @@ import com.ticking.auth.api.UserScope;
 import com.ticking.queue.domain.QueueBroadcaster;
 import com.ticking.queue.domain.QueueService;
 import com.ticking.queue.domain.QueueState;
+import java.io.IOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -59,4 +61,8 @@ class QueueController {
     void leave(@PathVariable("performanceId") UUID performanceId, Authentication authentication) {
         queue.leave(scope.userId(authentication), performanceId);
     }
+
+    /** A buyer closing the page breaks the stream: there is nobody to answer and nothing to log. */
+    @ExceptionHandler(IOException.class)
+    void streamClosed() {}
 }
