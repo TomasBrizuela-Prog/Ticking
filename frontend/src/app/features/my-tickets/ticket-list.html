@@ -28,7 +28,15 @@
                         }
                       </span>
                     </span>
-                    <span class="open">Ver QR</span>
+                    <span class="open">
+                      @if (ticket.cancelled) {
+                        Cancelada
+                      } @else if (ticket.pendingTransferTo) {
+                        Transferencia pendiente
+                      } @else {
+                        Ver QR
+                      }
+                    </span>
                   </a>
                 </li>
               }

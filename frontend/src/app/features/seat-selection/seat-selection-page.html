@@ -33,7 +33,7 @@
           <button
             type="button"
             aria-label="Una entrada más"
-            [disabled]="store.quantity() >= maxQuantity"
+            [disabled]="store.quantity() >= store.maxQuantity()"
             (click)="store.setQuantity(store.quantity() + 1)"
           >
             +

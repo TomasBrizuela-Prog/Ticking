@@ -32,6 +32,7 @@ import { Price } from '../../shared/price/price';
 import { miniMapPlan } from './mini-map-shapes';
 import { availabilityLevel, buildPriceBoard, PriceCell } from './price-board';
 import { StandingCard } from './standing-card';
+import { MAX_QUANTITY, purchaseLimitMessage } from '../seat-selection/seat-selection.store';
 import { VenueMiniMap } from './venue-mini-map';
 
 const PERFORMANCE_STATUS = {
@@ -44,11 +45,20 @@ const ZONE_STATUS = { available: 'Disponible', low: 'Quedan pocas', soldOut: 'Ag
 const TAKEN_MESSAGE = 'No quedan tantos lugares. Actualizamos la disponibilidad.';
 const FAILED_MESSAGE = 'No pudimos iniciar la compra. Probá de nuevo.';
 
+function purchaseError(error: unknown, limit: number): string {
+  const code = error instanceof DataError ? error.code : null;
+  if (code === 'PURCHASE_LIMIT') {
+    return purchaseLimitMessage(limit);
+  }
+  return code === 'SEAT_UNAVAILABLE' ? TAKEN_MESSAGE : FAILED_MESSAGE;
+}
+
 interface PerformanceRow {
   id: string;
   when: string;
   status: string;
   level: AvailabilityLevel;
+  cancelled: boolean;
 }
 
 interface Loaded {
@@ -130,11 +140,18 @@ export class EventDetail {
   protected readonly performances = computed<PerformanceRow[]>(
     () =>
       this.ready()?.availability.map(({ performanceId, startsAt, capacity, available }) => {
-        const level = availabilityLevel(available, capacity);
-        const status = PERFORMANCE_STATUS[level];
-        return { id: performanceId, when: formatWhen(startsAt), status, level };
+        const cancelled = this.isCancelled(performanceId);
+        const level = cancelled ? 'soldOut' : availabilityLevel(available, capacity);
+        const status = cancelled ? 'Cancelada' : PERFORMANCE_STATUS[level];
+        return { id: performanceId, when: formatWhen(startsAt), status, level, cancelled };
       }) ?? [],
   );
+
+  private isCancelled(performanceId: string): boolean {
+    const event = this.ready()?.event;
+    const performance = event?.performances.find((item) => item.id === performanceId);
+    return !!(event?.cancelled || performance?.cancelled);
+  }
 
   /** The one in the address, or else the first with places left. */
   protected readonly selectedId = linkedSignal(() => {
@@ -227,8 +244,7 @@ export class EventDetail {
         next: (order) => void this.router.navigate(['/checkout', order.id]),
         error: (error: unknown) => {
           this.buying.set(false);
-          const taken = error instanceof DataError && error.code === 'SEAT_UNAVAILABLE';
-          this.message.set(taken ? TAKEN_MESSAGE : FAILED_MESSAGE);
+          this.message.set(purchaseError(error, event.purchaseLimit ?? MAX_QUANTITY));
           this.reload.update((count) => count + 1);
         },
       });

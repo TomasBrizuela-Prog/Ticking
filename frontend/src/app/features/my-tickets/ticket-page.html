@@ -55,8 +55,20 @@
       </dl>
       <div class="perforation" aria-hidden="true"></div>
       <div class="code">
-        <app-qr-code label="Código QR de la entrada" [value]="ticket.token" />
-        <p>Mostralo en la puerta {{ ticket.gate }}. Funciona sin conexión.</p>
+        @if (ticket.cancelled) {
+          <p class="void">
+            La función se canceló: esta entrada ya no vale y te devolvemos el dinero.
+          </p>
+        } @else {
+          <app-qr-code label="Código QR de la entrada" [value]="ticket.token" />
+          <p>
+            {{
+              ticket.used
+                ? 'Esta entrada ya se usó.'
+                : 'Mostralo en la puerta ' + ticket.gate + '. Funciona sin conexión.'
+            }}
+          </p>
+        }
       </div>
     </article>
 
@@ -69,10 +81,12 @@
         Reenviar por mail
       </button>
     </div>
+
+    <app-ticket-actions [ticket]="ticket" (changed)="reload.set(reload() + 1)" />
   } @else if (loading()) {
     <p role="status">Cargando tu entrada…</p>
   } @else {
-    <p>No encontramos esta entrada.</p>
+    <p>No encontramos esta entrada. Si la transferiste, ya no está en tu cuenta.</p>
     <a appButton routerLink="/my-tickets">Ver mis entradas</a>
   }
 </main>

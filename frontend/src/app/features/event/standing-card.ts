@@ -68,12 +68,14 @@ export class StandingCard {
   readonly cell = input.required<PriceCell>();
   /** A purchase is being started. */
   readonly busy = input(false);
+  /** Tickets one account may buy for a performance. */
+  readonly limit = input(MAX_QUANTITY);
 
   readonly buy = output<number>();
 
   protected readonly status = computed(() => STATUS[this.cell().level]);
   protected readonly max = computed(() =>
-    Math.min(MAX_QUANTITY, this.cell().available ?? MAX_QUANTITY),
+    Math.min(this.limit(), this.cell().available ?? this.limit()),
   );
   /** Goes back to one when the zone changes, for instance with another performance. */
   protected readonly quantity = linkedSignal({

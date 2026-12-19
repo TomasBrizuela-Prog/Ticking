@@ -50,7 +50,12 @@
 
   <div class="body inner">
     <div class="main">
-      @if (performances().length > 1) {
+      @if (event.cancelled) {
+        <p class="alert" role="status">
+          Este show fue cancelado. Si compraste entradas, te estamos devolviendo el dinero.
+        </p>
+      }
+      @if (performances().length > 1 || (selected()?.cancelled && !event.cancelled)) {
         <section aria-labelledby="performances-title">
           <h2 id="performances-title" class="senal">Funciones</h2>
           <ul class="performances hoja">
@@ -86,6 +91,7 @@
           <app-standing-card
             [cell]="cell"
             [busy]="buying()"
+            [limit]="event.purchaseLimit ?? 8"
             [class.is-active]="pointedZone() === cell.zoneId"
             (mouseenter)="pointedZone.set(cell.zoneId)"
             (mouseleave)="pointedZone.set(null)"
@@ -171,7 +177,10 @@
         </section>
       }
 
-      <p class="footnote">Precio final por entrada, con cargo incluido.</p>
+      <p class="footnote">
+        Precio final por entrada, con cargo incluido. Hasta {{ event.purchaseLimit ?? 8 }} entradas
+        por persona en cada función.
+      </p>
     </div>
 
     <aside class="side" aria-label="La sala y datos del show">
@@ -216,7 +225,9 @@
   </div>
 
   <ng-template #cta let-variant="variant">
-    @if (soldOut) {
+    @if (selected()?.cancelled) {
+      <span class="sold-out">Cancelado</span>
+    } @else if (soldOut) {
       <span class="sold-out">Agotado</span>
     } @else if (standingOnly()) {
       <button

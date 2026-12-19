@@ -23,6 +23,7 @@ import {
   SeatInventory,
 } from '../../core/data/models';
 import {
+  DataError,
   EVENTS_REPOSITORY,
   INVENTORY_REPOSITORY,
   ORDERS_REPOSITORY,
@@ -36,7 +37,12 @@ import { placeCount } from './seat-label';
 import { SectorSummary, seatsBySector, summarize } from './sector-summaries';
 
 export const MIN_QUANTITY = 1;
+/** The purchase limit of an event that does not set one. */
 export const MAX_QUANTITY = 8;
+
+export function purchaseLimitMessage(limit: number): string {
+  return `Con tu cuenta podés comprar hasta ${limit} entradas por función, contando las que ya compraste.`;
+}
 const FEW_STANDING_PLACES = 200;
 
 export type SeatStatus = 'available' | 'sold' | 'selected';
@@ -91,6 +97,7 @@ export class SeatSelectionStore {
   readonly event = signal<EventSummary | null>(null);
   readonly layout = signal<VenueLayout | null>(null);
   readonly quantity = signal(2);
+  readonly maxQuantity = computed(() => this.event()?.purchaseLimit ?? MAX_QUANTITY);
   readonly hold = signal<Hold | null>(null);
   readonly holdPending = signal(false);
   readonly message = signal('');
@@ -262,6 +269,7 @@ export class SeatSelectionStore {
           }
           const { event, performance, spec, inventory, hold } = data;
           this.event.set(event);
+          this.quantity.update((quantity) => Math.min(quantity, this.maxQuantity()));
           this.performance.set(performance);
           const layout = generateVenue(spec);
           if (layout.seats.length === 0) {
@@ -300,7 +308,7 @@ export class SeatSelectionStore {
   }
 
   setQuantity(quantity: number): void {
-    const next = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, quantity));
+    const next = Math.min(this.maxQuantity(), Math.max(MIN_QUANTITY, quantity));
     this.quantity.set(next);
     if (this.count() <= next) {
       this.message.set('');
@@ -424,8 +432,9 @@ export class SeatSelectionStore {
     const performanceId = this.performance()?.id ?? '';
     const key = newIdempotencyKey();
     return this.inventories.createHold(this.eventId, performanceId, selection, key).pipe(
-      catchError(() => {
-        this.message.set(TAKEN_MESSAGE);
+      catchError((error: unknown) => {
+        const overLimit = error instanceof DataError && error.code === 'PURCHASE_LIMIT';
+        this.message.set(overLimit ? purchaseLimitMessage(this.maxQuantity()) : TAKEN_MESSAGE);
         this.clearSelection();
         this.refreshInventory();
         // Nothing is selected any more, so the previous hold is given back too.
