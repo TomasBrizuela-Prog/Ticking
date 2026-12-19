@@ -10,6 +10,7 @@
   </div>
   <app-step-indicator [current]="3" />
 </header>
+<app-admission-banner [performanceId]="store.order()?.performanceId" />
 
 <main>
   @if (store.status() === 'loading') {
@@ -133,6 +134,12 @@
         @if (store.status() === 'rejected') {
           <p class="alert" role="alert">
             {{ rejection() }} No te cobramos nada y tus lugares siguen reservados.
+          </p>
+        }
+        @if (store.queueRefusal() === 'unavailable') {
+          <p class="alert" role="alert">
+            La fila virtual no está disponible y sin ella no se puede pagar. Tus lugares siguen
+            reservados: probá en un momento.
           </p>
         }
         @if (store.failed()) {

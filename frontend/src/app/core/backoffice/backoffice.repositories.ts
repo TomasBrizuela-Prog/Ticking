@@ -15,7 +15,6 @@ import {
   DoorEvent,
   EventDraft,
   ProducerEvent,
-  QueueSetting,
   SalesDashboard,
   ScanResult,
   VenueOption,
@@ -57,8 +56,6 @@ export interface AdminRepository {
   getOrders(): Observable<BackofficeOrder[]>;
   /** Idempotent: refunding a refunded order changes nothing. */
   refund(orderId: string): Observable<BackofficeOrder>;
-  getQueueSettings(): Observable<QueueSetting[]>;
-  saveQueueSetting(setting: QueueSetting): Observable<QueueSetting>;
   /** The events picked for the home carousel, in order. */
   getFeatured(): Observable<EventSummary[]>;
   saveFeatured(eventIds: string[]): Observable<EventSummary[]>;

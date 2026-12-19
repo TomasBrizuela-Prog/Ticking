@@ -14,6 +14,9 @@
               <span>{{ content.tag }}</span>
             }
             <span>{{ hero.availability.label }}</span>
+            @if (queueNotes().get(hero.id); as note) {
+              <span>{{ note }}</span>
+            }
           </div>
           <h1
             class="senal"

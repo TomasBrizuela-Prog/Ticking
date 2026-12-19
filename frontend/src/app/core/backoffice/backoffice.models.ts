@@ -119,14 +119,6 @@ export interface VenueSummary {
   capacity: number;
 }
 
-export interface QueueSetting {
-  performanceId: string;
-  eventName: string;
-  when: string;
-  enabled: boolean;
-  admittedPerMinute: number;
-}
-
 export type ScanOutcome = 'valid' | 'used' | 'invalid' | 'wrongEvent';
 
 export interface ScanResult {

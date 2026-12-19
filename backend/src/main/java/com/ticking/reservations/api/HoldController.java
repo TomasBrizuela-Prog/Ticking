@@ -1,6 +1,8 @@
 package com.ticking.reservations.api;
 
 import com.ticking.auth.api.UserScope;
+import com.ticking.queue.api.QueueGate;
+import com.ticking.shared.api.RateLimited;
 import com.ticking.reservations.domain.Hold;
 import com.ticking.reservations.domain.HoldService;
 import jakarta.validation.Valid;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,13 +38,18 @@ class HoldController {
     private final UserScope scope;
 
     @PostMapping
-    HoldResponse create(@Valid @RequestBody HoldRequest request, Authentication authentication) {
+    @RateLimited("hold")
+    HoldResponse create(
+            @Valid @RequestBody HoldRequest request,
+            @RequestHeader(name = QueueGate.HEADER, required = false) String admission,
+            Authentication authentication) {
         return HoldResponse.of(holds.create(
                 scope.userId(authentication),
                 request.eventId(),
                 request.performanceId(),
                 request.selection(),
-                request.idempotencyKey()));
+                request.idempotencyKey(),
+                admission));
     }
 
     /** Answers 204 when the user holds nothing for the performance. */

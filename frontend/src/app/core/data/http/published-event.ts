@@ -6,7 +6,6 @@ export interface EventPresentation {
   shortName?: string;
   poster?: PosterArt;
   hero?: HeroContent;
-  highDemand?: boolean;
   movie?: { genreLabel: string; showtimes: string[] };
 }
 
@@ -78,7 +77,6 @@ export function toEventSummary(event: PublishedEvent): EventSummary {
     cancelled: event.cancelled,
     purchaseLimit: event.purchaseLimit,
     hero: presentation.hero,
-    highDemand: presentation.highDemand,
     description: event.description || undefined,
     zonePrices: event.prices.map(({ zoneId, zoneName, price }) => ({
       id: zoneId,

@@ -1,4 +1,10 @@
 ticking:
+  queue:
+    # Tests move the queues themselves.
+    tick-interval: 1h
+  rate-limit:
+    # Only the tests of the limits turn them on.
+    enabled: false
   ticketing:
     transfer-claim-interval: 1h
   mail:

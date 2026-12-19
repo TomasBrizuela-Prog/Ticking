@@ -13,12 +13,10 @@ import {
   AuditFilters,
   AuditPage,
   BackofficeOrder,
-  QueueSetting,
   Settlement,
   VenueSummary,
 } from './backoffice.models';
 import { AdminRepository } from './backoffice.repositories';
-import { QUEUE_SETTINGS } from '../queue/queue-settings';
 import {
   SalesReport,
   SoldOrder,
@@ -34,8 +32,6 @@ const TOP_EVENTS = 4;
 @Injectable()
 export class HttpAdminRepository implements AdminRepository {
   private readonly http = inject(HttpClient);
-  private queues = [...QUEUE_SETTINGS];
-
   getVenues(): Observable<VenueSummary[]> {
     return this.http.get<{ id: string }[]>('/api/venues').pipe(
       switchMap((list) =>
@@ -129,16 +125,5 @@ export class HttpAdminRepository implements AdminRepository {
       }
     }
     return this.http.get<AuditPage>('/api/admin/audit', { params });
-  }
-
-  getQueueSettings(): Observable<QueueSetting[]> {
-    return of(this.queues);
-  }
-
-  saveQueueSetting(setting: QueueSetting): Observable<QueueSetting> {
-    this.queues = this.queues.map((candidate) =>
-      candidate.performanceId === setting.performanceId ? setting : candidate,
-    );
-    return of(setting);
   }
 }

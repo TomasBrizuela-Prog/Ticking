@@ -5,6 +5,7 @@ import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentRefusedException;
 import com.ticking.payments.api.PaymentUnavailableException;
 import com.ticking.payments.api.SellerDirectory;
+import com.ticking.queue.api.QueueGate;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.shared.api.ApiException;
 import java.time.Duration;
@@ -34,6 +35,7 @@ public class PaymentCheckout {
     private final Duration pendingLimit;
     private final SellerDirectory sellers;
     private final RefundTasks refunds;
+    private final QueueGate queue;
 
     PaymentCheckout(
             OrderStore orders,
@@ -44,7 +46,8 @@ public class PaymentCheckout {
             TransactionTemplate transaction,
             @Value("${ticking.payments.pending-limit}") Duration pendingLimit,
             SellerDirectory sellers,
-            RefundTasks refunds) {
+            RefundTasks refunds,
+            QueueGate queue) {
         this.orders = orders;
         this.updates = updates;
         this.holds = holds;
@@ -54,15 +57,16 @@ public class PaymentCheckout {
         this.pendingLimit = pendingLimit;
         this.sellers = sellers;
         this.refunds = refunds;
+        this.queue = queue;
     }
 
     /** What the buyer sends: never an amount. */
     public record Request(String buyerEmail, PaymentGateway.Card card, String simulatedOutcome) {}
 
     /** Paying an order that already has a payment only checks how it is going. */
-    public Order pay(UUID userId, UUID orderId, Request request) {
+    public Order pay(UUID userId, UUID orderId, Request request, String admission) {
         PaymentGateway payments = paymentGateway();
-        Order attempt = transaction.execute(status -> start(userId, orderId, request.buyerEmail(), payments));
+        Order attempt = transaction.execute(status -> start(userId, orderId, request.buyerEmail(), payments, admission));
         if (attempt == null) {
             return verify(userId, orderId);
         }
@@ -103,7 +107,8 @@ public class PaymentCheckout {
     }
 
     /** Null when there is nothing to create: the order already has its payment, or one on the way. */
-    private Order start(UUID userId, UUID orderId, String buyerEmail, PaymentGateway payments) {
+    private Order start(
+            UUID userId, UUID orderId, String buyerEmail, PaymentGateway payments, String admission) {
         Order order =
                 OrderService.ownedBy(orders.findForUpdate(orderId).orElseThrow(OrderService::notFound), userId);
         if (order.status() == Order.Status.REJECTED) {
@@ -115,6 +120,7 @@ public class PaymentCheckout {
         if (!accounts.isVerified(userId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Verify your e-mail before paying.");
         }
+        queue.requireAdmission(userId, order.performanceId(), admission);
         if (refunds.isCancelled(order.performanceId())) {
             throw new ApiException(HttpStatus.GONE, "That performance was cancelled.");
         }

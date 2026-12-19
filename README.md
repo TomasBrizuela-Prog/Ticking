@@ -69,7 +69,9 @@ to an existing account only if that account is verified. Locally, read those e-m
 4. An admin can refund an order from `/admin/orders`: the seats go back on sale and the tickets
    stop working, and the money goes back through Mercado Pago if it was paid there.
 
-Still simulated: the virtual queue.
+Performances on high demand can be sold through a virtual queue, and the sensitive endpoints are
+rate limited. See [docs/queue.md](docs/queue.md), which includes how to try it with a flood of
+test users.
 
 ## Configuration
 
@@ -81,6 +83,9 @@ Still simulated: the virtual queue.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Enable "Continuar con Google" |
 | `TICKING_TICKET_SECRET` | No (the JWT secret) | Signs the ticket QR codes; at least 32 random characters |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | No | Mail server outside the `local` profile; without one, e-mails wait unsent |
+| `TICKING_QUEUE_GRACE_PERIOD` | No (`5m`) | How long a place in a queue is kept for who disconnects |
+| `TICKING_QUEUE_SIGNING_SECRET` | No (the JWT secret) | Signs the turns of the queue |
+| `TICKING_RATE_LIMIT_ENABLED` | No (`true`) | Rate limits on login, buying and the like |
 | `TICKING_MAIL_FROM` | No (`entradas@ticking.local`) | Sender of the e-mails |
 | `TICKING_STORAGE_TYPE` | No (`folder`, `s3` in `local`) | Where flyers are stored |
 | `TICKING_STORAGE_FOLDER` | No (`./data/files`) | Folder used by `folder` |

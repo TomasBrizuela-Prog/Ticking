@@ -125,6 +125,16 @@ public class HoldStore {
         }
     }
 
+    public int soldPlaces(UUID performanceId) {
+        return jdbc.sql("""
+                        select count(*) from seat_claims c join holds h on h.id = c.hold_id
+                        where c.performance_id = ? and h.status = 'SOLD'
+                        """)
+                .param(performanceId)
+                .query(Integer.class)
+                .single();
+    }
+
     /** Seats nobody else can take: sold, or held by another user and not expired. */
     public Set<String> takenSeatIds(UUID performanceId, UUID viewerId) {
         return new HashSet<>(jdbc.sql("""

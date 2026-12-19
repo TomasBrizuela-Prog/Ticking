@@ -8,6 +8,8 @@ import com.ticking.auth.domain.RefreshTokenService;
 import com.ticking.auth.domain.User;
 import com.ticking.auth.infrastructure.AccessTokenIssuer;
 import com.ticking.auth.infrastructure.RefreshCookie;
+import com.ticking.shared.api.RateLimited;
+import com.ticking.shared.api.RateLimiter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
     private final AccountService accounts;
+    private final RateLimiter rateLimiter;
     private final EmailVerification verification;
     private final PasswordResets passwordResets;
     private final UserScope scope;
@@ -45,13 +48,16 @@ class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
+    @RateLimited("register")
     TokenResponse register(@Valid @RequestBody AuthRequests.Register request, HttpServletResponse response) {
         User user = accounts.register(request.email(), request.displayName(), request.password());
         return signIn(user, refreshTokens.issue(user.getId()), response);
     }
 
     @PostMapping("/login")
+    @RateLimited("login")
     TokenResponse login(@Valid @RequestBody AuthRequests.Login request, HttpServletResponse response) {
+        rateLimiter.checkAccount("login", request.email());
         User user = accounts.authenticate(request.email(), request.password());
         return signIn(user, refreshTokens.issue(user.getId()), response);
     }
@@ -86,13 +92,16 @@ class AuthController {
     @PostMapping("/verification/resend")
     @PreAuthorize("hasAuthority('account:manage:own')")
     @ResponseStatus(HttpStatus.ACCEPTED)
+    @RateLimited("verification-resend")
     void resendVerification(Authentication authentication) {
         verification.send(scope.userId(authentication));
     }
 
     @PostMapping("/password-reset")
     @ResponseStatus(HttpStatus.ACCEPTED)
+    @RateLimited("password-reset")
     void requestPasswordReset(@Valid @RequestBody AuthRequests.ResetRequest request) {
+        rateLimiter.checkAccount("password-reset", request.email());
         passwordResets.request(request.email());
     }
 

@@ -15,6 +15,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { VerifyEmailNotice } from '../../core/auth/verify-email-notice';
 import { formatWhen } from '../../core/data/format-when';
 import { CardToken, SimulatedOutcome } from '../../core/data/models';
+import { QueueAccess } from '../../core/queue/queue-access';
+import { AdmissionBanner } from '../../shared/admission-banner/admission-banner';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { Price } from '../../shared/price/price';
@@ -28,7 +30,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-checkout-page',
-  imports: [Button, HoloStripe, PaymentBrick, Price, RouterLink, StepIndicator, VerifyEmailNotice],
+  imports: [
+    AdmissionBanner,
+    Button,
+    HoloStripe,
+    PaymentBrick,
+    Price,
+    RouterLink,
+    StepIndicator,
+    VerifyEmailNotice,
+  ],
   providers: [CheckoutStore],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -43,6 +54,7 @@ export class CheckoutPage implements OnInit {
   private readonly emailField = viewChild<ElementRef<HTMLInputElement>>('emailField');
 
   private readonly auth = inject(AuthService);
+  private readonly queue = inject(QueueAccess);
   private readonly accountEmail = this.auth.user()?.email ?? '';
   protected readonly unverified = computed(() => this.auth.user()?.emailVerified === false);
   protected readonly email = signal(this.accountEmail);
@@ -66,7 +78,17 @@ export class CheckoutPage implements OnInit {
   constructor() {
     effect(() => {
       if (this.store.status() === 'approved') {
+        // The purchase ends the turn.
+        this.queue.forget(this.store.order()?.performanceId ?? '');
         void this.router.navigate(['/my-tickets']);
+      }
+    });
+    effect(() => {
+      const order = this.store.order();
+      if (order && this.store.queueRefusal() === 'turnLost') {
+        void this.router.navigate(['/queue', order.eventId], {
+          queryParams: { performance: order.performanceId },
+        });
       }
     });
   }

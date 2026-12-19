@@ -1,4 +1,4 @@
-<app-hero-carousel [state]="hero" />
+<app-hero-carousel [state]="hero" [queueNotes]="queueNotes()" />
 
 <section appReveal id="ranking" class="ranking" aria-labelledby="ranking-title">
   <app-section-header heading="Lo más buscado" headingId="ranking-title">
@@ -23,6 +23,9 @@
         />
         <span class="ranked-meta">
           <span class="muted">{{ event.venue }}</span>
+          @if (queueNotes().get(event.id); as note) {
+            <span class="queue-note">{{ note }}</span>
+          }
           <app-price class="ranked-price" [amount]="event.fromPrice" />
         </span>
       </button>
@@ -62,6 +65,9 @@
             <span class="week-date">{{ event.dateLabel }}</span>
             <span class="week-name senal">{{ event.name }}</span>
             <span class="muted">{{ event.venue }}</span>
+            @if (queueNotes().get(event.id); as note) {
+              <span class="queue-note">{{ note }}</span>
+            }
             <span class="week-footer">
               <span class="availability">{{ event.availability.label }}</span>
               <app-price class="week-price" [amount]="event.fromPrice" />
@@ -117,6 +123,9 @@
             <span class="week-date">{{ event.dateLabel }}</span>
             <span class="week-name senal">{{ event.name }}</span>
             <span class="muted">{{ event.venue }}</span>
+            @if (queueNotes().get(event.id); as note) {
+              <span class="queue-note">{{ note }}</span>
+            }
             <span class="week-footer">
               <span class="availability" [class.is-low]="event.availability.level !== 'available'">
                 {{ event.availability.label }}
@@ -151,6 +160,9 @@
           [shape]="movie.poster.shape"
           [imageUrl]="movie.poster.imageUrl"
         />
+        @if (queueNotes().get(movie.id); as note) {
+          <span class="queue-note">{{ note }}</span>
+        }
         <span class="showtimes">
           @for (time of movie.showtimes; track time) {
             <span class="tabular">{{ time }}</span>

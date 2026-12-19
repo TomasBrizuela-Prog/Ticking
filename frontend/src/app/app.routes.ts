@@ -8,6 +8,7 @@ const PRODUCER_RAIL: RailItem[] = [
   { label: 'Mis shows', path: '/producer/events', permission: 'event:update:own' },
   { label: 'Órdenes', path: '/producer/orders', permission: 'order:read:own' },
   { label: 'Cobros', path: '/producer/payments', permission: 'payment:connect:own' },
+  { label: 'Filas virtuales', path: '/producer/queues', permission: 'performance:manage:own' },
 ];
 
 const ADMIN_RAIL: RailItem[] = [
@@ -67,6 +68,12 @@ const producerRoutes: Routes = [
     canActivate: [permissionGuard('performance:manage:own')],
     loadComponent: () =>
       import('./features/producer/event-operations').then((m) => m.EventOperations),
+  },
+  {
+    path: 'queues',
+    title: 'Filas virtuales | Ticking',
+    canActivate: [permissionGuard('performance:manage:own')],
+    loadComponent: () => import('./features/admin/admin-queues').then((m) => m.AdminQueues),
   },
   {
     path: 'payments',

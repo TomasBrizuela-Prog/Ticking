@@ -3,6 +3,7 @@ package com.ticking.reservations.domain;
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.catalog.api.EventDirectory.EventOnSale;
 import com.ticking.payments.api.SellerDirectory;
+import com.ticking.queue.api.QueueGate;
 import com.ticking.shared.api.ApiException;
 import com.ticking.venues.api.SeatMap;
 import com.ticking.venues.api.VenueDirectory;
@@ -41,17 +42,20 @@ public class HoldService {
     private final VenueDirectory venues;
     private final SellerDirectory sellers;
     private final Duration holdDuration;
+    private final QueueGate queue;
 
     public HoldService(
             HoldStore holds,
             EventDirectory events,
             VenueDirectory venues,
             SellerDirectory sellers,
+            QueueGate queue,
             @Value("${ticking.reservations.hold-duration:10m}") Duration holdDuration) {
         this.holds = holds;
         this.events = events;
         this.venues = venues;
         this.sellers = sellers;
+        this.queue = queue;
         this.holdDuration = holdDuration;
     }
 
@@ -62,7 +66,9 @@ public class HoldService {
      */
     @Transactional
     public Hold create(
-            UUID userId, UUID eventId, UUID performanceId, Selection selection, String idempotencyKey) {
+            UUID userId, UUID eventId, UUID performanceId, Selection selection, String idempotencyKey,
+            String admission) {
+        queue.requireAdmission(userId, performanceId, admission);
         holds.lock("hold:" + userId + ":" + performanceId);
         Optional<Hold> repeated = holds.findByKey(userId, idempotencyKey);
         if (repeated.isPresent()) {

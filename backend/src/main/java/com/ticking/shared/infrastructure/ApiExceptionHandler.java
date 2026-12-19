@@ -1,6 +1,7 @@
 package com.ticking.shared.infrastructure;
 
 import com.ticking.shared.api.ApiException;
+import com.ticking.shared.api.TooManyRequestsException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,16 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /** Renders every error as RFC 7807 problem details. */
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    /** Says how long to wait, as well as that the limit was reached. */
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException exception) {
+        ProblemDetail problem = handleApiException(exception);
+        problem.setProperty("retryAfter", exception.retryAfterSeconds());
+        return ResponseEntity.status(exception.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
+                .body(problem);
+    }
 
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApiException(ApiException exception) {

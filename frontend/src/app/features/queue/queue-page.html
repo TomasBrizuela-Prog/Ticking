@@ -1,0 +1,110 @@
+<div class="room on-dark">
+  <a class="wordmark senal" routerLink="/">Ticking</a>
+  <main class="card">
+    @if (event.hasValue()) {
+      <h1 class="senal">{{ event.value().name }}</h1>
+      <p class="when">{{ when() }}</p>
+    }
+
+    @if (!performance()) {
+      <p>Elegí una función desde la página del show.</p>
+      <a appButton variant="inverse" [large]="true" [routerLink]="['/events', id()]"
+        >Ver funciones</a
+      >
+    } @else if (state.error()) {
+      @if (unverified()) {
+        <p role="alert">Para entrar en la fila, primero verificá tu email.</p>
+        <app-verify-email-notice />
+      } @else {
+        <p role="alert">No pudimos sumarte a la fila.</p>
+      }
+      <button appButton variant="inverse" type="button" (click)="join()">Probar de nuevo</button>
+    } @else if (current(); as queue) {
+      @switch (queue.status) {
+        @case ('WAITING_ROOM') {
+          <p class="label">Sala de espera</p>
+          <p class="position tabular" role="timer">{{ untilOpening() }}</p>
+          <p role="status">La venta abre {{ opensLabel() }}.</p>
+          <p class="keep">
+            Al abrir sorteamos el orden entre todas las personas que estén en la sala: llegar antes
+            no da ventaja.
+          </p>
+        }
+        @case ('WAITING') {
+          <p class="label">Tu lugar en la fila</p>
+          <p class="position tabular">{{ queue.position }}</p>
+          <div
+            class="progress"
+            role="progressbar"
+            aria-label="Avance en la fila"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="progress()"
+          >
+            <span [style.width.%]="progress()"></span>
+          </div>
+          <p>
+            @if (queue.peopleAhead === 0) {
+              Sos la próxima persona en entrar.
+            } @else if (queue.peopleAhead === 1) {
+              Hay 1 persona antes que vos.
+            } @else {
+              Hay {{ queue.peopleAhead }} personas antes que vos.
+            }
+          </p>
+          <p role="status">Tiempo estimado: {{ estimate() }}</p>
+        }
+        @case ('ADMITTED') {
+          <p class="position" role="status">Es tu turno</p>
+          <p>
+            Tenés
+            <strong class="tabular" role="timer">{{ turn.label() }}</strong>
+            para elegir y pagar. Te llevamos a elegir tu lugar.
+          </p>
+          <a
+            appButton
+            variant="inverse"
+            [large]="true"
+            [routerLink]="['/events', id(), 'seats']"
+            [queryParams]="{ performance: performance() }"
+          >
+            Elegir mi lugar
+          </a>
+        }
+        @case ('SOLD_OUT') {
+          <p class="position" role="status">Entradas agotadas</p>
+          <p>Se vendieron todas las entradas de esta función. No hace falta que esperes.</p>
+          <a appButton variant="inverse" [large]="true" routerLink="/search">Ver otros shows</a>
+        }
+        @case ('CLOSED') {
+          <p class="position" role="status">Venta cerrada</p>
+          <p>Esta función ya no está a la venta.</p>
+          <a appButton variant="inverse" [large]="true" routerLink="/search">Ver otros shows</a>
+        }
+        @case ('NOT_JOINED') {
+          <p class="position" role="status">Perdiste tu lugar</p>
+          <p>Se terminó tu turno o estuviste mucho tiempo sin conexión.</p>
+          <button appButton variant="inverse" [large]="true" type="button" (click)="join()">
+            Volver a la fila
+          </button>
+        }
+        @case ('UNAVAILABLE') {
+          <p class="position" role="status">Fila en pausa</p>
+          <p>
+            La fila virtual no está disponible en este momento. Nadie puede comprar sin turno;
+            seguimos intentando solos.
+          </p>
+        }
+      }
+
+      @if (queue.status === 'WAITING' || queue.status === 'WAITING_ROOM') {
+        <p class="keep">
+          No cierres esta pestaña. Si se corta la conexión, te guardamos el lugar {{ grace() }}.
+        </p>
+        <button class="leave" type="button" (click)="leave()">Salir de la fila</button>
+      }
+    } @else {
+      <p role="status">Buscando tu lugar en la fila…</p>
+    }
+  </main>
+</div>

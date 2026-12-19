@@ -24,6 +24,9 @@
               <span>{{ content.tag }}</span>
             }
             <span>{{ event.cancelled ? 'Cancelado' : event.availability.label }}</span>
+            @if (queueNote() && !event.cancelled) {
+              <span>{{ queueNote() }}</span>
+            }
           </div>
           <h1 class="senal" [style.color]="event.hero?.titleColor">{{ event.name }}</h1>
           <p class="when">{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>

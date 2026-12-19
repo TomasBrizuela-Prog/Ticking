@@ -13,6 +13,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { formatWhen } from '../../core/data/format-when';
+import { AdmissionBanner } from '../../shared/admission-banner/admission-banner';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { formatPrice } from '../../shared/price/format-price';
@@ -30,6 +31,7 @@ import { WEBGL_AVAILABLE } from './webgl-support';
 @Component({
   selector: 'app-seat-selection-page',
   imports: [
+    AdmissionBanner,
     Button,
     HoloStripe,
     NightVenueView,
@@ -151,6 +153,13 @@ export class SeatSelectionPage implements OnInit {
       }
       zoneOpened = true;
       untracked(() => this.openZone(zone));
+    });
+    effect(() => {
+      if (this.store.turnLost()) {
+        void this.router.navigate(['/queue', this.id()], {
+          queryParams: { performance: this.store.performance()?.id },
+        });
+      }
     });
     // Seats being paid cannot be changed: go back to their checkout.
     effect(() => {

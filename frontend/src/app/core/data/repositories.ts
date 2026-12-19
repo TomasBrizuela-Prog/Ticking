@@ -83,7 +83,14 @@ export const VENUES_REPOSITORY = new InjectionToken<VenuesRepository>('VenuesRep
 export const INVENTORY_REPOSITORY = new InjectionToken<InventoryRepository>('InventoryRepository');
 export const ORDERS_REPOSITORY = new InjectionToken<OrdersRepository>('OrdersRepository');
 
-export type DataErrorCode = 'NOT_FOUND' | 'SEAT_UNAVAILABLE' | 'HOLD_EXPIRED' | 'PURCHASE_LIMIT';
+export type DataErrorCode =
+  | 'NOT_FOUND'
+  | 'SEAT_UNAVAILABLE'
+  | 'HOLD_EXPIRED'
+  | 'PURCHASE_LIMIT'
+  /** The performance has a queue and the buyer has no valid turn. */
+  | 'QUEUE_REQUIRED'
+  | 'QUEUE_UNAVAILABLE';
 
 export class DataError extends Error {
   constructor(readonly code: DataErrorCode) {

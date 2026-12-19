@@ -1,102 +1,95 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { QueueSetting } from '../../core/backoffice/backoffice.models';
-import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  InjectionToken,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, EMPTY, exhaustMap, timer } from 'rxjs';
+import { formatWhen } from '../../core/data/format-when';
+import {
+  QueueFigures,
+  QueueManagementRepository,
+  QueueRow,
+  QueueSettings,
+} from '../../core/queue/queue-management.repository';
+import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
+import { toLocalInput, toSettings } from './queue-form';
 
+/** How often the live figures are read again. */
+export const METRICS_EVERY_MS = new InjectionToken<number>('METRICS_EVERY_MS', {
+  factory: () => 5000,
+});
+
+/** Queue settings and live figures, for admins and for producers about their own shows. */
 @Component({
   selector: 'app-admin-queues',
-  imports: [EmptyState],
-  template: `
-    <div class="page">
-      <h1 class="page-title">Filas virtuales</h1>
-      <p class="muted-text" role="status">{{ message() }}</p>
-      @if (settings(); as list) {
-        @if (list.length === 0) {
-          <app-empty-state heading="No hay funciones para configurar" />
-        } @else {
-          <section class="panel table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th scope="col">Show</th>
-                  <th scope="col">Función</th>
-                  <th scope="col">Fila activa</th>
-                  <th scope="col">Ingresos por minuto</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (setting of list; track setting.performanceId) {
-                  <tr>
-                    <td>
-                      <span class="senal">{{ setting.eventName }}</span>
-                    </td>
-                    <td>{{ setting.when }}</td>
-                    <td>
-                      <input
-                        #enabled
-                        type="checkbox"
-                        [checked]="setting.enabled"
-                        [attr.aria-label]="'Fila activa para ' + setting.eventName"
-                        (change)="save(setting, { enabled: enabled.checked })"
-                      />
-                    </td>
-                    <td class="field">
-                      <input
-                        #rate
-                        type="number"
-                        min="10"
-                        max="5000"
-                        step="10"
-                        [value]="setting.admittedPerMinute"
-                        [attr.aria-label]="'Ingresos por minuto para ' + setting.eventName"
-                        (change)="save(setting, { admittedPerMinute: rate.valueAsNumber })"
-                      />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </section>
-        }
-      }
-    </div>
-  `,
-  styles: `
-    input[type='checkbox'] {
-      width: 20px;
-      height: 20px;
-      accent-color: var(--color-tinta);
-    }
-
-    .field input[type='number'] {
-      max-width: 140px;
-    }
-  `,
+  imports: [Button, EmptyState],
+  templateUrl: './admin-queues.html',
+  styleUrl: './admin-queues.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminQueues {
-  private readonly repository = inject(ADMIN_REPOSITORY);
+  private readonly repository = inject(QueueManagementRepository);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly settings = signal<QueueSetting[] | null>(null);
+  /** The rows with what is saved: the forms start from these. */
+  protected readonly rows = signal<QueueRow[] | null>(null);
+  /** Read again on a timer, apart from the rows so nothing being typed is overwritten. */
+  protected readonly figures = signal(new Map<string, QueueFigures | null>());
   protected readonly message = signal('');
+  protected readonly failed = signal(false);
+
+  protected readonly when = formatWhen;
+  protected readonly localInput = toLocalInput;
 
   constructor() {
-    this.repository.getQueueSettings().subscribe((settings) => this.settings.set(settings));
+    timer(0, inject(METRICS_EVERY_MS))
+      .pipe(
+        exhaustMap(() =>
+          this.repository.list().pipe(
+            catchError(() => {
+              this.failed.set(true);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((rows) => {
+        this.failed.set(false);
+        this.rows.update((current) => current ?? rows);
+        this.figures.set(new Map(rows.map((row) => [row.settings.performanceId, row.figures])));
+      });
   }
 
-  protected save(setting: QueueSetting, changes: Partial<QueueSetting>): void {
-    const updated = { ...setting, ...changes };
-    const rate = updated.admittedPerMinute;
-    if (!Number.isFinite(rate) || rate < 10 || rate > 5000) {
-      this.message.set('Usá un número entre 10 y 5000.');
+  protected save(event: Event, row: QueueRow): void {
+    event.preventDefault();
+    const form = event.target as HTMLFormElement;
+    if (!form.reportValidity()) {
       return;
     }
-    this.repository.saveQueueSetting(updated).subscribe((saved) => {
-      this.settings.update(
-        (list) =>
-          list?.map((item) => (item.performanceId === saved.performanceId ? saved : item)) ?? null,
-      );
-      this.message.set(`Guardamos la fila de ${saved.eventName}.`);
-    });
+    this.message.set('');
+    this.repository
+      .save(toSettings(row.settings, new FormData(form)))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (saved) => this.show(saved),
+        error: () => this.message.set(`No pudimos guardar la fila de ${row.eventName}.`),
+      });
   }
+
+  private show(saved: QueueRow): void {
+    const id = saved.settings.performanceId;
+    this.rows.update((rows) => rows?.map((row) => (isOf(row.settings, id) ? saved : row)) ?? null);
+    this.figures.update((figures) => new Map(figures).set(id, saved.figures));
+    this.message.set(`Guardamos la fila de ${saved.eventName}.`);
+  }
+}
+
+function isOf(settings: QueueSettings, performanceId: string): boolean {
+  return settings.performanceId === performanceId;
 }

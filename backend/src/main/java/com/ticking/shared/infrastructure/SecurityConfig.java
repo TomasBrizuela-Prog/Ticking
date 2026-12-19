@@ -1,5 +1,6 @@
 package com.ticking.shared.infrastructure;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -41,6 +42,11 @@ public class SecurityConfig {
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health", "/actuator/health/**")
+                        .permitAll()
+                        // The later dispatches of an event stream, authorized when it started.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/queues")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/providers")
                         .permitAll()
