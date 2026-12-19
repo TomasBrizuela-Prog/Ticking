@@ -54,7 +54,8 @@ to an existing account only if that account is verified. Locally, read those e-m
 1. As an admin, create a venue (`/admin/venues`) and a producer organization with its members
    (`/admin/organizations`). The `local` profile already has sample ones.
 2. As a producer, create the show (`/producer/events`), set a price for every zone and publish
-   it. It appears on the home page, in search and in the seat map.
+   it. It appears on the home page and in search until its last performance starts.
+4. As an admin, choose the events of the home carousel and their order at `/admin/home`.
 3. Assign door staff from the show's "Personal" link. They find it at `/staff`.
 
 ## Buying and getting in
@@ -81,6 +82,9 @@ Still simulated: the virtual queue.
 | `TICKING_TICKET_SECRET` | No (the JWT secret) | Signs the ticket QR codes; at least 32 random characters |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | No | Mail server outside the `local` profile; without one, e-mails wait unsent |
 | `TICKING_MAIL_FROM` | No (`entradas@ticking.local`) | Sender of the e-mails |
+| `TICKING_STORAGE_TYPE` | No (`folder`, `s3` in `local`) | Where flyers are stored |
+| `TICKING_STORAGE_FOLDER` | No (`./data/files`) | Folder used by `folder` |
+| `TICKING_S3_ENDPOINT`, `TICKING_S3_BUCKET`, `TICKING_S3_ACCESS_KEY`, `TICKING_S3_SECRET_KEY` | With `s3` | An S3-compatible bucket (MinIO in the `local` profile) |
 
 Payments: `TICKING_PAYMENTS_GATEWAY` is `simulated` (only `local`) or `mercadopago`, with
 `TICKING_MERCADOPAGO_PUBLIC_KEY`, `TICKING_MERCADOPAGO_ACCESS_TOKEN` and, for webhooks,
