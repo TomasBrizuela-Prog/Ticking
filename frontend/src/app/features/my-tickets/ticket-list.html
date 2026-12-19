@@ -7,7 +7,7 @@
     @for (section of sections(); track section.title) {
       <section [attr.aria-label]="section.title">
         <h2>{{ section.title }}</h2>
-        @for (group of section.groups; track group.eventId) {
+        @for (group of section.groups; track group.key) {
           <article class="hoja">
             <app-holo-stripe />
             <div class="show">
