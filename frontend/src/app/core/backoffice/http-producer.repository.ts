@@ -4,6 +4,12 @@ import { forkJoin, map, Observable } from 'rxjs';
 import { shortDate } from '../data/http/published-event';
 import {
   BackofficeOrder,
+  CancellationImpact,
+  EventLocks,
+  Performance,
+  ScheduledPerformance,
+  SellerAccount,
+  Settlement,
   EventDraft,
   EventStatus,
   ProducerEvent,
@@ -11,14 +17,22 @@ import {
   VenueOption,
 } from './backoffice.models';
 import { ProducerRepository } from './backoffice.repositories';
-import { SalesReport, SoldOrder, sum, toBackofficeOrder, toDayValues } from './sales';
+import {
+  SalesReport,
+  SoldOrder,
+  sum,
+  toBackofficeOrder,
+  toDayValues,
+  toSettlements,
+} from './sales';
 
 interface EventRow {
   id: string;
   name: string;
   venueName: string;
   startsAt: string | null;
-  status: EventStatus;
+  status: EventStatus | 'cancelled';
+  performances: ScheduledPerformance[];
 }
 
 /** Everything is limited by the backend to the events of the producer's organizations. */
@@ -37,6 +51,7 @@ export class HttpProducerRepository implements ProducerRepository {
             venueName: row.venueName || 'Sin sala',
             dateLabel: row.startsAt ? shortDate(row.startsAt) : 'Sin fecha',
             status: row.status,
+            schedule: row.performances,
             sold: sum(performances, (item) => item.sold),
             capacity: sum(performances, (item) => item.capacity),
             performances: performances.map((item) => ({
@@ -101,6 +116,55 @@ export class HttpProducerRepository implements ProducerRepository {
     return this.http.post<void>(`/api/producer/orders/${encodeURIComponent(orderId)}/resend`, {
       idempotencyKey: crypto.randomUUID(),
     });
+  }
+
+  getSettlements(): Observable<Settlement[]> {
+    return this.getSales().pipe(map(toSettlements));
+  }
+
+  getLocks(eventId: string): Observable<EventLocks> {
+    return this.http.get<EventLocks>(`${this.url(eventId)}/locks`);
+  }
+
+  getImpact(eventId: string, performanceId?: string): Observable<CancellationImpact> {
+    const params: Record<string, string> = performanceId ? { performanceId } : {};
+    return this.http.get<CancellationImpact>(`${this.url(eventId)}/impact`, { params });
+  }
+
+  cancel(eventId: string, performanceId?: string): Observable<void> {
+    return this.http.post<void>(`${this.url(eventId)}/cancellation`, {
+      performanceId: performanceId ?? null,
+    });
+  }
+
+  reschedule(eventId: string, performanceId: string, when: Performance): Observable<void> {
+    const performance = encodeURIComponent(performanceId);
+    return this.http.post<void>(
+      `${this.url(eventId)}/performances/${performance}/reschedule`,
+      when,
+    );
+  }
+
+  getSellerAccounts(): Observable<SellerAccount[]> {
+    return this.http.get<SellerAccount[]>('/api/producer/payments/sellers');
+  }
+
+  connectSeller(organizationId: string): Observable<string> {
+    return this.http
+      .post<{ url: string }>(`${this.sellerUrl(organizationId)}/authorization`, {})
+      .pipe(map((response) => response.url));
+  }
+
+  completeConnection(code: string, state: string): Observable<SellerAccount> {
+    return this.http.post<SellerAccount>('/api/producer/payments/callback', { code, state });
+  }
+
+  disconnectSeller(organizationId: string): Observable<void> {
+    return this.http.delete<void>(this.sellerUrl(organizationId));
+  }
+
+  private sellerUrl(organizationId: string): string {
+    return `/api/producer/payments/sellers/${encodeURIComponent(organizationId)}`;
   }
 
   private getSales(): Observable<SalesReport> {

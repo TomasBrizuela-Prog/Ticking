@@ -30,7 +30,9 @@ export type Permission =
   | 'order:refund'
   | 'report:read:all'
   | 'queue:manage'
-  | 'home:curate';
+  | 'home:curate'
+  | 'payment:connect:own'
+  | 'audit:read';
 
 export interface Organization {
   id: string;

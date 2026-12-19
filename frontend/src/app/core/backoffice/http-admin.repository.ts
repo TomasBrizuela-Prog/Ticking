@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { StoredVenue } from '../data/http/catalog-venues.repository';
@@ -8,10 +8,25 @@ import { DataError } from '../data/repositories';
 import { generateVenue } from '../venue/venue-generator';
 import { capacityOf } from '../venue/venue-layout';
 import { VenueSpec } from '../venue/venue-spec';
-import { AdminDashboard, BackofficeOrder, QueueSetting, VenueSummary } from './backoffice.models';
+import {
+  AdminDashboard,
+  AuditFilters,
+  AuditPage,
+  BackofficeOrder,
+  QueueSetting,
+  Settlement,
+  VenueSummary,
+} from './backoffice.models';
 import { AdminRepository } from './backoffice.repositories';
 import { QUEUE_SETTINGS } from '../queue/queue-settings';
-import { SalesReport, SoldOrder, sum, toBackofficeOrder, toDayValues } from './sales';
+import {
+  SalesReport,
+  SoldOrder,
+  sum,
+  toBackofficeOrder,
+  toDayValues,
+  toSettlements,
+} from './sales';
 
 const TOP_EVENTS = 4;
 
@@ -100,6 +115,20 @@ export class HttpAdminRepository implements AdminRepository {
         return refunded;
       }),
     );
+  }
+
+  getSettlements(): Observable<Settlement[]> {
+    return this.http.get<SalesReport>('/api/admin/sales').pipe(map(toSettlements));
+  }
+
+  getAudit(filters: AuditFilters, page: number): Observable<AuditPage> {
+    let params = new HttpParams().set('page', page);
+    for (const [name, value] of Object.entries(filters)) {
+      if (value) {
+        params = params.set(name, value);
+      }
+    }
+    return this.http.get<AuditPage>('/api/admin/audit', { params });
   }
 
   getQueueSettings(): Observable<QueueSetting[]> {

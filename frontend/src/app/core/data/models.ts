@@ -74,6 +74,7 @@ export interface PurchaseSummary {
 export interface Performance {
   id: string;
   startsAt: string;
+  cancelled?: boolean;
 }
 
 export interface PerformanceAvailability {
@@ -118,6 +119,10 @@ export interface EventSummary {
   doorsOpen?: string;
   address?: string;
   minimumAge?: number;
+  /** The whole event was cancelled. */
+  cancelled?: boolean;
+  /** Tickets one account may buy for each performance. */
+  purchaseLimit?: number;
 }
 
 export interface Movie {
@@ -220,6 +225,10 @@ export interface Order {
   /** The payment provider's reason for the current status. */
   paymentDetail: string | null;
   expiresAt: number;
+  /** Set while the buyer may ask for the money back after a reschedule. */
+  refundableUntil?: string | null;
+  /** The seller's key for the card form; null when payments are simulated. */
+  paymentPublicKey?: string | null;
 }
 
 export type SimulatedOutcome = 'approved' | 'rejected' | 'pending';
@@ -242,7 +251,6 @@ export interface PaymentRequest {
 
 export interface PaymentConfig {
   provider: 'simulated' | 'mercadopago' | 'none';
-  publicKey?: string | null;
 }
 
 export interface Ticket {
@@ -266,4 +274,11 @@ export interface Ticket {
   buyerEmail: string;
   /** Signed token encoded in the QR code. */
   token: string;
+  used?: boolean;
+  /** Its performance was cancelled. */
+  cancelled?: boolean;
+  /** Set while it waits for that address to have an account. */
+  pendingTransferTo?: string | null;
 }
+
+export type TransferOutcome = 'completed' | 'pending';

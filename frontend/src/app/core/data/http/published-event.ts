@@ -28,6 +28,8 @@ export interface PublishedEvent {
   performances: Performance[];
   prices: { zoneId: string; zoneName: string; price: number }[];
   presentation?: EventPresentation | null;
+  cancelled?: boolean;
+  purchaseLimit?: number;
 }
 
 const DAY = new Intl.DateTimeFormat('es-AR', {
@@ -44,7 +46,9 @@ export function shortDate(instant: string): string {
 }
 
 export function toEventSummary(event: PublishedEvent): EventSummary {
-  const startsAt = event.performances[0].startsAt;
+  // The dates shown are those that still happen, unless none does.
+  const next = event.performances.find((performance) => !performance.cancelled);
+  const startsAt = (next ?? event.performances[0]).startsAt;
   const presentation = event.presentation ?? {};
   const poster = presentation.poster ?? {
     palette: GENERATED_POSTER_PALETTE,
@@ -71,6 +75,8 @@ export function toEventSummary(event: PublishedEvent): EventSummary {
     doorsOpen: event.doorsOpen ?? undefined,
     address: event.address ?? undefined,
     minimumAge: event.minimumAge ?? undefined,
+    cancelled: event.cancelled,
+    purchaseLimit: event.purchaseLimit,
     hero: presentation.hero,
     highDemand: presentation.highDemand,
     description: event.description || undefined,

@@ -24,11 +24,13 @@ export interface PerformanceSales {
 }
 
 export interface ProducerEvent {
+  /** Every performance, with what is needed to move or cancel it. */
+  schedule: ScheduledPerformance[];
   id: string;
   name: string;
   venueName: string;
   dateLabel: string;
-  status: EventStatus;
+  status: EventStatus | 'cancelled';
   /** All performances together. */
   sold: number;
   capacity: number;
@@ -66,6 +68,8 @@ export interface EventDraft {
   venueId: string;
   prices: ZonePrice[];
   status: EventStatus;
+  /** Tickets one account may buy for each performance. */
+  purchaseLimit?: number;
 }
 
 export interface VenueOption {
@@ -94,6 +98,10 @@ export interface BackofficeOrder {
   total: Cents;
   state: OrderState;
   placedOn: string;
+  /** TICKING's part of the total. */
+  serviceFee: Cents;
+  /** The payment provider's id. */
+  paymentId: string | null;
 }
 
 export interface AdminDashboard {
@@ -133,4 +141,89 @@ export interface DoorEvent {
   venue: string;
   /** Soonest first. */
   performances: { id: string; startsAt: string }[];
+}
+
+export interface ScheduledPerformance {
+  id: string;
+  startsAt: string;
+  cancelled: boolean;
+}
+
+/** What can no longer change because somebody already has seats. */
+export interface EventLocks {
+  venue: boolean;
+  zoneIds: string[];
+  performanceIds: string[];
+}
+
+/** What a cancellation would give back. */
+export interface CancellationImpact {
+  orders: number;
+  tickets: number;
+  amount: Cents;
+  pendingPayments: number;
+}
+
+/** The money of one performance. */
+export interface Settlement {
+  performanceId: string;
+  eventName: string;
+  performanceLabel: string;
+  tickets: number;
+  /** What buyers paid. */
+  gross: Cents;
+  /** TICKING's service fee. */
+  fee: Cents;
+  /** What the producer receives, before the payment provider's commission. */
+  net: Cents;
+}
+
+/** The Mercado Pago account of an organization. */
+export interface SellerAccount {
+  organizationId: string;
+  organizationName: string;
+  status: 'not_connected' | 'connected' | 'broken';
+  mpUserId: string | null;
+  connectedAt: string | null;
+  expiresAt: string | null;
+  /** False while payments are simulated. */
+  accountRequired: boolean;
+}
+
+export type AuditAction =
+  | 'ORDER_REFUNDED'
+  | 'PERFORMANCE_CANCELLED'
+  | 'EVENT_CANCELLED'
+  | 'PERFORMANCE_RESCHEDULED'
+  | 'ROLES_CHANGED'
+  | 'SELLER_CONNECTED'
+  | 'SELLER_DISCONNECTED'
+  | 'SELLER_BROKEN'
+  | 'TICKET_TRANSFERRED'
+  | 'REFUND_REQUESTED';
+
+export interface AuditEntry {
+  id: string;
+  occurredAt: string;
+  /** Null for what the system did on its own. */
+  actorEmail: string | null;
+  action: AuditAction;
+  subjectType: string;
+  subjectId: string;
+  detail: string | null;
+}
+
+export interface AuditFilters {
+  action?: AuditAction | '';
+  actor?: string;
+  /** YYYY-MM-DD */
+  from?: string;
+  to?: string;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  page: number;
+  size: number;
+  total: number;
 }

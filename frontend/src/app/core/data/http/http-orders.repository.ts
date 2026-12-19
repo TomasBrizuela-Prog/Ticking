@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, map, Observable } from 'rxjs';
 import { formatWhen } from '../format-when';
-import { Order, PaymentConfig, PaymentRequest, PurchaseSummary, Ticket } from '../models';
+import {
+  Order,
+  PaymentConfig,
+  PaymentRequest,
+  PurchaseSummary,
+  Ticket,
+  TransferOutcome,
+} from '../models';
 import { OrdersRepository } from '../repositories';
 import { toDataError } from './data-error';
 import { shortDate } from './published-event';
@@ -60,6 +67,26 @@ export class HttpOrdersRepository implements OrdersRepository {
         idempotencyKey: crypto.randomUUID(),
       })
       .pipe(catchError(toDataError));
+  }
+
+  requestRefund(orderId: string): Observable<Order> {
+    return this.http
+      .post<Order>(`/api/orders/${encodeURIComponent(orderId)}/refund-request`, {})
+      .pipe(catchError(toDataError));
+  }
+
+  transferTicket(ticketId: string, email: string): Observable<TransferOutcome> {
+    return this.http
+      .post<{ status: TransferOutcome }>(this.transferUrl(ticketId), { email })
+      .pipe(map((response) => response.status));
+  }
+
+  cancelTransfer(ticketId: string): Observable<void> {
+    return this.http.delete<void>(this.transferUrl(ticketId));
+  }
+
+  private transferUrl(ticketId: string): string {
+    return `/api/tickets/${encodeURIComponent(ticketId)}/transfer`;
   }
 
   getMyTickets(): Observable<Ticket[]> {

@@ -17,6 +17,7 @@ import {
   SearchFilters,
   SeatInventory,
   Ticket,
+  TransferOutcome,
 } from './models';
 
 /**
@@ -68,6 +69,11 @@ export interface OrdersRepository {
   getMyTickets(): Observable<Ticket[]>;
   /** E-mails the tickets of a paid order again to the buyer. */
   resendTickets(orderId: string): Observable<void>;
+  /** Money back for a rescheduled performance, while the window is open. */
+  requestRefund(orderId: string): Observable<Order>;
+  /** Passes a ticket to another account; 'pending' until that address has one. */
+  transferTicket(ticketId: string, email: string): Observable<TransferOutcome>;
+  cancelTransfer(ticketId: string): Observable<void>;
   /** Paid orders, newest event first. */
   getMyPurchases(): Observable<PurchaseSummary[]>;
 }
@@ -77,7 +83,7 @@ export const VENUES_REPOSITORY = new InjectionToken<VenuesRepository>('VenuesRep
 export const INVENTORY_REPOSITORY = new InjectionToken<InventoryRepository>('InventoryRepository');
 export const ORDERS_REPOSITORY = new InjectionToken<OrdersRepository>('OrdersRepository');
 
-export type DataErrorCode = 'NOT_FOUND' | 'SEAT_UNAVAILABLE' | 'HOLD_EXPIRED';
+export type DataErrorCode = 'NOT_FOUND' | 'SEAT_UNAVAILABLE' | 'HOLD_EXPIRED' | 'PURCHASE_LIMIT';
 
 export class DataError extends Error {
   constructor(readonly code: DataErrorCode) {
