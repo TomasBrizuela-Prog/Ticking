@@ -83,12 +83,15 @@ img {
 }
 
 :host(.poster--hero) {
+  // The name shrinks with narrow posters, such as the one on the event page.
+  container-type: inline-size;
+
   .date {
     font-size: var(--size-ui);
   }
 
   .name {
-    font-size: 76px;
+    font-size: min(76px, 24cqw);
   }
 }
 
