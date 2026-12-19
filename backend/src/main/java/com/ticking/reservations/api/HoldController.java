@@ -6,6 +6,7 @@ import com.ticking.reservations.domain.HoldService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
@@ -39,7 +40,7 @@ class HoldController {
                 scope.userId(authentication),
                 request.eventId(),
                 request.performanceId(),
-                request.seatIds(),
+                request.selection(),
                 request.idempotencyKey()));
     }
 
@@ -58,11 +59,26 @@ class HoldController {
         holds.release(scope.userId(authentication), id);
     }
 
+    /** Seats are asked for by id and standing places by zone and quantity. */
     record HoldRequest(
             @NotNull UUID eventId,
             @NotNull UUID performanceId,
-            @NotNull List<@NotBlank String> seatIds,
-            @NotBlank @Size(max = 80) String idempotencyKey) {}
+            List<@NotBlank String> seats,
+            List<@Valid @NotNull StandingRequest> standing,
+            @NotBlank @Size(max = 80) String idempotencyKey) {
+
+        HoldService.Selection selection() {
+            return new HoldService.Selection(
+                    seats == null ? List.of() : seats,
+                    standing == null
+                            ? List.of()
+                            : standing.stream()
+                                    .map(item -> new HoldService.StandingRequest(item.zoneId(), item.quantity()))
+                                    .toList());
+        }
+    }
+
+    record StandingRequest(@NotBlank String zoneId, @Positive int quantity) {}
 
     /** Times are epoch milliseconds, amounts are cents. */
     record HoldResponse(
@@ -70,6 +86,7 @@ class HoldController {
             UUID eventId,
             UUID performanceId,
             List<SeatResponse> seats,
+            List<Hold.StandingPlaces> standing,
             long total,
             String idempotencyKey,
             long expiresAt,
@@ -80,10 +97,11 @@ class HoldController {
                     hold.id(),
                     hold.eventId(),
                     hold.performanceId(),
-                    hold.seats().stream()
+                    hold.numberedSeats().stream()
                             .map(seat -> new SeatResponse(
                                     seat.seatId(), seat.sectorName(), seat.row(), seat.number(), seat.price()))
                             .toList(),
+                    hold.standingPlaces(),
                     hold.total(),
                     hold.idempotencyKey(),
                     hold.expiresAt().toEpochMilli(),

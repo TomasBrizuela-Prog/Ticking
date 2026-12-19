@@ -12,6 +12,7 @@ import com.ticking.auth.domain.User;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,19 +95,23 @@ public abstract class PurchaseFlowTest extends ApiTest {
         return venueId + ":north:1:" + number;
     }
 
+    /** Stands for one standing place in a request: {@link #holdOf} counts them. */
     protected String standing(int place) {
-        return venueId + ":pitch:standing:" + place;
+        return "standing:" + place;
     }
 
     protected Map<String, Object> holdOf(String key, String... seatIds) {
         return holdOf(performanceId, key, seatIds);
     }
 
-    protected Map<String, Object> holdOf(UUID performance, String key, String... seatIds) {
+    protected Map<String, Object> holdOf(UUID performance, String key, String... places) {
+        List<String> seats = Stream.of(places).filter(place -> !place.startsWith("standing:")).toList();
+        int quantity = places.length - seats.size();
         return Map.of(
                 "eventId", eventId,
                 "performanceId", performance,
-                "seatIds", List.of(seatIds),
+                "seats", seats,
+                "standing", quantity == 0 ? List.of() : List.of(Map.of("zoneId", "field", "quantity", quantity)),
                 "idempotencyKey", key);
     }
 
