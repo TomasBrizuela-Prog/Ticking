@@ -125,4 +125,5 @@ Change them under `ticking.rate-limit.rules` in `application.yml`, or switch the
 5. At the opening the order is drawn, and the admin screen shows the figures moving.
 6. To see the fail-closed rule, run `docker compose stop redis`, then `docker compose start redis`.
 
-The script creates users `flood-<n>@flood.invalid`, which cannot log in, in the local database.
+The script creates users `flood-<n>@flood.invalid`, which cannot log in, in the local database. Set
+`TICKING_FLOOD_DATABASE` if the backend uses one other than `ticking`.
