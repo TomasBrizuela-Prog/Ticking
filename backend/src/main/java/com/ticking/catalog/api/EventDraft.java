@@ -7,6 +7,7 @@ import com.ticking.catalog.domain.EventStatus;
 import com.ticking.catalog.domain.ZonePrice;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -29,12 +30,15 @@ record EventDraft(
         @NotBlank @Size(max = 160) String name,
         @NotNull @Pattern(regexp = "recitales|deportes|teatro|cine|festivales") String category,
         @NotNull @Size(max = 2000) String description,
-        // About 2 MB of image once encoded.
-        @Size(max = 2_900_000) @Pattern(regexp = "data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+") String flyerUrl,
+        // The address an upload answered with.
+        @Pattern(regexp = FlyerUrls.PATTERN) String flyerUrl,
         @NotNull @Size(max = 30) List<@Valid @NotNull Performance> performances,
         String venueId,
         @NotNull @Size(max = 30) List<@Valid @NotNull Price> prices,
-        @NotNull @Pattern(regexp = "draft|published") String status) {
+        @NotNull @Pattern(regexp = "draft|published") String status,
+        @JsonFormat(pattern = "HH:mm") LocalTime doorsOpen,
+        @Size(max = 200) String address,
+        @Min(0) @Max(99) Integer minimumAge) {
 
     /** Organizers type dates and times as they are in Argentina. */
     private static final ZoneId ZONE = ZoneId.of("America/Argentina/Buenos_Aires");
@@ -44,14 +48,17 @@ record EventDraft(
                 name,
                 category,
                 description,
-                flyerUrl,
+                FlyerUrls.key(flyerUrl),
                 performances.stream()
                         .map(item -> LocalDateTime.of(item.date(), item.time()).atZone(ZONE).toInstant())
                         .distinct()
                         .toList(),
                 venueId,
                 prices.stream().collect(Collectors.toMap(Price::zoneId, Price::basePrice, (first, second) -> second)),
-                EventStatus.valueOf(status.toUpperCase(Locale.ROOT)));
+                EventStatus.valueOf(status.toUpperCase(Locale.ROOT)),
+                doorsOpen,
+                address,
+                minimumAge);
     }
 
     static EventDraft of(Event event) {
@@ -60,7 +67,7 @@ record EventDraft(
                 event.getName(),
                 event.getCategory(),
                 event.getDescription(),
-                event.getFlyer(),
+                FlyerUrls.url(event.getFlyer()),
                 event.sortedPerformances().stream()
                         .map(performance -> ZonedDateTime.ofInstant(performance.startsAt(), ZONE))
                         .map(time -> new Performance(time.toLocalDate(), time.toLocalTime()))
@@ -70,7 +77,10 @@ record EventDraft(
                         .sorted(Comparator.comparing(ZonePrice::zoneId))
                         .map(price -> new Price(price.zoneId(), price.zoneName(), price.basePrice()))
                         .toList(),
-                event.getStatus().name().toLowerCase(Locale.ROOT));
+                event.getStatus().name().toLowerCase(Locale.ROOT),
+                event.getDoorsOpen(),
+                event.getAddress(),
+                event.getMinimumAge());
     }
 
     record Performance(@NotNull LocalDate date, @NotNull @JsonFormat(pattern = "HH:mm") LocalTime time) {}

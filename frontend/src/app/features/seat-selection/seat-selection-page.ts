@@ -22,7 +22,7 @@ import { SeatMap2d } from './map-2d/seat-map-2d';
 import { StadiumMap2d } from './map-2d/stadium-map-2d';
 import { availabilityText, NightVenueView, NightView } from './scene/night/night-venue-view';
 import { CameraMode, Venue3dView } from './scene/venue-3d-view';
-import { seatLabel } from './seat-label';
+import { seatLabel, standingLabel } from './seat-label';
 import { SectionCard } from './section-card';
 import { MAX_QUANTITY, MIN_QUANTITY, SeatSelectionStore, SectorRow } from './seat-selection.store';
 import { WEBGL_AVAILABLE } from './webgl-support';
@@ -52,6 +52,8 @@ export class SeatSelectionPage implements OnInit {
   readonly id = input.required<string>();
   /** Query parameter: which performance to buy. */
   readonly performance = input<string>();
+  /** Query parameter: the price zone picked on the event page. */
+  readonly zone = input<string>();
 
   protected readonly store = inject(SeatSelectionStore);
   private readonly router = inject(Router);
@@ -103,18 +105,26 @@ export class SeatSelectionPage implements OnInit {
   protected readonly minQuantity = MIN_QUANTITY;
   protected readonly maxQuantity = MAX_QUANTITY;
 
-  protected readonly seatLabels = computed(() =>
-    this.store
-      .selectedSeats()
-      .map((seat, index) => ({ id: seat.seatId, text: seatLabel(seat, index) })),
-  );
+  /** The summary chips: standing zones by quantity, then each seat. */
+  protected readonly chips = computed(() => [
+    ...this.store.selectedStanding().map((line) => ({
+      id: line.zoneId,
+      text: standingLabel(line),
+      remove: () => this.store.removeStanding(line.zoneId),
+    })),
+    ...this.store.selectedSeats().map((seat) => ({
+      id: seat.seatId,
+      text: seatLabel(seat),
+      remove: () => this.store.toggleSeat(seat.seatId),
+    })),
+  ]);
 
   protected readonly total = computed(() => formatPrice(this.store.total()));
 
   protected readonly sceneDescription = computed(() => {
     const venue = this.store.layout()?.name ?? '';
-    const labels = this.seatLabels().map((seat) => seat.text);
-    const mine = labels.length ? `Tus asientos: ${labels.join('; ')}.` : 'Todavía no elegiste.';
+    const labels = this.chips().map((chip) => chip.text);
+    const mine = labels.length ? `Tus lugares: ${labels.join('; ')}.` : 'Todavía no elegiste.';
     if (this.stadium()) {
       return `${venue} de noche, en 3D. Elegí un sector en la lista o tocándolo. ${mine} Para elegir asientos con el teclado, usá la vista 2D.`;
     }
@@ -128,9 +138,20 @@ export class SeatSelectionPage implements OnInit {
 
   constructor() {
     effect(() => {
-      if (this.store.loadState() === 'choosePerformance') {
+      const state = this.store.loadState();
+      if (state === 'choosePerformance' || state === 'standingOnly') {
         void this.router.navigate(['/events', this.id()], { replaceUrl: true });
       }
+    });
+    // Coming from a price on the event page: open the section of that zone with most room.
+    let zoneOpened = false;
+    effect(() => {
+      const zone = this.zone();
+      if (zoneOpened || !zone || this.store.loadState() !== 'ready') {
+        return;
+      }
+      zoneOpened = true;
+      untracked(() => this.openZone(zone));
     });
     // Seats being paid cannot be changed: go back to their checkout.
     effect(() => {
@@ -144,9 +165,24 @@ export class SeatSelectionPage implements OnInit {
     this.store.load(this.id(), this.performance());
   }
 
+  /** Choosing the field takes places at once: there is no seat to pick there. */
   protected selectSector(sectorId: string): void {
     this.store.focusedSectorId.set(sectorId);
     this.requestedView.set('section');
+    const sector = this.store.summaries().find((entry) => entry.id === sectorId);
+    if (sector?.standing && sector.available >= this.store.quantity()) {
+      this.store.selectStanding(sectorId);
+    }
+  }
+
+  private openZone(zoneId: string): void {
+    const [best] = this.store
+      .summaries()
+      .filter((sector) => sector.zoneId === zoneId && !sector.standing && sector.available > 0)
+      .sort((a, b) => b.blocks - a.blocks || b.available - a.available);
+    if (best) {
+      this.selectSector(best.id);
+    }
   }
 
   protected showView(view: NightView): void {

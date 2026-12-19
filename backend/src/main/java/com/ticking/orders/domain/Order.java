@@ -1,7 +1,9 @@
 package com.ticking.orders.domain;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -54,8 +56,36 @@ public record Order(
         static final Payment NONE = new Payment(null, null, null, null, null, null);
     }
 
-    /** One seat of the order. Row and number are null for standing places. */
-    public record Line(String seatId, String sectorName, String row, Integer number, String gate, long price) {}
+    /** One place of the order. Row and number are null for standing places. */
+    public record Line(String seatId, String sectorName, String row, Integer number, String gate, long price) {
+
+        public boolean standing() {
+            return row == null;
+        }
+    }
+
+    /** {@code price} is the final price of one place, in cents. */
+    public record StandingPlaces(String name, int quantity, long price) {}
+
+    public List<Line> numberedLines() {
+        return lines.stream().filter(line -> !line.standing()).toList();
+    }
+
+    public List<StandingPlaces> standingPlaces() {
+        return count(lines);
+    }
+
+    static List<StandingPlaces> count(List<Line> lines) {
+        Map<String, StandingPlaces> byName = new LinkedHashMap<>();
+        lines.stream()
+                .filter(Line::standing)
+                .forEach(line -> byName.merge(
+                        line.sectorName() + ":" + line.price(),
+                        new StandingPlaces(line.sectorName(), 1, line.price()),
+                        (first, next) -> new StandingPlaces(
+                                first.name(), first.quantity() + 1, first.price())));
+        return List.copyOf(byName.values());
+    }
 
     public boolean isAwaitingPayment() {
         return status == Status.PENDING || status == Status.PAYMENT_PENDING;

@@ -10,6 +10,7 @@ import com.ticking.orders.domain.SalesStore;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -92,10 +93,13 @@ class BackofficeOrderController {
     }
 
     private List<SalesStore.OrderRow> rows(List<ManagedEvent> visible) {
-        return sales.recentOrders(visible.stream().map(ManagedEvent::id).toList()).stream()
+        List<SalesStore.OrderRow> rows =
+                sales.recentOrders(visible.stream().map(ManagedEvent::id).toList());
+        Map<UUID, String> places = sales.placesOf(rows.stream().map(SalesStore.OrderRow::id).toList());
+        return rows.stream()
                 .map(row -> new SalesStore.OrderRow(
                         row.id(), row.eventName(), row.startsAt(), row.buyerEmail(), row.tickets(), row.total(),
-                        row.status().toLowerCase(Locale.ROOT), row.paidAt()))
+                        row.status().toLowerCase(Locale.ROOT), row.paidAt(), places.getOrDefault(row.id(), "")))
                 .toList();
     }
 

@@ -1,7 +1,13 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, CityName, EventSummary, Movie, SearchFilters } from '../../app/core/data/models';
-import { filterEvents } from '../../app/core/data/search-events';
+import {
+  Category,
+  CityName,
+  EventPage,
+  EventSummary,
+  Movie,
+  SearchFilters,
+} from '../../app/core/data/models';
 import { DataError, EventsRepository } from '../../app/core/data/repositories';
 import {
   CATEGORIES,
@@ -57,14 +63,17 @@ export class MockEventsRepository implements EventsRepository {
     return respond(this.latency, () => MOVIES);
   }
 
-  search(filters: SearchFilters): Observable<EventSummary[]> {
-    const all = [...EVENTS, ...MOVIES.map(movieAsEvent)];
-    return respond(this.latency, () =>
-      filterEvents(
-        all.map((event) => findMockEvent(event.id)),
-        filters,
-      ),
-    );
+  /** Enough filtering for component tests: the real rules live in the backend. */
+  search(filters: SearchFilters, page = 0): Observable<EventPage> {
+    const all = [...EVENTS, ...MOVIES.map(movieAsEvent)].map((event) => findMockEvent(event.id));
+    return respond(this.latency, () => {
+      const items = all.filter(
+        (event) =>
+          (!filters.city || event.city === filters.city) &&
+          (!filters.category || event.category === filters.category),
+      );
+      return { items, page, size: items.length, total: items.length };
+    });
   }
 
   getById(id: string): Observable<EventSummary> {

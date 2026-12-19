@@ -28,7 +28,8 @@ class RolePermissionTests extends ApiTest {
             "venue:read");
 
     private static final List<String> ADMIN_ONLY =
-            List.of("venue:manage", "user:manage", "role:assign", "order:refund", "report:read:all", "queue:manage");
+            List.of("venue:manage", "user:manage", "role:assign", "order:refund", "report:read:all", "queue:manage",
+                    "home:curate");
 
     private static List<String> expected(Role role) {
         List<String> permissions = new ArrayList<>(CUSTOMER);

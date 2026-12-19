@@ -34,6 +34,7 @@ const ADMIN_ONLY: Permission[] = [
   'order:refund',
   'report:read:all',
   'queue:manage',
+  'home:curate',
 ];
 
 /** Mirrors the backend mapping. It only feeds this mock: the real one comes from /api/me. */

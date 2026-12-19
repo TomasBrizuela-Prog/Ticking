@@ -183,7 +183,9 @@ h1 {
 .thumbnails {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  // One column per featured event, however many were picked.
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
 }
 

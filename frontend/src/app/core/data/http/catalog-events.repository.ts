@@ -1,47 +1,63 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, of, share, throwError } from 'rxjs';
+import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { categoriesFor } from '../categories';
-import { Category, CityName, EventSummary, Movie, SearchFilters } from '../models';
+import {
+  Category,
+  CategoryId,
+  CityName,
+  EventPage,
+  EventSummary,
+  Movie,
+  SearchFilters,
+} from '../models';
 import { DataError, EventsRepository } from '../repositories';
-import { filterEvents } from '../search-events';
-import { EventPresentation, PublishedEvent, toEventSummary } from './published-event';
+import { PublishedEvent, toEventSummary } from './published-event';
 
-type Rank = 'featuredRank' | 'popularRank';
+export const PAGE_SIZE = 12;
 
-/** The public catalog. If the backend cannot be reached, the lists come back empty. */
+interface PublishedPage {
+  items: PublishedEvent[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+/**
+ * The public catalog. The backend filters, ranks and hides finished events; if it cannot be
+ * reached, the lists come back empty.
+ */
 @Injectable()
 export class CatalogEventsRepository implements EventsRepository {
   private readonly http = inject(HttpClient);
-  /** The home page asks for several lists at once: they share one request. */
-  private readonly all$ = this.http.get<PublishedEvent[]>('/api/events').pipe(
-    catchError(() => of<PublishedEvent[]>([])),
-    share(),
-  );
 
-  /** Events created by organizers, which have no place in the curated sections. */
   getPublished(): Observable<EventSummary[]> {
-    return this.select((event) => !event.presentation);
+    const params = new HttpParams().set('organizers', true).set('sort', 'newest');
+    return this.page(params).pipe(map((page) => page.items));
   }
 
   getFeatured(): Observable<EventSummary[]> {
-    return this.ranked('featuredRank');
+    return this.list('/api/events/featured');
   }
 
   getMostSearched(): Observable<EventSummary[]> {
-    return this.ranked('popularRank');
+    return this.list('/api/events/most-searched');
   }
 
   getThisWeek(city: CityName): Observable<EventSummary[]> {
-    return this.select((event) => event.city === city && !event.presentation?.movie);
+    return this.list('/api/events/this-week', { city });
   }
 
   getCategories(): Observable<Category[]> {
-    return this.select(() => true).pipe(map(categoriesFor));
+    return this.http.get<{ category: CategoryId; count: number }[]>('/api/events/categories').pipe(
+      catchError(() => of([])),
+      map(categoriesFor),
+    );
   }
 
   getMovies(): Observable<Movie[]> {
-    return this.all$.pipe(
+    return this.http.get<PublishedEvent[]>('/api/events/movies').pipe(
+      catchError(() => of<PublishedEvent[]>([])),
       map((events) =>
         events.flatMap((event) => {
           const movie = event.presentation?.movie;
@@ -53,8 +69,14 @@ export class CatalogEventsRepository implements EventsRepository {
     );
   }
 
-  search(filters: SearchFilters): Observable<EventSummary[]> {
-    return this.select(() => true).pipe(map((events) => filterEvents(events, filters)));
+  search(filters: SearchFilters, page = 0): Observable<EventPage> {
+    let params = new HttpParams().set('page', page);
+    for (const [name, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== '') {
+        params = params.set(name, value);
+      }
+    }
+    return this.page(params);
   }
 
   getById(id: string): Observable<EventSummary> {
@@ -64,20 +86,19 @@ export class CatalogEventsRepository implements EventsRepository {
     );
   }
 
-  /** Soonest first, as the backend sends them. */
-  private select(keep: (event: PublishedEvent) => boolean): Observable<EventSummary[]> {
-    return this.all$.pipe(map((events) => events.filter(keep).map(toEventSummary)));
+  private page(params: HttpParams): Observable<EventPage> {
+    return this.http
+      .get<PublishedPage>('/api/events', { params: params.set('size', PAGE_SIZE) })
+      .pipe(
+        map((page) => ({ ...page, items: page.items.map(toEventSummary) })),
+        catchError(() => of({ items: [], page: 0, size: PAGE_SIZE, total: 0 })),
+      );
   }
 
-  private ranked(rank: Rank): Observable<EventSummary[]> {
-    const position = (presentation: EventPresentation | null | undefined) => presentation?.[rank];
-    return this.all$.pipe(
-      map((events) =>
-        events
-          .filter((event) => position(event.presentation) !== undefined)
-          .sort((a, b) => position(a.presentation)! - position(b.presentation)!)
-          .map(toEventSummary),
-      ),
+  private list(url: string, params: Record<string, string> = {}): Observable<EventSummary[]> {
+    return this.http.get<PublishedEvent[]>(url, { params }).pipe(
+      map((events) => events.map(toEventSummary)),
+      catchError(() => of<EventSummary[]>([])),
     );
   }
 }

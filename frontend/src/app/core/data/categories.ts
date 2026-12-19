@@ -1,4 +1,4 @@
-import { CategoryId, EventSummary, Category, PosterShape } from './models';
+import { CategoryId, Category, PosterShape } from './models';
 
 function art(bg: string, fg: string, accent: string, shape: PosterShape) {
   return { palette: { bg, fg, accent }, shape };
@@ -37,8 +37,8 @@ const CATEGORIES: (Omit<Category, 'countLabel'> & { one: string; many: string })
 ];
 
 /** The categories with how many events each one has right now. */
-export function categoriesFor(events: EventSummary[]): Category[] {
-  const count = (id: CategoryId) => events.filter((event) => event.category === id).length;
+export function categoriesFor(counts: { category: CategoryId; count: number }[]): Category[] {
+  const count = (id: CategoryId) => counts.find((entry) => entry.category === id)?.count ?? 0;
   return CATEGORIES.map(({ id, name, poster, one, many }) => ({
     id,
     name,

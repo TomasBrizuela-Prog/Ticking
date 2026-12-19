@@ -4,6 +4,7 @@ import com.ticking.catalog.api.PerformanceSales;
 import com.ticking.shared.api.ApiException;
 import com.ticking.venues.api.VenueDirectory;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,6 +28,7 @@ public class EventEditor {
     public Event save(UUID id, UUID organizationId, Changes changes) {
         Event event = events.findById(id).orElseGet(() -> new Event(id, organizationId, changes.name(), "", null));
         event.describe(changes.name(), changes.category(), changes.description(), changes.flyer());
+        event.inform(changes.doorsOpen(), changes.address(), changes.minimumAge());
         requireUnsold(event, changes);
         event.schedule(changes.performances());
         placeAndPrice(event, changes);
@@ -99,5 +101,8 @@ public class EventEditor {
             List<Instant> performances,
             String venueId,
             Map<String, Long> basePrices,
-            EventStatus status) {}
+            EventStatus status,
+            LocalTime doorsOpen,
+            String address,
+            Integer minimumAge) {}
 }

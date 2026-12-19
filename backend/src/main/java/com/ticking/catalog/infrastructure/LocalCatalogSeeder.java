@@ -10,9 +10,12 @@ import com.ticking.catalog.domain.ZonePrice;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -48,8 +51,12 @@ class LocalCatalogSeeder implements ApplicationRunner {
                         existing.schedule(performancesOf(entry));
                         changed = true;
                     }
-                    if (pricedForTheOldStadium(existing)) {
+                    if (pricedForAnOlderVenue(existing, entry)) {
                         existing.price(pricesOf(entry));
+                        changed = true;
+                    }
+                    if (lacksDetails(existing) && entry.has("address")) {
+                        inform(existing, entry);
                         changed = true;
                     }
                     if (changed) {
@@ -67,10 +74,22 @@ class LocalCatalogSeeder implements ApplicationRunner {
                 && event.sortedPerformances().stream().map(Performance::startsAt).toList().equals(List.of(first));
     }
 
-    /** The first Monumental model had a single lower stand, which the real one does not. */
-    private static boolean pricedForTheOldStadium(Event event) {
-        return "monumental".equals(event.getVenueId())
-                && event.getPrices().stream().anyMatch(price -> "platea-baja".equals(price.zoneId()));
+    /** A sample venue got a new model whose zones are not the ones the event was priced for. */
+    private static boolean pricedForAnOlderVenue(Event event, JsonNode entry) {
+        Set<String> zones = pricesOf(entry).stream().map(ZonePrice::zoneId).collect(Collectors.toSet());
+        return entry.path("venueId").asText().equals(event.getVenueId())
+                && event.getPrices().stream().anyMatch(price -> !zones.contains(price.zoneId()));
+    }
+
+    private static boolean lacksDetails(Event event) {
+        return event.getDoorsOpen() == null && event.getAddress() == null && event.getMinimumAge() == null;
+    }
+
+    private static void inform(Event event, JsonNode entry) {
+        event.inform(
+                entry.hasNonNull("doorsOpen") ? LocalTime.parse(entry.path("doorsOpen").asText()) : null,
+                entry.path("address").asText(null),
+                entry.hasNonNull("minimumAge") ? entry.path("minimumAge").asInt() : null);
     }
 
     private static List<ZonePrice> pricesOf(JsonNode entry) {
@@ -108,6 +127,7 @@ class LocalCatalogSeeder implements ApplicationRunner {
         event.price(pricesOf(entry));
         event.schedule(performancesOf(entry));
         event.present(entry.path("presentation").toString());
+        inform(event, entry);
         event.changeStatus(EventStatus.PUBLISHED);
         return event;
     }

@@ -15,7 +15,9 @@ import {
 import {
   EventSummary,
   HeldSeat,
+  HeldStanding,
   Hold,
+  HoldSelection,
   Order,
   Performance,
   SeatInventory,
@@ -27,9 +29,10 @@ import {
   VENUES_REPOSITORY,
 } from '../../core/data/repositories';
 import { findBestSeats } from '../../core/venue/seat-blocks';
-import { generateVenue, standingSeatId } from '../../core/venue/venue-generator';
+import { generateVenue } from '../../core/venue/venue-generator';
 import { VenueLayout } from '../../core/venue/venue-layout';
 import { createCountdown } from '../../shared/countdown/countdown';
+import { placeCount } from './seat-label';
 import { SectorSummary, seatsBySector, summarize } from './sector-summaries';
 
 export const MIN_QUANTITY = 1;
@@ -50,8 +53,11 @@ export interface SectorRow {
   stand: string | null;
 }
 
-/** `choosePerformance`: the event has several and none was picked. */
-export type LoadState = 'loading' | 'ready' | 'choosePerformance' | 'notFound';
+/**
+ * `choosePerformance`: the event has several and none was picked. `standingOnly`: the venue has
+ * no seats, so places are bought on the event page.
+ */
+export type LoadState = 'loading' | 'ready' | 'choosePerformance' | 'standingOnly' | 'notFound';
 
 const EXPIRED_MESSAGE = 'Se venció tu reserva y liberamos los asientos. Elegilos de nuevo.';
 const TAKEN_MESSAGE = 'Ese lugar se acaba de ocupar. Actualizamos el mapa, elegí otro.';
@@ -73,7 +79,9 @@ export class SeatSelectionStore {
 
   private readonly inventory = signal<SeatInventory | null>(null);
   private readonly selectedIds = signal<string[]>([]);
-  private readonly holdRequests = new Subject<string[]>();
+  /** Places wanted per standing zone. */
+  private readonly standingCounts = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly holdRequests = new Subject<HoldSelection>();
   private eventId = '';
   readonly performance = signal<Performance | null>(null);
   /** Hold requests not answered yet. */
@@ -114,24 +122,38 @@ export class SeatSelectionStore {
       return [];
     }
     const prices = this.prices();
-    return this.selectedIds().map((seatId) => {
+    return this.selectedIds().flatMap((seatId) => {
       const seat = layout.seats.find((candidate) => candidate.id === seatId);
-      if (seat) {
-        const { sectorName, row, number, zoneId } = seat;
-        return { seatId, sectorName, row, number, price: prices.get(zoneId) ?? 0 };
+      if (!seat) {
+        return [];
       }
-      const sector = layout.sectors.find((candidate) => candidate.id === seatId.split(':')[1]);
-      return {
-        seatId,
-        sectorName: sector?.name ?? '',
-        row: null,
-        number: null,
-        price: prices.get(sector?.zoneId ?? '') ?? 0,
-      };
+      const { sectorName, row, number, zoneId } = seat;
+      return [{ seatId, sectorName, row, number, price: prices.get(zoneId) ?? 0 }];
     });
   });
 
-  readonly total = computed(() => this.selectedSeats().reduce((sum, seat) => sum + seat.price, 0));
+  readonly selectedStanding = computed<HeldStanding[]>(() => {
+    const sectors = this.layout()?.sectors ?? [];
+    const prices = this.prices();
+    return [...this.standingCounts()].map(([zoneId, quantity]) => ({
+      zoneId,
+      name: sectors.find((sector) => sector.standing && sector.zoneId === zoneId)?.name ?? '',
+      quantity,
+      price: prices.get(zoneId) ?? 0,
+    }));
+  });
+
+  /** Seats and standing places together. */
+  readonly count = computed(() =>
+    placeCount({ seats: this.selectedSeats(), standing: this.selectedStanding() }),
+  );
+
+  readonly total = computed(() =>
+    this.selectedStanding().reduce(
+      (sum, line) => sum + line.price * line.quantity,
+      this.selectedSeats().reduce((sum, seat) => sum + seat.price, 0),
+    ),
+  );
 
   /** The most recently picked numbered seat, used for the "from my seat" camera. */
   readonly viewSeatId = computed(() => {
@@ -163,7 +185,11 @@ export class SeatSelectionStore {
 
   /** Sectors that can still seat the whole group together, cheapest first. */
   readonly sectorRows = computed<SectorRow[]>(() => {
-    const mine = new Set(this.selectedSeats().map((seat) => seat.sectorName));
+    const mine = new Set(
+      [...this.selectedSeats().map((seat) => seat.sectorName)].concat(
+        this.selectedStanding().map((line) => line.name),
+      ),
+    );
 
     return this.summaries()
       .flatMap((sector): SectorRow[] => {
@@ -184,7 +210,7 @@ export class SeatSelectionStore {
             id: sector.id,
             name: sector.name,
             price: sector.price ?? 0,
-            status: containsMine ? 'Tus asientos están acá' : availability,
+            status: containsMine ? 'Tus lugares están acá' : availability,
             isLow: few && !containsMine,
             standing: sector.standing,
             containsMine,
@@ -203,7 +229,7 @@ export class SeatSelectionStore {
           this.holdPending.set(true);
         }),
         // One at a time: the server always ends with the latest selection.
-        concatMap((seatIds) => defer(() => this.syncHold(seatIds))),
+        concatMap((selection) => defer(() => this.syncHold(selection))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((hold) => {
@@ -237,13 +263,21 @@ export class SeatSelectionStore {
           const { event, performance, spec, inventory, hold } = data;
           this.event.set(event);
           this.performance.set(performance);
-          this.layout.set(generateVenue(spec));
+          const layout = generateVenue(spec);
+          if (layout.seats.length === 0) {
+            this.loadState.set('standingOnly');
+            return;
+          }
+          this.layout.set(layout);
           this.inventory.set(inventory);
           // Coming back from checkout: show the seats that are still on hold.
           if (hold) {
             this.hold.set(hold);
             this.selectedIds.set(hold.seats.map((seat) => seat.seatId));
-            this.quantity.set(hold.seats.length);
+            this.standingCounts.set(
+              new Map(hold.standing.map((line) => [line.zoneId, line.quantity])),
+            );
+            this.quantity.set(placeCount(hold));
           }
           this.loadState.set('ready');
         },
@@ -268,11 +302,22 @@ export class SeatSelectionStore {
   setQuantity(quantity: number): void {
     const next = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, quantity));
     this.quantity.set(next);
-    if (this.selectedIds().length > next) {
-      this.select(this.selectedIds().slice(0, next));
-    } else {
+    if (this.count() <= next) {
       this.message.set('');
+      return;
     }
+    // Seats are dropped last: they are the ones picked one by one.
+    const seats = this.selectedIds().slice(0, next);
+    let left = next - seats.length;
+    const standing = new Map<string, number>();
+    for (const [zoneId, wanted] of this.standingCounts()) {
+      const taken = Math.min(wanted, left);
+      left -= taken;
+      if (taken > 0) {
+        standing.set(zoneId, taken);
+      }
+    }
+    this.select(seats, standing);
   }
 
   toggleSeat(seatId: string): void {
@@ -281,7 +326,7 @@ export class SeatSelectionStore {
     if (selected.includes(seatId)) {
       this.select(selected.filter((id) => id !== seatId));
     } else if (status === 'available') {
-      if (selected.length >= this.quantity()) {
+      if (this.count() >= this.quantity()) {
         const count = this.quantity() === 1 ? '1 lugar' : `${this.quantity()} lugares`;
         this.message.set(`Ya elegiste ${count}. Quitá uno o sumá entradas para cambiar.`);
         return;
@@ -294,16 +339,29 @@ export class SeatSelectionStore {
     this.focusedSectorId.update((current) => (current === sectorId ? null : sectorId));
   }
 
-  /** Standing places have no seat: take as many places as the quantity. */
+  /**
+   * Standing places have no seat: the zone takes whatever is left of the quantity, or replaces
+   * the whole selection when nothing is left.
+   */
   selectStanding(sectorId: string): void {
-    const layout = this.layout();
-    if (layout) {
-      this.select(
-        Array.from({ length: this.quantity() }, (_, index) =>
-          standingSeatId(layout.id, sectorId, index + 1),
-        ),
-      );
+    const sector = this.layout()?.sectors.find((candidate) => candidate.id === sectorId);
+    if (!sector?.standing) {
+      return;
     }
+    const standing = new Map(this.standingCounts());
+    const own = standing.get(sector.zoneId) ?? 0;
+    const wanted = this.quantity() - (this.count() - own);
+    if (wanted > 0) {
+      this.select(this.selectedIds(), standing.set(sector.zoneId, wanted));
+    } else {
+      this.select([], new Map([[sector.zoneId, this.quantity()]]));
+    }
+  }
+
+  removeStanding(zoneId: string): void {
+    const standing = new Map(this.standingCounts());
+    standing.delete(zoneId);
+    this.select(this.selectedIds(), standing);
   }
 
   /** See findBestSeats for the ordering rules. */
@@ -326,7 +384,10 @@ export class SeatSelectionStore {
       sectorId,
     });
     if (best) {
-      this.select(best.map((seat) => seat.id));
+      this.select(
+        best.map((seat) => seat.id),
+        new Map(),
+      );
     } else {
       this.message.set(
         `No quedan ${this.quantity()} lugares juntos ahí. Probá con menos entradas u otro sector.`,
@@ -339,24 +400,33 @@ export class SeatSelectionStore {
     return hold && !this.holdPending() ? this.orders.createOrder(hold.id) : null;
   }
 
-  private select(seatIds: string[]): void {
+  private select(seatIds: string[], standing = this.standingCounts()): void {
     this.message.set('');
     this.selectedIds.set(seatIds);
-    this.holdRequests.next(seatIds);
+    this.standingCounts.set(standing);
+    this.holdRequests.next({
+      seats: seatIds,
+      standing: [...standing].map(([zoneId, quantity]) => ({ zoneId, quantity })),
+    });
+  }
+
+  private clearSelection(): void {
+    this.selectedIds.set([]);
+    this.standingCounts.set(new Map());
   }
 
   /** Replaces the current hold with one for the new selection, or releases it. */
-  private syncHold(seatIds: string[]): Observable<Hold | null> {
+  private syncHold(selection: HoldSelection): Observable<Hold | null> {
     const current = this.hold();
-    if (seatIds.length === 0) {
+    if (selection.seats.length === 0 && selection.standing.length === 0) {
       return current ? this.inventories.releaseHold(current.id).pipe(map(() => null)) : of(null);
     }
     const performanceId = this.performance()?.id ?? '';
     const key = newIdempotencyKey();
-    return this.inventories.createHold(this.eventId, performanceId, seatIds, key).pipe(
+    return this.inventories.createHold(this.eventId, performanceId, selection, key).pipe(
       catchError(() => {
         this.message.set(TAKEN_MESSAGE);
-        this.selectedIds.set([]);
+        this.clearSelection();
         this.refreshInventory();
         // Nothing is selected any more, so the previous hold is given back too.
         return current
@@ -371,7 +441,7 @@ export class SeatSelectionStore {
 
   private expire(hold: Hold): void {
     this.hold.set(null);
-    this.selectedIds.set([]);
+    this.clearSelection();
     this.message.set(EXPIRED_MESSAGE);
     this.inventories.releaseHold(hold.id).subscribe(() => this.refreshInventory());
   }

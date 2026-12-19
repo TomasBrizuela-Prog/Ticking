@@ -27,7 +27,7 @@ be sold to anyone else. Under heavy demand the system must stay correct before i
 | Data     | PostgreSQL 16, Flyway, Redis 7 |
 | Frontend | Angular 22 (standalone components, signals, zoneless), SCSS, no UI libraries |
 | Testing  | JUnit 5 + Testcontainers (backend), Vitest (frontend) |
-| Local    | Docker Compose: PostgreSQL, Redis, Mailpit |
+| Local    | Docker Compose: PostgreSQL, Redis, Mailpit, MinIO |
 
 ## Structure
 
@@ -56,7 +56,7 @@ Each module's responsibility is documented in its `package-info.java`.
 Requirements: JDK 21, Node 24, Docker.
 
 ```bash
-# Local services (PostgreSQL on 5433, Redis on 6379, Mailpit on 1025 / http://localhost:8025)
+# Local services (PostgreSQL on 5433, Redis on 6379, Mailpit on 1025 / http://localhost:8025, MinIO on 9000)
 docker compose up -d
 docker compose down            # add -v to also delete the data volumes
 

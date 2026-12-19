@@ -16,7 +16,13 @@ const CATEGORY_NAMES: Record<CategoryId, string> = {
   festivales: 'Festivales',
 };
 
-const MAX_PRICES = [3_000_000, 6_000_000, 10_000_000];
+/** Price ranges in cents. Each event is placed by its cheapest final price. */
+const PRICE_RANGES = [
+  { id: '0-30000', label: 'Hasta $30.000', maxPrice: 3_000_000 },
+  { id: '30000-60000', label: '$30.000 a $60.000', minPrice: 3_000_000, maxPrice: 6_000_000 },
+  { id: '60000-100000', label: '$60.000 a $100.000', minPrice: 6_000_000, maxPrice: 10_000_000 },
+  { id: '100000-', label: 'Más de $100.000', minPrice: 10_000_000 },
+];
 
 /**
  * Search results (/search) and category listings (/categories/:category). The filters live in
@@ -36,31 +42,42 @@ export class SearchPage {
   readonly from = input<string>();
   readonly to = input<string>();
   readonly price = input<string>();
+  /** Page number as shown, from 1. */
+  readonly page = input<string>();
 
   private readonly router = inject(Router);
   private readonly events = inject(EVENTS_REPOSITORY);
 
   protected readonly cities = CITIES.map((city) => city.name);
   protected readonly categories = Object.entries(CATEGORY_NAMES);
-  protected readonly maxPrices = MAX_PRICES;
+  protected readonly priceRanges = PRICE_RANGES;
 
   protected readonly filters = computed<SearchFilters>(() => {
     const category = this.category();
     const city = this.city();
-    const price = Number(this.price());
+    const range = PRICE_RANGES.find((candidate) => candidate.id === this.price());
     return {
       text: this.q() || undefined,
       city: this.cities.find((name) => name === city),
       category: category && category in CATEGORY_NAMES ? (category as CategoryId) : undefined,
       from: this.from() || undefined,
       to: this.to() || undefined,
-      maxPrice: price > 0 ? price : undefined,
+      minPrice: range?.minPrice,
+      maxPrice: range?.maxPrice,
     };
   });
 
+  /** Counted from 0, as the server does. */
+  protected readonly pageIndex = computed(() => Math.max(Number(this.page()) || 1, 1) - 1);
+
   protected readonly results = rxResource({
-    params: () => this.filters(),
-    stream: ({ params }) => this.events.search(params),
+    params: () => ({ filters: this.filters(), page: this.pageIndex() }),
+    stream: ({ params }) => this.events.search(params.filters, params.page),
+  });
+
+  protected readonly pageCount = computed(() => {
+    const found = this.results.hasValue() ? this.results.value() : null;
+    return found && found.size ? Math.ceil(found.total / found.size) : 0;
   });
 
   protected readonly heading = computed(() => {
@@ -79,9 +96,17 @@ export class SearchPage {
       from: this.from() ?? null,
       to: this.to() ?? null,
       price: this.price() ?? null,
+      // A new filter starts again from the first page.
       [name]: value || null,
     };
     void this.router.navigate(['/search'], { queryParams });
+  }
+
+  protected showPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: { page: page > 0 ? page + 1 : null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected clear(): void {

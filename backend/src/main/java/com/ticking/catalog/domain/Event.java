@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -60,6 +61,18 @@ public class Event {
     @JdbcTypeCode(SqlTypes.JSON)
     private String presentation;
 
+    @Column(name = "doors_open")
+    private LocalTime doorsOpen;
+
+    private String address;
+
+    @Column(name = "minimum_age")
+    private Integer minimumAge;
+
+    /** When it was first published; used to list the newest ones. */
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
     @Enumerated(EnumType.STRING)
     private EventStatus status = EventStatus.DRAFT;
 
@@ -95,6 +108,17 @@ public class Event {
         this.flyer = newFlyer;
     }
 
+    public void useFlyer(String newFlyer) {
+        this.flyer = newFlyer;
+    }
+
+    /** Practical information for the audience; every part is optional. */
+    public void inform(LocalTime newDoorsOpen, String newAddress, Integer newMinimumAge) {
+        this.doorsOpen = newDoorsOpen;
+        this.address = newAddress == null || newAddress.isBlank() ? null : newAddress.strip();
+        this.minimumAge = newMinimumAge;
+    }
+
     /** The venue's name and city are copied, so listing events needs no other module. */
     public void placeAt(String newVenueId, String newVenueName, String newCity) {
         this.venueId = newVenueId;
@@ -122,6 +146,15 @@ public class Event {
 
     public void changeStatus(EventStatus newStatus) {
         this.status = newStatus;
+        if (newStatus == EventStatus.PUBLISHED && publishedAt == null) {
+            publishedAt = Instant.now();
+        }
+    }
+
+    /** Published and with a performance still to happen. */
+    public boolean isOnSaleAt(Instant moment) {
+        return status == EventStatus.PUBLISHED
+                && performances.stream().anyMatch(performance -> performance.startsAt().isAfter(moment));
     }
 
     public List<Performance> sortedPerformances() {

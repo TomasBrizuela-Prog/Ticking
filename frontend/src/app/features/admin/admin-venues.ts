@@ -5,7 +5,13 @@ import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories'
 import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 
-const KIND_LABELS = { bowl: 'Estadio', stadium: 'Estadio 3D', theatre: 'Teatro', cinema: 'Cine' };
+const KIND_LABELS = {
+  bowl: 'Estadio',
+  stadium: 'Estadio 3D',
+  theatre: 'Teatro',
+  cinema: 'Cine',
+  standing: 'Predio sin asientos',
+};
 
 @Component({
   selector: 'app-admin-venues',
@@ -26,7 +32,7 @@ const KIND_LABELS = { bowl: 'Estadio', stadium: 'Estadio 3D', theatre: 'Teatro',
                 <tr>
                   <th scope="col">Sala</th>
                   <th scope="col">Tipo</th>
-                  <th scope="col" class="numeric">Asientos</th>
+                  <th scope="col" class="numeric">Capacidad</th>
                   <th scope="col"><span class="visually-hidden">Acciones</span></th>
                 </tr>
               </thead>
@@ -37,7 +43,7 @@ const KIND_LABELS = { bowl: 'Estadio', stadium: 'Estadio 3D', theatre: 'Teatro',
                       <span class="senal">{{ venue.name }}</span>
                     </td>
                     <td>{{ kinds[venue.kind] }}</td>
-                    <td class="numeric">{{ venue.seats }}</td>
+                    <td class="numeric">{{ venue.capacity.toLocaleString('es-AR') }}</td>
                     <td><a [routerLink]="['/admin/venues', venue.id]">Editar</a></td>
                   </tr>
                 }

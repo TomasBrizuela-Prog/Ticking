@@ -18,6 +18,8 @@ export interface PosterArt {
   palette: PosterPalette;
   shape: PosterShape;
   imageUrl?: string;
+  /** A small version of the image, for cards. */
+  thumbnailUrl?: string;
 }
 
 export type AvailabilityLevel = 'available' | 'low' | 'soldOut';
@@ -42,8 +44,17 @@ export interface SearchFilters {
   /** First and last day, as YYYY-MM-DD. */
   from?: string;
   to?: string;
-  /** In cents. Compared against the cheapest price of the event. */
+  /** In cents. Both are compared against the cheapest price of the event. */
+  minPrice?: number;
   maxPrice?: number;
+}
+
+/** One page of a listing, counted from 0. */
+export interface EventPage {
+  items: EventSummary[];
+  page: number;
+  size: number;
+  total: number;
 }
 
 /** A past purchase of the user. */
@@ -70,6 +81,14 @@ export interface PerformanceAvailability {
   startsAt: string;
   capacity: number;
   available: number;
+  zones: ZoneAvailability[];
+}
+
+export interface ZoneAvailability {
+  zoneId: string;
+  capacity: number;
+  available: number;
+  standing: boolean;
 }
 
 export interface EventSummary {
@@ -95,6 +114,10 @@ export interface EventSummary {
   description?: string;
   /** Final price of each venue zone, when the organizer set them. */
   zonePrices?: PriceZone[];
+  /** Practical information, when the organizer gave it. Doors open as "HH:mm". */
+  doorsOpen?: string;
+  address?: string;
+  minimumAge?: number;
 }
 
 export interface Movie {
@@ -120,6 +143,7 @@ export interface PriceZone {
 
 export interface StandingAvailability {
   zoneId: string;
+  name: string;
   capacity: number;
   remaining: number;
 }
@@ -133,13 +157,31 @@ export interface SeatInventory {
   standing: StandingAvailability[];
 }
 
-/** A seat (or standing place) with everything needed to show it and charge for it. */
+/** A numbered seat with everything needed to show it and charge for it. */
 export interface HeldSeat {
   seatId: string;
   sectorName: string;
-  row: string | null;
-  number: number | null;
+  row: string;
+  number: number;
   price: Cents;
+}
+
+/** Places of one standing zone. They have no row or seat. */
+export interface OrderedStanding {
+  name: string;
+  quantity: number;
+  /** Final price of each place. */
+  price: Cents;
+}
+
+export interface HeldStanding extends OrderedStanding {
+  zoneId: string;
+}
+
+/** What a buyer asks to hold: numbered seats, standing places or both. */
+export interface HoldSelection {
+  seats: string[];
+  standing: { zoneId: string; quantity: number }[];
 }
 
 export interface Hold {
@@ -147,6 +189,7 @@ export interface Hold {
   eventId: string;
   performanceId: string;
   seats: HeldSeat[];
+  standing: HeldStanding[];
   total: Cents;
   idempotencyKey: string;
   /** Epoch milliseconds. */
@@ -166,6 +209,7 @@ export interface Order {
   /** When the performance starts. */
   startsAt: string;
   seats: HeldSeat[];
+  standing: OrderedStanding[];
   /** What the buyer pays. */
   total: Cents;
   /** Part of the total, never added on top of it. */
@@ -211,7 +255,8 @@ export interface Ticket {
   whenLabel: string;
   dateLabel: string;
   venue: string;
-  seatId: string;
+  /** Null for a standing place. */
+  seatId: string | null;
   sectorName: string;
   row: string | null;
   number: number | null;

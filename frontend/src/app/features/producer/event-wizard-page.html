@@ -63,6 +63,38 @@
               (input)="wizard.update({ description: description.value })"
             ></textarea>
           </label>
+          <fieldset class="practical">
+            <legend>Información práctica (opcional)</legend>
+            <label class="field">
+              Apertura de puertas
+              <input
+                #doors
+                type="time"
+                [value]="draft.doorsOpen ?? ''"
+                (input)="wizard.update({ doorsOpen: doors.value || null })"
+              />
+            </label>
+            <label class="field">
+              Dirección
+              <input
+                #address
+                maxlength="200"
+                [value]="draft.address ?? ''"
+                (input)="wizard.update({ address: address.value || null })"
+              />
+            </label>
+            <label class="field">
+              Edad mínima
+              <input
+                #age
+                type="number"
+                min="0"
+                max="99"
+                [value]="draft.minimumAge ?? ''"
+                (input)="setMinimumAge(age.valueAsNumber)"
+              />
+            </label>
+          </fieldset>
         }
         @case (1) {
           <div class="flyer">
@@ -76,8 +108,17 @@
             <div class="flyer-controls">
               <label class="field">
                 Afiche (imagen de hasta 2 MB, opcional)
-                <input #file type="file" accept="image/*" (change)="uploadFlyer(file)" />
+                <input
+                  #file
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  [disabled]="uploading()"
+                  (change)="uploadFlyer(file)"
+                />
               </label>
+              @if (uploading()) {
+                <p class="muted-text" role="status">Subiendo la imagen…</p>
+              }
               @if (flyerError()) {
                 <p class="field-error" role="alert">{{ flyerError() }}</p>
               }

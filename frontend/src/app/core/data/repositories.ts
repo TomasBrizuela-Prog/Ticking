@@ -4,8 +4,10 @@ import { VenueSpec } from '../venue/venue-spec';
 import {
   Category,
   CityName,
+  EventPage,
   EventSummary,
   Hold,
+  HoldSelection,
   Movie,
   Order,
   PaymentConfig,
@@ -22,7 +24,7 @@ import {
  * can be swapped for HTTP ones in app.config.ts without touching any feature.
  */
 export interface EventsRepository {
-  /** Events published by organizers, soonest first. */
+  /** Events published by organizers, newest first. */
   getPublished(): Observable<EventSummary[]>;
   getFeatured(): Observable<EventSummary[]>;
   getMostSearched(): Observable<EventSummary[]>;
@@ -30,8 +32,8 @@ export interface EventsRepository {
   getCategories(): Observable<Category[]>;
   getMovies(): Observable<Movie[]>;
   getById(id: string): Observable<EventSummary>;
-  /** Events and movies matching every given filter, soonest first. */
-  search(filters: SearchFilters): Observable<EventSummary[]>;
+  /** A page of the upcoming events and movies that match every filter, soonest first. */
+  search(filters: SearchFilters, page?: number): Observable<EventPage>;
 }
 
 export interface VenuesRepository {
@@ -46,7 +48,7 @@ export interface InventoryRepository {
   createHold(
     eventId: string,
     performanceId: string,
-    seatIds: string[],
+    selection: HoldSelection,
     idempotencyKey: string,
   ): Observable<Hold>;
   releaseHold(holdId: string): Observable<void>;

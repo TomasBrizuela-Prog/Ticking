@@ -57,11 +57,11 @@
     <section class="order hoja" aria-labelledby="order-title">
       <h2 id="order-title">Tu compra</h2>
       <ul class="seats">
-        @for (seat of seats(); track seat.id) {
+        @for (line of lines(); track line.id) {
           <li>
             <app-holo-stripe [vertical]="true" />
-            <span>{{ seat.text }}</span>
-            <app-price [amount]="seat.price" />
+            <span>{{ line.text }}</span>
+            <app-price [amount]="line.price" />
           </li>
         }
       </ul>

@@ -61,7 +61,7 @@ class DoorController {
     /** Shown to the staff, so it is written in the language of the interface. */
     private static String describeSeat(Ticket ticket) {
         return ticket.row() == null
-                ? ticket.sectorName()
+                ? ticket.sectorName() + ", entrada general"
                 : ticket.sectorName() + ", fila " + ticket.row() + ", asiento " + ticket.number();
     }
 

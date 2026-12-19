@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTestData } from '../../../testing/venue-fixtures';
 import { HOLD_DURATION_MS } from '../../../testing/mocks/mock-inventory.repository';
+import { standingLabel } from './seat-label';
 import { SeatSelectionStore } from './seat-selection.store';
 
 describe('SeatSelectionStore', () => {
@@ -67,5 +68,56 @@ describe('SeatSelectionStore', () => {
     expect(store.hold()).toBeNull();
     expect(store.selectedSeats()).toEqual([]);
     expect(store.message()).toContain('Se venció tu reserva');
+  });
+});
+
+describe('SeatSelectionStore with standing places', () => {
+  let store: SeatSelectionStore;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [...provideTestData(), SeatSelectionStore] });
+    store = TestBed.inject(SeatSelectionStore);
+    store.load('bad-bunny');
+  });
+
+  const seat = () => [...store.seatStatuses()].find(([, status]) => status === 'available')![0];
+
+  it('holds the field by quantity, without seats', () => {
+    store.selectStanding('campo');
+
+    expect(store.hold()?.seats).toEqual([]);
+    expect(store.hold()?.standing.map(({ zoneId, quantity }) => [zoneId, quantity])).toEqual([
+      ['campo', 2],
+    ]);
+    expect(store.selectedStanding().map(standingLabel)).toEqual(['Campo de pie × 2']);
+    expect(store.count()).toBe(2);
+  });
+
+  it('mixes a seat with the places left for the field', () => {
+    store.toggleSeat(seat());
+
+    store.selectStanding('campo');
+
+    expect(store.hold()?.seats).toHaveLength(1);
+    expect(store.hold()?.standing[0].quantity).toBe(1);
+    expect(store.total()).toBe(store.hold()?.total);
+  });
+
+  it('replaces the seats when the field is chosen and nothing is left', () => {
+    store.selectBest();
+
+    store.selectStanding('campo');
+
+    expect(store.selectedSeats()).toEqual([]);
+    expect(store.count()).toBe(2);
+  });
+
+  it('releases the hold when the field is removed', () => {
+    store.selectStanding('campo');
+
+    store.removeStanding('campo');
+
+    expect(store.hold()).toBeNull();
   });
 });

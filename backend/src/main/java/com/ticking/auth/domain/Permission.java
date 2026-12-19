@@ -20,7 +20,8 @@ public enum Permission {
     ROLE_ASSIGN("role:assign"),
     ORDER_REFUND("order:refund"),
     REPORT_READ_ALL("report:read:all"),
-    QUEUE_MANAGE("queue:manage");
+    QUEUE_MANAGE("queue:manage"),
+    HOME_CURATE("home:curate");
 
     private final String value;
 

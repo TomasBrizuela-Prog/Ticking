@@ -32,3 +32,6 @@ out/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Files uploaded while developing
+backend/data/

@@ -123,3 +123,21 @@ button {
     animation: none !important;
   }
 }
+
+// How much is left of a zone or a performance. Always next to the same words in text.
+.availability-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-tinta);
+
+  &[data-level='low'] {
+    background: var(--color-alerta);
+  }
+
+  &[data-level='soldOut'] {
+    background: var(--color-niebla);
+  }
+}

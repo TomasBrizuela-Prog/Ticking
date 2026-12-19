@@ -19,7 +19,7 @@
           [date]="event.dateLabel"
           [palette]="event.poster.palette"
           [shape]="event.poster.shape"
-          [imageUrl]="event.poster.imageUrl"
+          [imageUrl]="event.poster.thumbnailUrl ?? event.poster.imageUrl"
         />
         <span class="ranked-meta">
           <span class="muted">{{ event.venue }}</span>
@@ -56,7 +56,7 @@
             [name]="event.shortName"
             [palette]="event.poster.palette"
             [shape]="event.poster.shape"
-            [imageUrl]="event.poster.imageUrl"
+            [imageUrl]="event.poster.thumbnailUrl ?? event.poster.imageUrl"
           />
           <span class="week-info">
             <span class="week-date">{{ event.dateLabel }}</span>
@@ -111,7 +111,7 @@
             [name]="event.shortName"
             [palette]="event.poster.palette"
             [shape]="event.poster.shape"
-            [imageUrl]="event.poster.imageUrl"
+            [imageUrl]="event.poster.thumbnailUrl ?? event.poster.imageUrl"
           />
           <span class="week-info">
             <span class="week-date">{{ event.dateLabel }}</span>

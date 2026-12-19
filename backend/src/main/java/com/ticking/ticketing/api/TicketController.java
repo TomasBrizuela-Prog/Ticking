@@ -56,7 +56,8 @@ class TicketController {
                     ticket.eventName(),
                     ticket.venueLabel(),
                     ticket.startsAt(),
-                    ticket.seatId(),
+                    // The id of a standing place only tells places apart inside the backend.
+                    ticket.row() == null ? null : ticket.seatId(),
                     ticket.sectorName(),
                     ticket.row(),
                     ticket.number(),

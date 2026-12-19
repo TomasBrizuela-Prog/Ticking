@@ -93,7 +93,16 @@ export interface RowsSpec extends VenueSpecBase {
   patch?: RoomPatch;
 }
 
-export type VenueSpec = BowlSpec | RowsSpec | StadiumSpec;
+/** A venue without seats, such as a festival ground: every area is sold by capacity. */
+export interface StandingSpec extends VenueSpecBase {
+  generator: 'standing';
+  revision: number;
+  stage: { label: string };
+  /** From the closest to the stage to the farthest. */
+  areas: { sectorId: string; name: string; zoneId: string; gate: string; capacity: number }[];
+}
+
+export type VenueSpec = BowlSpec | RowsSpec | StadiumSpec | StandingSpec;
 
 /** A room file: a base template plus the differences of this particular room. */
 export interface RoomSpec {

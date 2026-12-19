@@ -27,6 +27,7 @@ export interface SoldOrder {
   startsAt: string;
   buyerEmail: string;
   tickets: number;
+  places: string;
   total: number;
   status: OrderState;
   paidAt: string;

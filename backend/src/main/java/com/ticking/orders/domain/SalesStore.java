@@ -3,11 +3,14 @@ package com.ticking.orders.domain;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -100,9 +103,58 @@ public class SalesStore {
                             row.getInt("tickets"),
                             row.getLong("total"),
                             row.getString("status"),
-                            paidAt.toInstant());
+                            paidAt.toInstant(),
+                            "");
                 })
                 .list();
+    }
+
+    /** Paid tickets per event since a moment. */
+    public Map<UUID, Integer> soldSince(Instant since) {
+        Map<UUID, Integer> sold = new HashMap<>();
+        jdbc.sql("""
+                        select o.event_id, count(*) as sold
+                        from orders o join order_lines l on l.order_id = o.id
+                        where o.status = 'PAID' and o.paid_at >= :since
+                        group by o.event_id
+                        """)
+                .param("since", Timestamp.from(since))
+                .query((row, index) -> sold.put(row.getObject("event_id", UUID.class), row.getInt("sold")))
+                .list();
+        return sold;
+    }
+
+    /** What each order bought, as the back office reads it. */
+    public Map<UUID, String> placesOf(Collection<UUID> orderIds) {
+        if (orderIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<Order.Line>> lines = new HashMap<>();
+        jdbc.sql("""
+                        select order_id, seat_id, sector_name, row_label, seat_number, gate, price
+                        from order_lines where order_id in (:orders) order by sector_name, row_label, seat_number
+                        """)
+                .param("orders", orderIds)
+                .query((row, index) -> lines
+                        .computeIfAbsent(row.getObject("order_id", UUID.class), id -> new ArrayList<>())
+                        .add(new Order.Line(
+                                row.getString("seat_id"),
+                                row.getString("sector_name"),
+                                row.getString("row_label"),
+                                row.getObject("seat_number", Integer.class),
+                                row.getString("gate"),
+                                row.getLong("price"))))
+                .list();
+        Map<UUID, String> places = new HashMap<>();
+        lines.forEach((order, bought) -> places.put(order, Stream.concat(
+                        Order.count(bought).stream()
+                                .map(area -> area.name() + ", entrada general × " + area.quantity()),
+                        bought.stream()
+                                .filter(line -> !line.standing())
+                                .map(line -> line.sectorName() + ", fila " + line.row() + ", asiento "
+                                        + line.number()))
+                .collect(Collectors.joining("; "))));
+        return places;
     }
 
     public record Money(long total, long net) {}
@@ -117,5 +169,6 @@ public class SalesStore {
             int tickets,
             long total,
             String status,
-            Instant paidAt) {}
+            Instant paidAt,
+            String places) {}
 }

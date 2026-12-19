@@ -69,11 +69,11 @@ public class HoldStore {
     public boolean claim(UUID eventId, UUID performanceId, UUID holdId, ClaimedSeat seat) {
         return jdbc.sql("""
                         insert into seat_claims (event_id, performance_id, seat_id, hold_id, sector_id,
-                            sector_name, row_label, seat_number, gate, price)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            zone_id, sector_name, row_label, seat_number, gate, price)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (performance_id, seat_id) do nothing
                         """)
-                        .params(eventId, performanceId, seat.seatId(), holdId, seat.sectorId(), seat.sectorName(), seat.row(),
+                        .params(eventId, performanceId, seat.seatId(), holdId, seat.sectorId(), seat.zoneId(), seat.sectorName(), seat.row(),
                                 seat.number(), seat.gate(), seat.price())
                         .update()
                 == 1;
@@ -139,13 +139,14 @@ public class HoldStore {
 
     private List<ClaimedSeat> seatsOf(UUID holdId) {
         return jdbc.sql("""
-                        select seat_id, sector_id, sector_name, row_label, seat_number, gate, price
+                        select seat_id, sector_id, zone_id, sector_name, row_label, seat_number, gate, price
                         from seat_claims where hold_id = ? order by seat_id
                         """)
                 .param(holdId)
                 .query((row, index) -> new ClaimedSeat(
                         row.getString("seat_id"),
                         row.getString("sector_id"),
+                        row.getString("zone_id"),
                         row.getString("sector_name"),
                         row.getString("row_label"),
                         row.getObject("seat_number", Integer.class),

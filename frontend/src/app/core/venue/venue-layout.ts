@@ -85,3 +85,10 @@ export interface VenueLayout {
   /** Only for venues with a 3D model of their own: the spec the scene is dressed from. */
   stadium?: StadiumSpec;
 }
+
+/** Numbered seats plus standing places. */
+export function capacityOf(layout: VenueLayout): number {
+  return layout.sectors
+    .filter((sector) => sector.standing)
+    .reduce((total, sector) => total + sector.capacity, layout.seats.length);
+}
