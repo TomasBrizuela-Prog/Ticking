@@ -95,7 +95,7 @@ class PublicEventController {
     @GetMapping("/{id}")
     PublicEvent get(@PathVariable("id") UUID id) {
         return events.findById(id)
-                .filter(event -> event.isOnSaleAt(Instant.now()))
+                .filter(event -> event.isAnnouncedAt(Instant.now()))
                 .map(PublicEvent::of)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "There is no event with that id."));
     }

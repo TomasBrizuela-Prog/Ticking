@@ -11,6 +11,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +29,7 @@ class AdminOrganizationController {
 
     private final OrganizationService service;
     private final OrganizationStore organizations;
+    private final UserScope scope;
 
     @GetMapping
     List<OrganizationResponse> list() {
@@ -45,8 +47,11 @@ class AdminOrganizationController {
 
     @PutMapping("/{id}/members")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void addMember(@PathVariable("id") UUID id, @Valid @RequestBody MemberRequest request) {
-        service.addMember(id, request.email());
+    void addMember(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody MemberRequest request,
+            Authentication authentication) {
+        service.addMember(id, request.email(), scope.userId(authentication));
     }
 
     @DeleteMapping("/{id}/members/{userId}")

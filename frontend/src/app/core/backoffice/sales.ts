@@ -1,4 +1,4 @@
-import { DayValue, BackofficeOrder, OrderState } from './backoffice.models';
+import { BackofficeOrder, DayValue, OrderState, Settlement } from './backoffice.models';
 
 /** `/api/admin/sales` and `/api/producer/sales`. Amounts are in cents. */
 export interface SalesReport {
@@ -14,6 +14,8 @@ export interface SalesReport {
     revenue: number;
     /** The revenue without the service fee: what the producer receives. */
     net: number;
+    /** The service fee TICKING kept. */
+    fee: number;
   }[];
   /** The last seven days, oldest first. */
   days: { date: string; tickets: number }[];
@@ -31,6 +33,8 @@ export interface SoldOrder {
   total: number;
   status: OrderState;
   paidAt: string;
+  serviceFee: number;
+  paymentId: string | null;
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' });
@@ -61,6 +65,20 @@ export function toBackofficeOrder({
     state: status,
     placedOn: ORDER_DATE.format(new Date(paidAt)),
   };
+}
+
+export function toSettlements(report: SalesReport): Settlement[] {
+  return report.performances
+    .filter((item) => item.revenue > 0)
+    .map(({ performanceId, name, startsAt, sold, revenue, fee, net }) => ({
+      performanceId,
+      eventName: name,
+      performanceLabel: ORDER_DATE.format(new Date(startsAt)),
+      tickets: sold,
+      gross: revenue,
+      fee,
+      net,
+    }));
 }
 
 export function sum<T>(items: T[], value: (item: T) => number): number {

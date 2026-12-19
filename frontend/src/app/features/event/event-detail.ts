@@ -32,6 +32,7 @@ import { Price } from '../../shared/price/price';
 import { miniMapPlan } from './mini-map-shapes';
 import { availabilityLevel, buildPriceBoard, PriceCell } from './price-board';
 import { StandingCard } from './standing-card';
+import { MAX_QUANTITY, purchaseLimitMessage } from '../seat-selection/seat-selection.store';
 import { VenueMiniMap } from './venue-mini-map';
 
 const PERFORMANCE_STATUS = {
@@ -44,11 +45,51 @@ const ZONE_STATUS = { available: 'Disponible', low: 'Quedan pocas', soldOut: 'Ag
 const TAKEN_MESSAGE = 'No quedan tantos lugares. Actualizamos la disponibilidad.';
 const FAILED_MESSAGE = 'No pudimos iniciar la compra. Probá de nuevo.';
 
+function purchaseError(error: unknown, limit: number): string {
+  const code = error instanceof DataError ? error.code : null;
+  if (code === 'PURCHASE_LIMIT') {
+    return purchaseLimitMessage(limit);
+  }
+  return code === 'SEAT_UNAVAILABLE' ? TAKEN_MESSAGE : FAILED_MESSAGE;
+}
+
 interface PerformanceRow {
   id: string;
   when: string;
   status: string;
   level: AvailabilityLevel;
+  cancelled: boolean;
+}
+
+/**
+ * Availability only lists what is on sale, so the upcoming cancelled performances are added from
+ * the event: whoever bought one has to find it labelled, not gone.
+ */
+function performanceRows(
+  event: EventSummary,
+  availability: PerformanceAvailability[],
+): PerformanceRow[] {
+  const cancelled = new Set(
+    event.performances
+      .filter((item) => event.cancelled || item.cancelled)
+      .filter((item) => Date.parse(item.startsAt) > Date.now())
+      .map((item) => item.id),
+  );
+  const onSale = availability
+    .filter((item) => !cancelled.has(item.performanceId))
+    .map(({ performanceId, startsAt, capacity, available }) => {
+      const level = availabilityLevel(available, capacity);
+      const status = PERFORMANCE_STATUS[level];
+      return { id: performanceId, startsAt, status, level, cancelled: false };
+    });
+  const gone = event.performances
+    .filter((item) => cancelled.has(item.id))
+    .map(({ id, startsAt }) => {
+      return { id, startsAt, status: 'Cancelada', level: 'soldOut' as const, cancelled: true };
+    });
+  return [...onSale, ...gone]
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .map(({ startsAt, ...row }) => ({ ...row, when: formatWhen(startsAt) }));
 }
 
 interface Loaded {
@@ -95,7 +136,8 @@ export class EventDetail {
         this.events.getById(id).pipe(
           switchMap((event) =>
             forkJoin({
-              availability: this.inventory.getAvailability(id),
+              // A cancelled show has nothing on sale, and asking for it answers 404.
+              availability: event.cancelled ? of([]) : this.inventory.getAvailability(id),
               spec: this.venues.getSpec(event.venueId),
             }).pipe(
               map(({ availability, spec }): PageState => ({
@@ -127,14 +169,10 @@ export class EventDetail {
     },
   });
 
-  protected readonly performances = computed<PerformanceRow[]>(
-    () =>
-      this.ready()?.availability.map(({ performanceId, startsAt, capacity, available }) => {
-        const level = availabilityLevel(available, capacity);
-        const status = PERFORMANCE_STATUS[level];
-        return { id: performanceId, when: formatWhen(startsAt), status, level };
-      }) ?? [],
-  );
+  protected readonly performances = computed<PerformanceRow[]>(() => {
+    const page = this.ready();
+    return page ? performanceRows(page.event, page.availability) : [];
+  });
 
   /** The one in the address, or else the first with places left. */
   protected readonly selectedId = linkedSignal(() => {
@@ -178,6 +216,9 @@ export class EventDetail {
 
   /** A zone clicked on the map: its seats, or its card when it is standing room. */
   protected choose(zoneId: string, standing: HTMLElement): void {
+    if (this.ready()?.event.cancelled) {
+      return;
+    }
     const board = this.board();
     if (board?.standing.some((cell) => cell.zoneId === zoneId)) {
       this.reveal(standing);
@@ -227,8 +268,7 @@ export class EventDetail {
         next: (order) => void this.router.navigate(['/checkout', order.id]),
         error: (error: unknown) => {
           this.buying.set(false);
-          const taken = error instanceof DataError && error.code === 'SEAT_UNAVAILABLE';
-          this.message.set(taken ? TAKEN_MESSAGE : FAILED_MESSAGE);
+          this.message.set(purchaseError(error, event.purchaseLimit ?? MAX_QUANTITY));
           this.reload.update((count) => count + 1);
         },
       });

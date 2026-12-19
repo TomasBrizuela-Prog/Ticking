@@ -20,14 +20,14 @@ public class OutboxStore {
     public void add(String idempotencyKey, Email email) {
         jdbc.sql("""
                         insert into email_outbox (id, idempotency_key, kind, order_id, recipient, event_name,
-                            venue_label, starts_at, total, account_id)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            venue_label, starts_at, total, account_id, previous_starts_at, refund_until)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (idempotency_key) do nothing
                         """)
                 .params(email.id(), idempotencyKey, email.kind().name(), email.orderId(), email.recipient(),
                         email.eventName(), email.venueLabel(),
-                        email.startsAt() == null ? null : Timestamp.from(email.startsAt()), email.total(),
-                        email.accountId())
+                        timestamp(email.startsAt()), email.total(),
+                        email.accountId(), timestamp(email.previousStartsAt()), timestamp(email.refundUntil()))
                 .update();
     }
 
@@ -48,7 +48,7 @@ public class OutboxStore {
     public Optional<Email> lockNextDue() {
         return jdbc.sql("""
                         select id, kind, order_id, recipient, event_name, venue_label, starts_at, total,
-                               account_id
+                               account_id, previous_starts_at, refund_until
                         from email_outbox
                         where status = 'PENDING' and next_attempt_at <= now()
                         order by next_attempt_at
@@ -64,8 +64,14 @@ public class OutboxStore {
                         row.getString("venue_label"),
                         instant(row.getTimestamp("starts_at")),
                         row.getLong("total"),
-                        row.getObject("account_id", UUID.class)))
+                        row.getObject("account_id", UUID.class),
+                        instant(row.getTimestamp("previous_starts_at")),
+                        instant(row.getTimestamp("refund_until"))))
                 .optional();
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return instant == null ? null : Timestamp.from(instant);
     }
 
     private static Instant instant(Timestamp timestamp) {

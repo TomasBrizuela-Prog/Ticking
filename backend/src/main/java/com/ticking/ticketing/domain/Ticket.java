@@ -21,4 +21,14 @@ public record Ticket(
         String venueLabel,
         Instant startsAt,
         Instant usedAt,
-        boolean voided) {}
+        boolean voided,
+        boolean cancelled,
+        // The ticket this one replaced when it was transferred.
+        UUID transferredFrom) {
+
+    /** The same seat for another account, with a new id and so a new QR. */
+    Ticket handedTo(UUID newId, UUID newUserId, String email) {
+        return new Ticket(newId, orderId, newUserId, eventId, performanceId, seatId, sectorName, row, number, gate,
+                price, email, eventName, venueLabel, startsAt, null, false, false, id);
+    }
+}

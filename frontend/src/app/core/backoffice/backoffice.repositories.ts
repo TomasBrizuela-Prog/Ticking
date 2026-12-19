@@ -4,6 +4,13 @@ import { EventSummary } from '../data/models';
 import { VenueSpec } from '../venue/venue-spec';
 import {
   AdminDashboard,
+  AuditFilters,
+  AuditPage,
+  CancellationImpact,
+  EventLocks,
+  Performance,
+  SellerAccount,
+  Settlement,
   BackofficeOrder,
   DoorEvent,
   EventDraft,
@@ -28,6 +35,18 @@ export interface ProducerRepository {
   getOrders(): Observable<BackofficeOrder[]>;
   /** E-mails the tickets of an order again to its buyer. */
   resendTickets(orderId: string): Observable<void>;
+  /** Gross, fee and net of each performance with sales. */
+  getSettlements(): Observable<Settlement[]>;
+  getLocks(eventId: string): Observable<EventLocks>;
+  /** Without a performance, the whole event. */
+  getImpact(eventId: string, performanceId?: string): Observable<CancellationImpact>;
+  cancel(eventId: string, performanceId?: string): Observable<void>;
+  reschedule(eventId: string, performanceId: string, when: Performance): Observable<void>;
+  getSellerAccounts(): Observable<SellerAccount[]>;
+  /** Where to send the browser to authorize the account. */
+  connectSeller(organizationId: string): Observable<string>;
+  completeConnection(code: string, state: string): Observable<SellerAccount>;
+  disconnectSeller(organizationId: string): Observable<void>;
 }
 
 export interface AdminRepository {
@@ -43,6 +62,8 @@ export interface AdminRepository {
   /** The events picked for the home carousel, in order. */
   getFeatured(): Observable<EventSummary[]>;
   saveFeatured(eventIds: string[]): Observable<EventSummary[]>;
+  getSettlements(): Observable<Settlement[]>;
+  getAudit(filters: AuditFilters, page: number): Observable<AuditPage>;
 }
 
 /** What door staff can do, limited to the events they are assigned to. */

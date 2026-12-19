@@ -23,7 +23,7 @@
             @if (event.hero; as content) {
               <span>{{ content.tag }}</span>
             }
-            <span>{{ event.availability.label }}</span>
+            <span>{{ event.cancelled ? 'Cancelado' : event.availability.label }}</span>
           </div>
           <h1 class="senal" [style.color]="event.hero?.titleColor">{{ event.name }}</h1>
           <p class="when">{{ event.hero?.whenLabel ?? event.dateLabel + '. ' + event.venue }}</p>
@@ -50,7 +50,12 @@
 
   <div class="body inner">
     <div class="main">
-      @if (performances().length > 1) {
+      @if (event.cancelled) {
+        <p class="alert" role="status">
+          Este show fue cancelado. Si compraste entradas, te estamos devolviendo el dinero.
+        </p>
+      }
+      @if (performances().length > 1 || (selected()?.cancelled && !event.cancelled)) {
         <section aria-labelledby="performances-title">
           <h2 id="performances-title" class="senal">Funciones</h2>
           <ul class="performances hoja">
@@ -78,7 +83,7 @@
         </section>
       }
 
-      <div #standing class="standing" tabindex="-1">
+      <div #standing class="standing" tabindex="-1" [hidden]="event.cancelled">
         @if (message()) {
           <p class="alert" role="alert">{{ message() }}</p>
         }
@@ -86,6 +91,7 @@
           <app-standing-card
             [cell]="cell"
             [busy]="buying()"
+            [limit]="event.purchaseLimit ?? 8"
             [class.is-active]="pointedZone() === cell.zoneId"
             (mouseenter)="pointedZone.set(cell.zoneId)"
             (mouseleave)="pointedZone.set(null)"
@@ -94,7 +100,7 @@
         }
       </div>
 
-      @if (prices.matrix; as matrix) {
+      @if (!event.cancelled && prices.matrix; as matrix) {
         <section aria-labelledby="prices-title">
           <h2 id="prices-title" class="senal">Plateas y tribunas</h2>
           <table class="matrix hoja">
@@ -152,7 +158,7 @@
         </section>
       }
 
-      @if (prices.blocks.length) {
+      @if (!event.cancelled && prices.blocks.length) {
         <section aria-labelledby="zones-title">
           <h2 id="zones-title" class="senal">Sectores y precios</h2>
           @for (block of prices.blocks; track block.name) {
@@ -171,7 +177,10 @@
         </section>
       }
 
-      <p class="footnote">Precio final por entrada, con cargo incluido.</p>
+      <p class="footnote">
+        Precio final por entrada, con cargo incluido. Hasta {{ event.purchaseLimit ?? 8 }} entradas
+        por persona en cada función.
+      </p>
     </div>
 
     <aside class="side" aria-label="La sala y datos del show">
@@ -216,7 +225,9 @@
   </div>
 
   <ng-template #cta let-variant="variant">
-    @if (soldOut) {
+    @if (event.cancelled || selected()?.cancelled) {
+      <span class="sold-out">Cancelado</span>
+    } @else if (soldOut) {
       <span class="sold-out">Agotado</span>
     } @else if (standingOnly()) {
       <button

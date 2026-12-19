@@ -15,9 +15,13 @@ public class TicketDirectory {
     private final TicketStore tickets;
     private final TicketCodes codes;
 
-    /** The tickets of an order that still let someone in, with the content of their QR. */
-    public List<IssuedTicket> validTicketsOf(UUID orderId) {
+    /**
+     * The tickets of an order that still let someone in, with the content of their QR. A ticket
+     * transferred to somebody else is theirs: it only goes to their address.
+     */
+    public List<IssuedTicket> validTicketsOf(UUID orderId, String recipient) {
         return tickets.findValidByOrder(orderId).stream()
+                .filter(ticket -> ticket.transferredFrom() == null || ticket.buyerEmail().equalsIgnoreCase(recipient))
                 .map(ticket -> new IssuedTicket(
                         ticket.sectorName(), ticket.row(), ticket.number(), ticket.gate(), codes.codeFor(ticket.id())))
                 .toList();

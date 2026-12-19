@@ -1,4 +1,4 @@
-import { emptyDraft, EventWizard, finalPrice } from './event-wizard';
+import { emptyDraft, EventWizard, finalPrice, venueClock } from './event-wizard';
 
 const VENUE = {
   id: 'theatre',
@@ -68,5 +68,11 @@ describe('EventWizard', () => {
     wizard.removePerformance(0);
 
     expect(wizard.draft().performances).toEqual([{ date: '2027-03-02', time: '21:00' }]);
+  });
+});
+
+describe('venueClock', () => {
+  it('reads an instant in the time of the venues', () => {
+    expect(venueClock('2027-03-01T00:30:00Z')).toBe('2027-02-28 21:30');
   });
 });

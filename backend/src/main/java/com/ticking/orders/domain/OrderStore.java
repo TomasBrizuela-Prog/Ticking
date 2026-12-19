@@ -18,7 +18,7 @@ public class OrderStore {
     private static final String SELECT = """
             select id, user_id, event_id, performance_id, hold_id, status, total, service_fee, buyer_email,
                    event_name, venue_label, starts_at, expires_at, payment_provider, payment_id,
-                   payment_detail, payment_started_at, awaiting_since, refund_reason
+                   payment_detail, payment_started_at, awaiting_since, refund_reason, organization_id, refund_until
             from orders
             """;
 
@@ -28,13 +28,13 @@ public class OrderStore {
     public void insert(Order order) {
         int inserted = jdbc.sql("""
                         insert into orders (id, user_id, event_id, performance_id, hold_id, total, service_fee,
-                            event_name, venue_label, starts_at, expires_at)
-                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            event_name, venue_label, starts_at, expires_at, organization_id)
+                        values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         on conflict (hold_id) where status in ('PENDING', 'PAYMENT_PENDING', 'PAID') do nothing
                         """)
                 .params(order.id(), order.userId(), order.eventId(), order.performanceId(), order.holdId(),
                         order.total(), order.serviceFee(), order.eventName(), order.venueLabel(),
-                        Timestamp.from(order.startsAt()), Timestamp.from(order.expiresAt()))
+                        Timestamp.from(order.startsAt()), Timestamp.from(order.expiresAt()), order.organizationId())
                 .update();
         if (inserted == 0) {
             return;
@@ -81,6 +81,24 @@ public class OrderStore {
                 .param(status.name())
                 .query(UUID.class)
                 .list();
+    }
+
+    /** The orders of a performance that took money, or may be taking it. */
+    public List<Order> findSoldByPerformance(UUID performanceId) {
+        return jdbc.sql(SELECT
+                        + "where performance_id = ? and status in ('PAID', 'PAYMENT_PENDING') order by created_at")
+                .param(performanceId)
+                .query(this::map)
+                .list();
+    }
+
+    public void reschedule(UUID performanceId, Instant startsAt, Instant refundUntil) {
+        jdbc.sql("update orders set starts_at = ? where performance_id = ?")
+                .params(Timestamp.from(startsAt), performanceId)
+                .update();
+        jdbc.sql("update orders set refund_until = ? where performance_id = ? and status = 'PAID'")
+                .params(Timestamp.from(refundUntil), performanceId)
+                .update();
     }
 
     public void markPaymentStarted(UUID id, String buyerEmail, String provider) {
@@ -172,7 +190,9 @@ public class OrderStore {
                         row.getString("payment_detail"),
                         instant(row.getTimestamp("payment_started_at")),
                         instant(row.getTimestamp("awaiting_since")),
-                        reason == null ? null : Order.RefundReason.valueOf(reason)));
+                        reason == null ? null : Order.RefundReason.valueOf(reason)),
+                row.getObject("organization_id", UUID.class),
+                instant(row.getTimestamp("refund_until")));
     }
 
     private static Instant instant(Timestamp timestamp) {

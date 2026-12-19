@@ -63,6 +63,17 @@
               (input)="wizard.update({ description: description.value })"
             ></textarea>
           </label>
+          <label class="field">
+            Máximo de entradas por persona y función
+            <input
+              #limit
+              type="number"
+              min="1"
+              [max]="maxPurchaseLimit"
+              [value]="draft.purchaseLimit ?? 8"
+              (change)="setPurchaseLimit(limit.valueAsNumber)"
+            />
+          </label>
           <fieldset class="practical">
             <legend>Información práctica (opcional)</legend>
             <label class="field">
@@ -139,6 +150,7 @@
         }
         @case (2) {
           @for (performance of draft.performances; track $index; let index = $index) {
+            @let sold = soldPerformances().has(performance);
             <div class="fields performance">
               <label class="field">
                 Fecha
@@ -146,6 +158,7 @@
                   #date
                   type="date"
                   [value]="performance.date"
+                  [disabled]="sold"
                   (input)="wizard.setPerformance(index, { date: date.value })"
                 />
               </label>
@@ -155,12 +168,19 @@
                   #time
                   type="time"
                   [value]="performance.time"
+                  [disabled]="sold"
                   (input)="wizard.setPerformance(index, { time: time.value })"
                 />
               </label>
-              <button type="button" class="link-button" (click)="wizard.removePerformance(index)">
-                Quitar función {{ index + 1 }}
-              </button>
+              @if (sold) {
+                <p class="muted-text">
+                  Ya tiene entradas vendidas: reprogramala o cancelala desde Funciones.
+                </p>
+              } @else {
+                <button type="button" class="link-button" (click)="wizard.removePerformance(index)">
+                  Quitar función {{ index + 1 }}
+                </button>
+              }
             </div>
           } @empty {
             <app-empty-state heading="No hay funciones" />
@@ -172,7 +192,7 @@
         @case (3) {
           <label class="field">
             Sala
-            <select #venue (change)="selectVenue(venue.value)">
+            <select #venue [disabled]="locks().venue" (change)="selectVenue(venue.value)">
               <option value="">Elegí una sala</option>
               @for (option of venues(); track option.id) {
                 <option [value]="option.id" [selected]="option.id === draft.venueId">
@@ -181,6 +201,12 @@
               }
             </select>
           </label>
+          @if (locks().venue) {
+            <p class="muted-text">
+              La sala no se puede cambiar porque ya hay entradas vendidas. Podés agregarle lugares
+              desde el editor de salas.
+            </p>
+          }
           @if (draft.prices.length) {
             <p class="muted-text">Esta sala tiene {{ draft.prices.length }} sectores.</p>
           }
@@ -190,6 +216,11 @@
             Escribí cuánto querés recibir por entrada. El precio final incluye el cargo por servicio
             del 10 % y es el que ve quien compra.
           </p>
+          @if (locks().zoneIds.length) {
+            <p class="muted-text">
+              Los sectores con entradas vendidas mantienen el precio al que se vendieron.
+            </p>
+          }
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -213,6 +244,7 @@
                         step="100"
                         [attr.aria-label]="'Precio que recibís en ' + zone.zoneName"
                         [value]="zone.basePrice ? zone.basePrice / 100 : ''"
+                        [disabled]="locks().zoneIds.includes(zone.zoneId)"
                         (input)="wizard.setBasePrice(zone.zoneId, amount.valueAsNumber)"
                       />
                     </td>

@@ -83,7 +83,7 @@ class PaymentTests extends PurchaseFlowTest {
         pay(buyer, order);
         pay(buyer, order);
 
-        assertThat(gateway.findByOrder(id(order))).hasSize(1);
+        assertThat(gateway.findByOrder(null, id(order))).hasSize(1);
     }
 
     @Test
@@ -254,8 +254,8 @@ class PaymentTests extends PurchaseFlowTest {
         String payment = gateway.of(id(order));
         long total = order.get("total").asLong();
 
-        updates.apply(new PaymentGateway.Payment(payment, id(order), Status.PENDING, null, total));
-        updates.apply(new PaymentGateway.Payment(payment, id(order), Status.REJECTED, null, total));
+        updates.apply(new PaymentGateway.Payment(payment, id(order), Status.PENDING, null, total, null));
+        updates.apply(new PaymentGateway.Payment(payment, id(order), Status.REJECTED, null, total, null));
 
         assertThat(statusOf(buyer, order)).isEqualTo("paid");
         assertThat(tickets(buyer)).hasSize(1);
@@ -268,7 +268,7 @@ class PaymentTests extends PurchaseFlowTest {
         gateway.answer = Status.PENDING;
         pay(buyer, order);
 
-        updates.apply(new PaymentGateway.Payment(gateway.of(id(order)), id(order), Status.APPROVED, null, 100));
+        updates.apply(new PaymentGateway.Payment(gateway.of(id(order)), id(order), Status.APPROVED, null, 100, null));
 
         assertThat(statusOf(buyer, order)).isEqualTo("payment_pending");
     }

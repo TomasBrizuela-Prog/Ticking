@@ -20,7 +20,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApiException(ApiException exception) {
-        return ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
+        if (exception.getCode() != null) {
+            problem.setProperty("code", exception.getCode());
+        }
+        return problem;
     }
 
     /** Adds an "errors" object with one message per invalid field. */

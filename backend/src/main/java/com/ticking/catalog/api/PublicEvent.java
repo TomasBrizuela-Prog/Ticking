@@ -26,7 +26,9 @@ record PublicEvent(
         Integer minimumAge,
         List<PublicPerformance> performances,
         List<PublicPrice> prices,
-        @JsonRawValue String presentation) {
+        @JsonRawValue String presentation,
+        boolean cancelled,
+        int purchaseLimit) {
 
     static PublicEvent of(Event event) {
         Instant now = Instant.now();
@@ -45,20 +47,22 @@ record PublicEvent(
                 event.getMinimumAge(),
                 event.sortedPerformances().stream()
                         .filter(item -> item.startsAt().isAfter(now))
-                        .map(item -> new PublicPerformance(item.id(), item.startsAt()))
+                        .map(item -> new PublicPerformance(item.id(), item.startsAt(), item.isCancelled()))
                         .toList(),
                 event.getPrices().stream()
                         .sorted(Comparator.comparing(ZonePrice::zoneId))
                         .map(price -> new PublicPrice(price.zoneId(), price.zoneName(), price.finalPrice()))
                         .toList(),
-                event.getPresentation());
+                event.getPresentation(),
+                event.getCancelledAt() != null,
+                event.getPurchaseLimit());
     }
 
     static List<PublicEvent> of(List<Event> events) {
         return events.stream().map(PublicEvent::of).toList();
     }
 
-    record PublicPerformance(UUID id, Instant startsAt) {}
+    record PublicPerformance(UUID id, Instant startsAt, boolean cancelled) {}
 
     /** The price the buyer pays, in cents. */
     record PublicPrice(String zoneId, String zoneName, long price) {}

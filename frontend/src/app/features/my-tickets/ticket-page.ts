@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ORDERS_REPOSITORY } from '../../core/data/repositories';
+import { switchMap } from 'rxjs';
 import { Button } from '../../shared/button/button';
 import { HoloStripe } from '../../shared/holo-stripe/holo-stripe';
 import { Chevron } from '../../shared/icons/chevron';
 import { QrCode } from './qr-code';
+import { TicketActions } from './ticket-actions';
 
 @Component({
   selector: 'app-ticket-page',
-  imports: [Button, Chevron, HoloStripe, QrCode, RouterLink],
+  imports: [Button, Chevron, HoloStripe, QrCode, RouterLink, TicketActions],
   templateUrl: './ticket-page.html',
   styleUrl: './ticket-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +21,11 @@ export class TicketPage {
   readonly ticketId = input.required<string>();
 
   private readonly orders = inject(ORDERS_REPOSITORY);
-  private readonly tickets = toSignal(this.orders.getMyTickets());
+  /** Bumped to read the tickets again. */
+  protected readonly reload = signal(0);
+  private readonly tickets = toSignal(
+    toObservable(this.reload).pipe(switchMap(() => this.orders.getMyTickets())),
+  );
   /** The result of the last resend, tied to a ticket so it does not follow to others. */
   private readonly resendResult = signal<{ ticketId: string; sent: boolean } | null>(null);
   protected readonly sending = signal(false);

@@ -4,17 +4,21 @@ import com.mercadopago.exceptions.MPInvalidWebhookSignatureException;
 import com.mercadopago.webhook.WebhookSignatureValidator;
 import com.ticking.payments.domain.PaymentNotifications;
 import com.ticking.shared.api.ApiException;
+import java.util.Map;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Mercado Pago's notifications. Only the signature and the payment id of a notification are
- * used; the state of the payment is always asked to their API.
+ * Mercado Pago's notifications. Nothing in a notification is trusted beyond its
+ * signature: it only says which payment to look up, and in whose account. The state of the
+ * payment is always asked to their API.
  */
 @Slf4j
 @RestController
@@ -34,11 +38,14 @@ class MercadoPagoWebhookController {
     void receive(
             @RequestParam(name = "data.id", required = false) String paymentId,
             @RequestParam(name = "type", required = false) String type,
+            @RequestParam(name = "seller", required = false) UUID seller,
+            @RequestBody(required = false) Map<String, Object> body,
             @RequestHeader(name = "x-signature", required = false) String signature,
             @RequestHeader(name = "x-request-id", required = false) String requestId) {
         verify(signature, requestId, paymentId);
         if ("payment".equals(type) && paymentId != null) {
-            notifications.handle(paymentId);
+            Object account = body == null ? null : body.get("user_id");
+            notifications.handle(paymentId, seller, account == null ? null : String.valueOf(account));
         }
     }
 

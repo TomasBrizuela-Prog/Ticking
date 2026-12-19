@@ -6,6 +6,19 @@ export const WIZARD_STEPS = ['Información', 'Afiche', 'Funciones', 'Sala', 'Pre
 
 const SERVICE_FEE_RATE = 0.1;
 export const MAX_FLYER_BYTES = 2 * 1024 * 1024;
+export const DEFAULT_PURCHASE_LIMIT = 8;
+export const MAX_PURCHASE_LIMIT = 20;
+
+const VENUE_CLOCK = new Intl.DateTimeFormat('sv-SE', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Argentina/Buenos_Aires',
+});
+
+/** The "YYYY-MM-DD HH:mm" the organizer typed for an instant. */
+export function venueClock(instant: string): string {
+  return VENUE_CLOCK.format(new Date(instant));
+}
 
 /** What the buyer pays for a ticket whose producer share is `basePrice`. */
 export function finalPrice(basePrice: Cents): Cents {
@@ -26,6 +39,7 @@ export function emptyDraft(id: string): EventDraft {
     venueId: '',
     prices: [],
     status: 'draft',
+    purchaseLimit: DEFAULT_PURCHASE_LIMIT,
   };
 }
 

@@ -2,7 +2,6 @@ package com.ticking.payments.api;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,16 +11,12 @@ class PaymentsController {
 
     private final ObjectProvider<PaymentGateway> gateway;
 
-    @Value("${ticking.payments.mercadopago.public-key}")
-    private String publicKey;
-
-    /** What the checkout needs to draw its payment form. The public key is not a secret. */
+    /** Which payment form the checkout draws. The public key comes with each order. */
     @GetMapping("/api/payments/config")
     PaymentsConfig config() {
         PaymentGateway payments = gateway.getIfAvailable();
-        String provider = payments == null ? "none" : payments.provider();
-        return new PaymentsConfig(provider, "mercadopago".equals(provider) ? publicKey : null);
+        return new PaymentsConfig(payments == null ? "none" : payments.provider());
     }
 
-    record PaymentsConfig(String provider, String publicKey) {}
+    record PaymentsConfig(String provider) {}
 }

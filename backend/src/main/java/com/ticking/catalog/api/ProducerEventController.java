@@ -5,6 +5,15 @@ import com.ticking.auth.api.OwnershipEvaluator;
 import com.ticking.auth.api.UserScope;
 import com.ticking.catalog.domain.Event;
 import com.ticking.catalog.domain.EventEditor;
+import com.ticking.catalog.domain.EventOperations;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import com.ticking.catalog.domain.EventRepository;
 import com.ticking.shared.api.ApiException;
 import jakarta.validation.Valid;
@@ -32,6 +41,7 @@ class ProducerEventController {
 
     private final EventRepository events;
     private final EventEditor editor;
+    private final EventOperations operations;
     private final UserScope scope;
     private final OwnershipEvaluator ownership;
     private final OrganizationDirectory organizations;
@@ -78,6 +88,39 @@ class ProducerEventController {
         return EventResponse.of(events.save(event));
     }
 
+    /** What can no longer change because somebody already has seats. */
+    @GetMapping("/{id}/locks")
+    @PreAuthorize("hasAuthority('event:update:own') and @ownership.canManageEvent(authentication, #id)")
+    EventEditor.Locks locks(@PathVariable("id") UUID id) {
+        return editor.locksOf(find(id));
+    }
+
+    /** Cancels one performance, or the whole event when none is named. */
+    @PostMapping("/{id}/cancellation")
+    @PreAuthorize("hasAuthority('performance:manage:own') and @ownership.canManageEvent(authentication, #id)")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void cancel(
+            @PathVariable("id") UUID id,
+            @Valid @RequestBody CancellationRequest request,
+            Authentication authentication) {
+        if (request.performanceId() == null) {
+            operations.cancelEvent(id, scope.userId(authentication));
+        } else {
+            operations.cancelPerformance(id, request.performanceId(), scope.userId(authentication));
+        }
+    }
+
+    @PostMapping("/{id}/performances/{performanceId}/reschedule")
+    @PreAuthorize("hasAuthority('performance:manage:own') and @ownership.canManageEvent(authentication, #id)")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void reschedule(
+            @PathVariable("id") UUID id,
+            @PathVariable("performanceId") UUID performanceId,
+            @Valid @RequestBody RescheduleRequest request,
+            Authentication authentication) {
+        operations.reschedule(id, performanceId, request.instant(), scope.userId(authentication));
+    }
+
     private Event find(UUID id) {
         return events.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "There is no event with that id."));
@@ -99,4 +142,14 @@ class ProducerEventController {
     }
 
     record UpdateEventRequest(@NotBlank @Size(max = 160) String name) {}
+
+    record CancellationRequest(UUID performanceId) {}
+
+    /** Date and time as they are in Argentina. */
+    record RescheduleRequest(@NotNull LocalDate date, @NotNull @JsonFormat(pattern = "HH:mm") LocalTime time) {
+
+        Instant instant() {
+            return LocalDateTime.of(date, time).atZone(EventDraft.ZONE).toInstant();
+        }
+    }
 }

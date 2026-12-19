@@ -31,12 +31,13 @@ public class SalesStore {
             return money;
         }
         jdbc.sql("""
-                        select performance_id, sum(total) as total, sum(total - service_fee) as net
+                        select performance_id, sum(total) as total, sum(service_fee) as fee,
+                            sum(total - service_fee) as net
                         from orders where status = 'PAID' and event_id in (:events) group by performance_id
                         """)
                 .param("events", eventIds)
                 .query((row, index) -> money.put(
-                        row.getObject("performance_id", UUID.class), new Money(row.getLong("total"), row.getLong("net"))))
+                        row.getObject("performance_id", UUID.class), new Money(row.getLong("total"), row.getLong("fee"), row.getLong("net"))))
                 .list();
         return money;
     }
@@ -78,6 +79,25 @@ public class SalesStore {
         return days;
     }
 
+    /** The orders that cancelling would refund; a null performance means the upcoming ones. */
+    public Impact impact(UUID eventId, UUID performanceId) {
+        return jdbc.sql("""
+                        select count(*) filter (where o.status = 'PAID') as orders,
+                               coalesce(sum((select count(*) from order_lines l where l.order_id = o.id))
+                                   filter (where o.status = 'PAID'), 0) as tickets,
+                               coalesce(sum(o.total) filter (where o.status = 'PAID'), 0) as amount,
+                               count(*) filter (where o.status = 'PAYMENT_PENDING') as pending
+                        from orders o
+                        where o.event_id = :event and o.starts_at > now()
+                          and (cast(:performance as uuid) is null or o.performance_id = cast(:performance as uuid))
+                        """)
+                .param("event", eventId)
+                .param("performance", performanceId == null ? null : performanceId.toString())
+                .query((row, index) -> new Impact(
+                        row.getInt("orders"), row.getInt("tickets"), row.getLong("amount"), row.getInt("pending")))
+                .single();
+    }
+
     /** Paid and refunded orders, newest first. */
     public List<OrderRow> recentOrders(Collection<UUID> eventIds) {
         if (eventIds.isEmpty()) {
@@ -85,6 +105,7 @@ public class SalesStore {
         }
         return jdbc.sql("""
                         select o.id, o.event_name, o.starts_at, o.buyer_email, o.total, o.status, o.paid_at,
+                               o.service_fee, o.payment_id,
                                (select count(*) from order_lines l where l.order_id = o.id) as tickets
                         from orders o
                         where o.status in ('PAID', 'REFUND_PENDING', 'REFUNDED') and o.event_id in (:events)
@@ -104,7 +125,9 @@ public class SalesStore {
                             row.getLong("total"),
                             row.getString("status"),
                             paidAt.toInstant(),
-                            "");
+                            "",
+                            row.getLong("service_fee"),
+                            row.getString("payment_id"));
                 })
                 .list();
     }
@@ -157,7 +180,7 @@ public class SalesStore {
         return places;
     }
 
-    public record Money(long total, long net) {}
+    public record Money(long total, long fee, long net) {}
 
     public record SectorSales(UUID performanceId, String sector, int sold) {}
 
@@ -170,5 +193,10 @@ public class SalesStore {
             long total,
             String status,
             Instant paidAt,
-            String places) {}
+            String places,
+            long serviceFee,
+            String paymentId) {}
+
+    /** Orders and money a cancellation would give back. The amount is in cents. */
+    public record Impact(int orders, int tickets, long amount, int pendingPayments) {}
 }

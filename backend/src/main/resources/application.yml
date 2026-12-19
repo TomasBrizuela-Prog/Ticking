@@ -45,9 +45,14 @@ ticking:
     dispatch-interval: 5s
   reservations:
     hold-duration: 10m
+  events:
+    # How long buyers of a rescheduled performance may ask for their money back.
+    reschedule-refund-window: ${TICKING_RESCHEDULE_REFUND_WINDOW:7d}
   ticketing:
     # Signs the QR codes. At least 32 characters; defaults to the JWT secret.
     signing-secret: ${TICKING_TICKET_SECRET:${ticking.auth.jwt-secret}}
+    # How often transfers waiting for an account are checked.
+    transfer-claim-interval: 30s
   payments:
     # "mercadopago", or "simulated" (only in the local and test profiles). Empty sells nothing.
     gateway: ${TICKING_PAYMENTS_GATEWAY:}
@@ -55,10 +60,20 @@ ticking:
     pending-limit: 30m
     # How often payments in process are re-checked with the provider.
     reconciliation-interval: 1m
+    # How often queued refunds are made.
+    refund-interval: 5s
     simulated-pending-for: 45s
+    # Encrypts the tokens of the sellers: 32 random bytes in base64.
+    encryption-key: ${TICKING_ENCRYPTION_KEY:}
+    # How often tokens close to expiring are renewed.
+    token-refresh-interval: 1h
     mercadopago:
-      access-token: ${TICKING_MERCADOPAGO_ACCESS_TOKEN:}
-      public-key: ${TICKING_MERCADOPAGO_PUBLIC_KEY:}
+      # The marketplace application (see docs/payments.md).
+      client-id: ${TICKING_MERCADOPAGO_CLIENT_ID:}
+      client-secret: ${TICKING_MERCADOPAGO_CLIENT_SECRET:}
+      redirect-uri: ${TICKING_MERCADOPAGO_REDIRECT_URI:${ticking.auth.frontend-url}/producer/payments/callback}
+      # Asks for sandbox credentials when connecting an account.
+      test-token: ${TICKING_MERCADOPAGO_TEST_TOKEN:false}
       webhook-secret: ${TICKING_MERCADOPAGO_WEBHOOK_SECRET:}
       # Public URL of the webhook, when there is one (see docs/payments.md).
       notification-url: ${TICKING_MERCADOPAGO_NOTIFICATION_URL:}

@@ -44,7 +44,8 @@ public class EventSearch {
                 ? "e.published_at desc nulls last, next_start, e.id"
                 : "next_start, e.name, e.id";
         List<UUID> ids = jdbc.sql("select e.id, (select min(n.starts_at) from event_performances n "
-                        + "where n.event_id = e.id and n.starts_at > :now) as next_start from events e "
+                        + "where n.event_id = e.id and n.starts_at > :now "
+                        + "and n.cancelled_at is null) as next_start from events e "
                         + where + " order by " + sort + " limit :limit offset :offset")
                 .params(params)
                 .query((row, index) -> row.getObject("id", UUID.class))
@@ -68,7 +69,8 @@ public class EventSearch {
         params.put("now", Timestamp.from(Instant.now()));
         List<String> conditions = new ArrayList<>(List.of("e.status = 'PUBLISHED'"));
         StringBuilder upcoming = new StringBuilder(
-                "exists (select 1 from event_performances f where f.event_id = e.id and f.starts_at > :now");
+                "exists (select 1 from event_performances f where f.event_id = e.id and f.starts_at > :now"
+                        + " and f.cancelled_at is null");
         if (criteria.from() != null) {
             upcoming.append(" and f.starts_at >= :from");
             params.put("from", Timestamp.from(criteria.from()));

@@ -28,6 +28,7 @@ public class OrderPayments implements PaymentUpdates {
     private final OrderStore orders;
     private final SeatHolds holds;
     private final TicketIssuer tickets;
+    private final RefundTasks refunds;
     private final ObjectProvider<PaymentGateway> gateway;
     private final ApplicationEventPublisher published;
     private final TransactionTemplate transaction;
@@ -87,7 +88,7 @@ public class OrderPayments implements PaymentUpdates {
             return false;
         }
         try {
-            payments.refund(order.payment().id(), order.total());
+            payments.refund(order.organizationId(), order.payment().id(), order.total());
             return true;
         } catch (PaymentUnavailableException exception) {
             log.warn("Could not refund order {}: {}", order.id(), exception.getMessage());
@@ -105,6 +106,11 @@ public class OrderPayments implements PaymentUpdates {
                 && orders.findByHold(order.holdId()).isPresent();
         if (taken || !holds.lockClaimed(order.holdId())) {
             orders.markRefundPending(order.id(), payment.id(), Order.RefundReason.LATE);
+            return;
+        }
+        if (refunds.isCancelled(order.performanceId())) {
+            holds.release(order.holdId());
+            orders.markRefundPending(order.id(), payment.id(), Order.RefundReason.CANCELLED);
             return;
         }
         holds.sell(order.holdId());
@@ -150,6 +156,13 @@ public class OrderPayments implements PaymentUpdates {
     }
 
     private static boolean matches(Order order, PaymentGateway.Payment payment) {
+        // A payment only counts for the orders of the account it was read from.
+        if (order.organizationId() != null
+                && payment.sellerId() != null
+                && !order.organizationId().equals(payment.sellerId())) {
+            log.warn("Ignored a payment of another seller for order {}", order.id());
+            return false;
+        }
         if (payment.amount() != order.total()) {
             log.warn("Ignored a payment whose amount is not the total of order {}", order.id());
             return false;

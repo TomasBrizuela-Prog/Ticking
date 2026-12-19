@@ -5,15 +5,19 @@ import { BackofficeOrder, ORDER_STATE_LABELS } from '../../core/backoffice/backo
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Price } from '../../shared/price/price';
+import { SettlementTable } from '../../shared/settlements/settlement-table';
 
 @Component({
   selector: 'app-producer-orders',
-  imports: [EmptyState, HasPermission, Price],
+  imports: [EmptyState, HasPermission, Price, SettlementTable],
   template: `
     <div class="page">
       <h1 class="page-title">Órdenes de mis shows</h1>
       @if (message()) {
         <p class="notice" role="status">{{ message() }}</p>
+      }
+      @if (settlements()?.length) {
+        <app-settlement-table [rows]="settlements()!" />
       }
       @if (orders(); as list) {
         @if (list.length === 0) {
@@ -39,7 +43,12 @@ import { Price } from '../../shared/price/price';
               <tbody>
                 @for (order of list; track order.id) {
                   <tr>
-                    <td>{{ order.id.slice(0, 8) }}</td>
+                    <td>
+                      {{ order.id.slice(0, 8) }}
+                      @if (order.paymentId) {
+                        <br /><span class="muted-text">Pago {{ order.paymentId }}</span>
+                      }
+                    </td>
                     <td>
                       {{ order.eventName }}<br />
                       <span class="muted-text">{{ order.performanceLabel }}</span><br />
@@ -48,7 +57,12 @@ import { Price } from '../../shared/price/price';
                     <td>{{ order.buyerEmail }}</td>
                     <td>{{ order.placedOn }}</td>
                     <td class="numeric">{{ order.tickets }}</td>
-                    <td class="numeric"><app-price [amount]="order.total" /></td>
+                    <td class="numeric">
+                      <app-price [amount]="order.total" />
+                      <span class="muted-text"
+                        >Cargo <app-price [amount]="order.serviceFee"
+                      /></span>
+                    </td>
                     <td>
                       <span class="badge" [class.is-alert]="order.state !== 'paid'">
                         {{ stateLabel[order.state] }}
@@ -82,6 +96,7 @@ export class ProducerOrders {
   private readonly repository = inject(PRODUCER_REPOSITORY);
   protected readonly orders = toSignal(this.repository.getOrders());
   protected readonly message = signal('');
+  protected readonly settlements = toSignal(this.repository.getSettlements());
 
   protected resend(order: BackofficeOrder): void {
     this.repository.resendTickets(order.id).subscribe({

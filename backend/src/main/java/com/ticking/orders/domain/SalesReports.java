@@ -50,7 +50,7 @@ public class SalesReports {
                     .orElse(Map.of());
             for (EventDirectory.Performance performance : event.performances()) {
                 List<SalesStore.SectorSales> bySector = sold.getOrDefault(performance.id(), List.of());
-                SalesStore.Money collected = money.getOrDefault(performance.id(), new SalesStore.Money(0, 0));
+                SalesStore.Money collected = money.getOrDefault(performance.id(), new SalesStore.Money(0, 0, 0));
                 perPerformance.add(new PerformanceSales(
                         event.id(),
                         performance.id(),
@@ -59,6 +59,7 @@ public class SalesReports {
                         bySector.stream().mapToInt(SalesStore.SectorSales::sold).sum(),
                         capacity.values().stream().mapToInt(Integer::intValue).sum(),
                         collected.total(),
+                        collected.fee(),
                         collected.net()));
                 if (!bySector.isEmpty()) {
                     capacity.forEach(
@@ -93,7 +94,8 @@ public class SalesReports {
         return capacity;
     }
 
-    /** {@code revenue} is what buyers paid; {@code net} leaves out the service fee. In cents. */
+    /** {@code revenue} is what buyers paid, {@code fee} what TICKING kept and {@code net} what the
+     * producer received before the provider's commission. In cents. */
     public record PerformanceSales(
             UUID eventId,
             UUID performanceId,
@@ -102,6 +104,7 @@ public class SalesReports {
             int sold,
             int capacity,
             long revenue,
+            long fee,
             long net) {}
 
     public record Day(LocalDate date, int tickets) {}

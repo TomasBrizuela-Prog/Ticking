@@ -31,6 +31,8 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Event {
 
+    public static final int DEFAULT_PURCHASE_LIMIT = 8;
+
     @Id
     private UUID id;
 
@@ -72,6 +74,13 @@ public class Event {
     /** When it was first published; used to list the newest ones. */
     @Column(name = "published_at")
     private Instant publishedAt;
+
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    /** Tickets one account may buy for each performance. */
+    @Column(name = "purchase_limit")
+    private int purchaseLimit = DEFAULT_PURCHASE_LIMIT;
 
     @Enumerated(EnumType.STRING)
     private EventStatus status = EventStatus.DRAFT;
@@ -126,13 +135,39 @@ public class Event {
         this.city = newCity;
     }
 
-    /** A performance keeps its id, and with it its sold seats, as long as its time stays. */
+    /**
+     * A performance keeps its id, and with it its sold seats, as long as its time stays. Cancelled
+     * ones are history: they are never removed.
+     */
     public void schedule(Collection<Instant> times) {
-        performances.removeIf(performance -> !times.contains(performance.startsAt()));
+        performances.removeIf(performance -> !performance.isCancelled() && !times.contains(performance.startsAt()));
         times.stream()
                 .filter(time -> performances.stream().noneMatch(kept -> kept.startsAt().equals(time)))
                 .forEach(time -> performances.add(new Performance(UUID.randomUUID(), time)));
-        startsAt = times.stream().min(Instant::compareTo).orElse(null);
+        refreshStart();
+    }
+
+    public void reschedule(Performance performance, Instant newStart) {
+        performances.remove(performance);
+        performances.add(new Performance(performance.id(), newStart));
+        refreshStart();
+    }
+
+    public void cancel(Performance performance) {
+        performances.remove(performance);
+        performances.add(new Performance(performance.id(), performance.startsAt(), Instant.now()));
+    }
+
+    public void markCancelled() {
+        cancelledAt = Instant.now();
+    }
+
+    public void limitPurchases(int limit) {
+        this.purchaseLimit = limit;
+    }
+
+    private void refreshStart() {
+        startsAt = performances.stream().map(Performance::startsAt).min(Instant::compareTo).orElse(null);
     }
 
     public void price(Collection<ZonePrice> zonePrices) {
@@ -151,8 +186,15 @@ public class Event {
         }
     }
 
-    /** Published and with a performance still to happen. */
+    /** Published and with a performance still to happen that was not cancelled. */
     public boolean isOnSaleAt(Instant moment) {
+        return status == EventStatus.PUBLISHED
+                && performances.stream()
+                        .anyMatch(performance -> !performance.isCancelled() && performance.startsAt().isAfter(moment));
+    }
+
+    /** The public page stays while a performance, even a cancelled one, is still ahead. */
+    public boolean isAnnouncedAt(Instant moment) {
         return status == EventStatus.PUBLISHED
                 && performances.stream().anyMatch(performance -> performance.startsAt().isAfter(moment));
     }

@@ -24,7 +24,7 @@ import { availabilityText, NightVenueView, NightView } from './scene/night/night
 import { CameraMode, Venue3dView } from './scene/venue-3d-view';
 import { seatLabel, standingLabel } from './seat-label';
 import { SectionCard } from './section-card';
-import { MAX_QUANTITY, MIN_QUANTITY, SeatSelectionStore, SectorRow } from './seat-selection.store';
+import { MIN_QUANTITY, SeatSelectionStore, SectorRow } from './seat-selection.store';
 import { WEBGL_AVAILABLE } from './webgl-support';
 
 @Component({
@@ -103,7 +103,6 @@ export class SeatSelectionPage implements OnInit {
   });
 
   protected readonly minQuantity = MIN_QUANTITY;
-  protected readonly maxQuantity = MAX_QUANTITY;
 
   /** The summary chips: standing zones by quantity, then each seat. */
   protected readonly chips = computed(() => [

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -45,8 +46,8 @@ class BackofficeOrderController {
 
     @PostMapping("/api/admin/orders/{id}/refund")
     @PreAuthorize("hasAuthority('order:refund')")
-    RefundResponse refund(@PathVariable("id") UUID id) {
-        orders.refund(id);
+    RefundResponse refund(@PathVariable("id") UUID id, Authentication authentication) {
+        orders.refund(id, scope.userId(authentication));
         // The money goes back after the tickets are voided; if it cannot yet, it is retried.
         payments.settle(id);
         return new RefundResponse(id, orders.statusOf(id).name().toLowerCase(Locale.ROOT));
@@ -83,6 +84,15 @@ class BackofficeOrderController {
         orders.resendForEvents(visible, id, request.idempotencyKey());
     }
 
+    /** What cancelling an event, or one of its performances, would refund. */
+    @GetMapping("/api/producer/events/{eventId}/impact")
+    @PreAuthorize("hasAuthority('performance:manage:own') and @ownership.canManageEvent(authentication, #eventId)")
+    SalesStore.Impact impact(
+            @PathVariable("eventId") UUID eventId,
+            @RequestParam(name = "performanceId", required = false) UUID performanceId) {
+        return sales.impact(eventId, performanceId);
+    }
+
     /** A producer sees the events of their organizations; an admin sees every one. */
     private List<ManagedEvent> visibleTo(Authentication authentication) {
         if (scope.isAdmin(authentication)) {
@@ -99,7 +109,8 @@ class BackofficeOrderController {
         return rows.stream()
                 .map(row -> new SalesStore.OrderRow(
                         row.id(), row.eventName(), row.startsAt(), row.buyerEmail(), row.tickets(), row.total(),
-                        row.status().toLowerCase(Locale.ROOT), row.paidAt(), places.getOrDefault(row.id(), "")))
+                        row.status().toLowerCase(Locale.ROOT), row.paidAt(), places.getOrDefault(row.id(), ""),
+                        row.serviceFee(), row.paymentId()))
                 .toList();
     }
 

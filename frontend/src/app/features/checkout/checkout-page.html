@@ -147,7 +147,7 @@
           @switch (store.payments()?.provider) {
             @case ('mercadopago') {
               <app-payment-brick
-                [publicKey]="store.payments()!.publicKey!"
+                [publicKey]="order.paymentPublicKey!"
                 [amount]="order.amount"
                 [payerEmail]="payerEmail"
                 (submitted)="payWithCard($event)"

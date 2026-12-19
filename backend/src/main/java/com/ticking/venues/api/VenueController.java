@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ticking.shared.api.ApiException;
 import com.ticking.venues.domain.Venue;
+import com.ticking.venues.domain.VenueChanges;
 import com.ticking.venues.domain.VenueStore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -30,6 +31,7 @@ class VenueController {
     private static final int MAX_SPEC_LENGTH = 100_000;
 
     private final VenueStore venues;
+    private final VenueChanges changes;
 
     /** Public: buyers need venues to see the seat map. */
     @GetMapping("/api/venues")
@@ -62,6 +64,7 @@ class VenueController {
         }
         ObjectNode stored = ((ObjectNode) spec).deepCopy();
         stored.put("id", id);
+        changes.requireKeepsTaken(id, stored);
         Venue venue = new Venue(id, name, request.city().strip(), stored);
         venues.save(venue);
         return VenueResponse.of(venue);

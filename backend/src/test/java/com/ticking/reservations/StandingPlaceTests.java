@@ -109,7 +109,7 @@ class StandingPlaceTests extends PurchaseFlowTest {
     void theLimitCountsSeatsAndStandingPlaces() throws Exception {
         List<Map<String, Object>> invalid = List.of(
                 request(List.of(), List.of()),
-                request(List.of(seat(1)), List.of(Map.of("zoneId", "field", "quantity", 8))),
+                request(List.of(), List.of(Map.of("zoneId", "field", "quantity", 21))),
                 request(List.of(), List.of(Map.of("zoneId", "field", "quantity", 0))),
                 request(
                         List.of(),
@@ -117,6 +117,13 @@ class StandingPlaceTests extends PurchaseFlowTest {
         for (Map<String, Object> body : invalid) {
             mockMvc.perform(authorized(json(post("/api/holds"), body), buyer())).andExpect(status().isBadRequest());
         }
+        // Seats and standing places count together against the event's limit of 8.
+        mockMvc.perform(authorized(
+                        json(
+                                post("/api/holds"),
+                                request(List.of(seat(1)), List.of(Map.of("zoneId", "field", "quantity", 8)))),
+                        buyer()))
+                .andExpect(status().isConflict());
         // A zone without standing room cannot be asked for by quantity.
         mockMvc.perform(authorized(
                         json(

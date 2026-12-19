@@ -9,6 +9,7 @@ import {
   PaymentRequest,
   PurchaseSummary,
   Ticket,
+  TransferOutcome,
 } from '../../app/core/data/models';
 import { formatWhen } from '../../app/core/data/format-when';
 import {
@@ -101,6 +102,18 @@ export class MockOrdersRepository implements OrdersRepository {
   }
 
   resendTickets(): Observable<void> {
+    return respond(this.latency, () => undefined);
+  }
+
+  requestRefund(orderId: string): Observable<Order> {
+    return this.getOrder(orderId);
+  }
+
+  transferTicket(): Observable<TransferOutcome> {
+    return respond(this.latency, () => 'pending' as const);
+  }
+
+  cancelTransfer(): Observable<void> {
     return respond(this.latency, () => undefined);
   }
 

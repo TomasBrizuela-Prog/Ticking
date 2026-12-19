@@ -1,21 +1,23 @@
 import { Ticket } from '../../core/data/models';
 
 export interface TicketGroup {
-  eventId: string;
+  /** One performance of an event. */
+  key: string;
   eventName: string;
   whenLabel: string;
   venue: string;
   tickets: Ticket[];
 }
 
-/** One group per event, in the order the tickets come (soonest first). */
+/** One group per performance, in the order the tickets come (soonest first). */
 export function groupByEvent(tickets: Ticket[]): TicketGroup[] {
   const groups = new Map<string, TicketGroup>();
   for (const ticket of tickets) {
     const { eventId, eventName, whenLabel, venue } = ticket;
-    const group = groups.get(eventId) ?? { eventId, eventName, whenLabel, venue, tickets: [] };
+    const key = `${eventId} ${ticket.startsAt}`;
+    const group = groups.get(key) ?? { key, eventName, whenLabel, venue, tickets: [] };
     group.tickets.push(ticket);
-    groups.set(eventId, group);
+    groups.set(key, group);
   }
   return [...groups.values()];
 }

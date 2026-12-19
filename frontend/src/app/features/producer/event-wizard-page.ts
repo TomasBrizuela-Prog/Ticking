@@ -9,8 +9,14 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { EventStatus } from '../../core/backoffice/backoffice.models';
+import {
+  EventLocks,
+  EventStatus,
+  Performance,
+  ProducerEvent,
+} from '../../core/backoffice/backoffice.models';
 import { PRODUCER_REPOSITORY } from '../../core/backoffice/backoffice.repositories';
 import { GENERATED_POSTER_PALETTE } from '../../core/data/generated-poster';
 import { ORGANIZATIONS_REPOSITORY } from '../../core/backoffice/organizations.repository';
@@ -19,7 +25,18 @@ import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { Poster } from '../../shared/poster/poster';
 import { Price } from '../../shared/price/price';
-import { emptyDraft, EventWizard, finalPrice, MAX_FLYER_BYTES, WIZARD_STEPS } from './event-wizard';
+import {
+  DEFAULT_PURCHASE_LIMIT,
+  emptyDraft,
+  EventWizard,
+  finalPrice,
+  MAX_FLYER_BYTES,
+  MAX_PURCHASE_LIMIT,
+  venueClock,
+  WIZARD_STEPS,
+} from './event-wizard';
+
+const NO_LOCKS: EventLocks = { venue: false, zoneIds: [], performanceIds: [] };
 
 @Component({
   selector: 'app-event-wizard-page',
@@ -56,6 +73,10 @@ export class EventWizardPage {
   protected readonly flyerError = signal('');
   protected readonly uploading = signal(false);
   protected readonly finalPrice = finalPrice;
+  protected readonly maxPurchaseLimit = MAX_PURCHASE_LIMIT;
+  /** What already has buyers, so it cannot change. */
+  protected readonly locks = signal(NO_LOCKS);
+  protected readonly soldPerformances = signal<ReadonlySet<Performance>>(new Set());
 
   constructor() {
     if (this.auth.has('user:manage')) {
@@ -74,6 +95,11 @@ export class EventWizardPage {
     if (venue) {
       this.wizard.selectVenue(venue);
     }
+  }
+
+  protected setPurchaseLimit(limit: number): void {
+    const valid = Number.isInteger(limit) && limit >= 1 && limit <= MAX_PURCHASE_LIMIT;
+    this.wizard.update({ purchaseLimit: valid ? limit : DEFAULT_PURCHASE_LIMIT });
   }
 
   protected uploadFlyer(input: HTMLInputElement): void {
@@ -130,13 +156,39 @@ export class EventWizardPage {
   }
 
   private load(id: string | undefined): void {
+    this.locks.set(NO_LOCKS);
+    this.soldPerformances.set(new Set());
     if (!id) {
       this.wizard.load(emptyDraft(crypto.randomUUID()));
       return;
     }
-    this.repository.getDraft(id).subscribe({
-      next: (draft) => this.wizard.load(draft),
+    forkJoin({
+      draft: this.repository.getDraft(id),
+      locks: this.repository.getLocks(id),
+      events: this.repository.getEvents(),
+    }).subscribe({
+      next: ({ draft, locks, events }) => {
+        this.wizard.load(draft);
+        this.locks.set(locks);
+        this.markSold(
+          locks,
+          events.find((event) => event.id === id),
+        );
+      },
       error: () => this.notFound.set(true),
     });
+  }
+
+  private markSold(locks: EventLocks, event: ProducerEvent | undefined): void {
+    const sold = new Set(
+      event?.schedule
+        .filter((item) => locks.performanceIds.includes(item.id))
+        .map((item) => venueClock(item.startsAt)),
+    );
+    this.soldPerformances.set(
+      new Set(
+        this.wizard.draft().performances.filter((item) => sold.has(`${item.date} ${item.time}`)),
+      ),
+    );
   }
 }

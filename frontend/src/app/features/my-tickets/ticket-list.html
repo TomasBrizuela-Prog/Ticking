@@ -7,7 +7,7 @@
     @for (section of sections(); track section.title) {
       <section [attr.aria-label]="section.title">
         <h2>{{ section.title }}</h2>
-        @for (group of section.groups; track group.eventId) {
+        @for (group of section.groups; track group.key) {
           <article class="hoja">
             <app-holo-stripe />
             <div class="show">
@@ -28,7 +28,15 @@
                         }
                       </span>
                     </span>
-                    <span class="open">Ver QR</span>
+                    <span class="open">
+                      @if (ticket.cancelled) {
+                        Cancelada
+                      } @else if (ticket.pendingTransferTo) {
+                        Transferencia pendiente
+                      } @else {
+                        Ver QR
+                      }
+                    </span>
                   </a>
                 </li>
               }

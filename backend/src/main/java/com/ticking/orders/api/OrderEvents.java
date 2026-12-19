@@ -22,5 +22,11 @@ public final class OrderEvents {
     /** The payment was approved after the seats were gone, and the money went back. */
     public record LateRefunded(Receipt receipt) {}
 
+    /** The performance was cancelled: the money is going back. */
+    public record Cancelled(Receipt receipt) {}
+
+    /** The receipt has the new date; a refund can be asked for until {@code refundUntil}. */
+    public record Rescheduled(Receipt receipt, Instant previousStartsAt, Instant refundUntil) {}
+
     public record ResendRequested(Receipt receipt, String requestKey) {}
 }

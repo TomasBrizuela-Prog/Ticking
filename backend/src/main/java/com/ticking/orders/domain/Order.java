@@ -25,7 +25,9 @@ public record Order(
         Instant startsAt,
         Instant expiresAt,
         List<Line> lines,
-        Payment payment) {
+        Payment payment,
+        UUID organizationId,
+        Instant refundUntil) {
 
     public enum Status {
         PENDING,
@@ -41,7 +43,11 @@ public record Order(
     public enum RefundReason {
         ADMIN,
         /** Approved after the seats were gone. */
-        LATE
+        LATE,
+        /** The performance was cancelled. */
+        CANCELLED,
+        /** The buyer did not want the new date. */
+        RESCHEDULE
     }
 
     /** {@code awaitingSince} is set once the provider answered that the payment is in process. */
