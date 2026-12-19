@@ -22,8 +22,8 @@
           >
             {{ hero.name }}
           </h1>
-          <p class="description">{{ hero.hero?.description }}</p>
-          <p class="when">{{ hero.hero?.whenLabel }}</p>
+          <p class="description">{{ hero.hero?.description ?? hero.description }}</p>
+          <p class="when">{{ hero.hero?.whenLabel ?? hero.dateLabel + '. ' + hero.venue }}</p>
           <div class="buy">
             <app-price class="price" fromLabel="Desde, precio final" [amount]="hero.fromPrice" />
             <a

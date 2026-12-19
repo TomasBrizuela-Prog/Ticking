@@ -23,6 +23,19 @@
   }
 }
 
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
 @media (max-width: 480px) {
   .results {
     justify-items: center;

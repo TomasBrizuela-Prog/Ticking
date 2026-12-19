@@ -18,6 +18,8 @@ export interface PosterArt {
   palette: PosterPalette;
   shape: PosterShape;
   imageUrl?: string;
+  /** A small version of the image, for cards. */
+  thumbnailUrl?: string;
 }
 
 export type AvailabilityLevel = 'available' | 'low' | 'soldOut';
@@ -42,8 +44,17 @@ export interface SearchFilters {
   /** First and last day, as YYYY-MM-DD. */
   from?: string;
   to?: string;
-  /** In cents. Compared against the cheapest price of the event. */
+  /** In cents. Both are compared against the cheapest price of the event. */
+  minPrice?: number;
   maxPrice?: number;
+}
+
+/** One page of a listing, counted from 0. */
+export interface EventPage {
+  items: EventSummary[];
+  page: number;
+  size: number;
+  total: number;
 }
 
 /** A past purchase of the user. */
@@ -103,6 +114,10 @@ export interface EventSummary {
   description?: string;
   /** Final price of each venue zone, when the organizer set them. */
   zonePrices?: PriceZone[];
+  /** Practical information, when the organizer gave it. Doors open as "HH:mm". */
+  doorsOpen?: string;
+  address?: string;
+  minimumAge?: number;
 }
 
 export interface Movie {

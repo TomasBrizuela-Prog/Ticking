@@ -7,10 +7,6 @@ export interface EventPresentation {
   poster?: PosterArt;
   hero?: HeroContent;
   highDemand?: boolean;
-  /** Position in the home carousel, from 1. */
-  featuredRank?: number;
-  /** Position in the "most searched" ranking, from 1. */
-  popularRank?: number;
   movie?: { genreLabel: string; showtimes: string[] };
 }
 
@@ -21,6 +17,10 @@ export interface PublishedEvent {
   category: CategoryId;
   description: string;
   flyerUrl: string | null;
+  thumbnailUrl?: string | null;
+  doorsOpen?: string | null;
+  address?: string | null;
+  minimumAge?: number | null;
   venueId: string;
   venueName: string;
   city: CityName;
@@ -63,7 +63,14 @@ export function toEventSummary(event: PublishedEvent): EventSummary {
     performances: event.performances,
     fromPrice: Math.min(...event.prices.map((price) => price.price)),
     availability: { label: 'Lugares disponibles', level: 'available' },
-    poster: { ...poster, imageUrl: event.flyerUrl ?? undefined },
+    poster: {
+      ...poster,
+      imageUrl: event.flyerUrl ?? undefined,
+      thumbnailUrl: event.thumbnailUrl ?? undefined,
+    },
+    doorsOpen: event.doorsOpen ?? undefined,
+    address: event.address ?? undefined,
+    minimumAge: event.minimumAge ?? undefined,
     hero: presentation.hero,
     highDemand: presentation.highDemand,
     description: event.description || undefined,
