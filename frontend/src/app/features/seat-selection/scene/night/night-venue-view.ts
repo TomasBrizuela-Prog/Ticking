@@ -116,9 +116,9 @@ export function availabilityText(summary: SectorSummary): string {
   if (summary.available === 0) {
     return 'Agotado';
   }
-  const unit = summary.standing ? 'lugar' : 'asiento';
+  const [unit, plural] = summary.standing ? ['lugar', 'lugares'] : ['asiento', 'asientos'];
   const count = summary.available.toLocaleString('es-AR');
-  return summary.available === 1 ? `Queda 1 ${unit}` : `${count} ${unit}s libres`;
+  return summary.available === 1 ? `Queda 1 ${unit}` : `${count} ${plural} libres`;
 }
 
 /**

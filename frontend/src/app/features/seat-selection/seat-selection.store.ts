@@ -210,7 +210,7 @@ export class SeatSelectionStore {
             id: sector.id,
             name: sector.name,
             price: sector.price ?? 0,
-            status: containsMine ? 'Tus asientos están acá' : availability,
+            status: containsMine ? 'Tus lugares están acá' : availability,
             isLow: few && !containsMine,
             standing: sector.standing,
             containsMine,
