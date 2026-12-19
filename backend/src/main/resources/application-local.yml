@@ -18,6 +18,13 @@ spring:
 
 # Development values only. Never use them anywhere else.
 ticking:
+  storage:
+    # MinIO from docker-compose.yml. Its console is at http://localhost:9001
+    type: ${TICKING_STORAGE_TYPE:s3}
+    s3:
+      endpoint: http://localhost:${TICKING_MINIO_PORT:9000}
+      access-key: ticking
+      secret-key: ticking-local
   payments:
     gateway: ${TICKING_PAYMENTS_GATEWAY:simulated}
   auth:

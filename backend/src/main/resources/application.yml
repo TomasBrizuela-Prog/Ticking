@@ -4,6 +4,11 @@ spring:
       enabled: true
   application:
     name: ticking
+  servlet:
+    multipart:
+      # Above the 2 MB a flyer may weigh, so that limit is the one reported.
+      max-file-size: 3MB
+      max-request-size: 4MB
   jpa:
     open-in-view: false
     hibernate:
@@ -25,6 +30,15 @@ management:
         include: health
 
 ticking:
+  storage:
+    # "folder", or "s3" for any S3-compatible bucket (MinIO in the local profile).
+    type: ${TICKING_STORAGE_TYPE:folder}
+    folder: ${TICKING_STORAGE_FOLDER:./data/files}
+    s3:
+      endpoint: ${TICKING_S3_ENDPOINT:}
+      bucket: ${TICKING_S3_BUCKET:ticking}
+      access-key: ${TICKING_S3_ACCESS_KEY:}
+      secret-key: ${TICKING_S3_SECRET_KEY:}
   mail:
     from: ${TICKING_MAIL_FROM:entradas@ticking.local}
     # How often pending e-mails are sent.

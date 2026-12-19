@@ -41,7 +41,24 @@ services:
     volumes:
       - mailpit-data:/data
 
+  # S3-compatible storage for uploaded files. MinIO no longer publishes container images, so this
+  # is Chainguard's build of it (RELEASE.2026-12-14), pinned by digest.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:e4d7e793dd1057d6b5c1157100022f00b3f78ca562aded06e88a6c32f75cb9a6
+    # The image runs as an unprivileged user that cannot write to a new named volume.
+    user: root
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ticking
+      MINIO_ROOT_PASSWORD: ticking-local
+    ports:
+      - "127.0.0.1:${TICKING_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:9001:9001" # Web UI
+    volumes:
+      - minio-data:/data
+
 volumes:
+  minio-data:
   postgres-data:
   redis-data:
   mailpit-data:

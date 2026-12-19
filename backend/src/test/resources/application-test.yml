@@ -10,3 +10,5 @@ ticking:
     reconciliation-interval: 1h
     mercadopago:
       webhook-secret: test-webhook-secret
+  storage:
+    folder: target/test-files
