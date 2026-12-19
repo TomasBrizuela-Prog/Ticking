@@ -86,10 +86,15 @@ Still simulated: the virtual queue.
 | `TICKING_STORAGE_FOLDER` | No (`./data/files`) | Folder used by `folder` |
 | `TICKING_S3_ENDPOINT`, `TICKING_S3_BUCKET`, `TICKING_S3_ACCESS_KEY`, `TICKING_S3_SECRET_KEY` | With `s3` | An S3-compatible bucket (MinIO in the `local` profile) |
 
-Payments: `TICKING_PAYMENTS_GATEWAY` is `simulated` (only `local`) or `mercadopago`, with
-`TICKING_MERCADOPAGO_PUBLIC_KEY`, `TICKING_MERCADOPAGO_ACCESS_TOKEN` and, for webhooks,
-`TICKING_MERCADOPAGO_WEBHOOK_SECRET` and `TICKING_MERCADOPAGO_NOTIFICATION_URL`. Without a
-gateway, paying is refused. See [docs/payments.md](docs/payments.md).
+Payments: `TICKING_PAYMENTS_GATEWAY` is `simulated` (only `local`) or `mercadopago`, which needs
+`TICKING_MERCADOPAGO_CLIENT_ID`, `TICKING_MERCADOPAGO_CLIENT_SECRET` and `TICKING_ENCRYPTION_KEY`,
+and, for webhooks, `TICKING_MERCADOPAGO_WEBHOOK_SECRET` and `TICKING_MERCADOPAGO_NOTIFICATION_URL`.
+Each producer connects their own account. Without a gateway, paying is refused. See
+[docs/payments.md](docs/payments.md).
+
+`TICKING_RESCHEDULE_REFUND_WINDOW` (default `7d`) is how long a refund can be asked for after a
+reschedule. Cancellations, editing rules, purchase limits, transfers and the audit log are
+described in [docs/operations.md](docs/operations.md).
 
 ### Google sign-in
 
