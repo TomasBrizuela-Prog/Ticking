@@ -294,9 +294,9 @@ export class SeatSelectionStore {
   }
 
   private loadPerformance(event: EventSummary, performanceId?: string) {
-    const only = event.performances.length === 1 ? event.performances[0] : undefined;
-    const performance =
-      event.performances.find((candidate) => candidate.id === performanceId) ?? only;
+    const open = event.performances.filter((candidate) => !candidate.cancelled);
+    const only = open.length === 1 ? open[0] : undefined;
+    const performance = open.find((candidate) => candidate.id === performanceId) ?? only;
     if (!performance) {
       return of(null);
     }

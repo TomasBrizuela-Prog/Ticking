@@ -61,6 +61,37 @@ interface PerformanceRow {
   cancelled: boolean;
 }
 
+/**
+ * Availability only lists what is on sale, so the upcoming cancelled performances are added from
+ * the event: whoever bought one has to find it labelled, not gone.
+ */
+function performanceRows(
+  event: EventSummary,
+  availability: PerformanceAvailability[],
+): PerformanceRow[] {
+  const cancelled = new Set(
+    event.performances
+      .filter((item) => event.cancelled || item.cancelled)
+      .filter((item) => Date.parse(item.startsAt) > Date.now())
+      .map((item) => item.id),
+  );
+  const onSale = availability
+    .filter((item) => !cancelled.has(item.performanceId))
+    .map(({ performanceId, startsAt, capacity, available }) => {
+      const level = availabilityLevel(available, capacity);
+      const status = PERFORMANCE_STATUS[level];
+      return { id: performanceId, startsAt, status, level, cancelled: false };
+    });
+  const gone = event.performances
+    .filter((item) => cancelled.has(item.id))
+    .map(({ id, startsAt }) => {
+      return { id, startsAt, status: 'Cancelada', level: 'soldOut' as const, cancelled: true };
+    });
+  return [...onSale, ...gone]
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .map(({ startsAt, ...row }) => ({ ...row, when: formatWhen(startsAt) }));
+}
+
 interface Loaded {
   status: 'ready';
   event: EventSummary;
@@ -105,7 +136,8 @@ export class EventDetail {
         this.events.getById(id).pipe(
           switchMap((event) =>
             forkJoin({
-              availability: this.inventory.getAvailability(id),
+              // A cancelled show has nothing on sale, and asking for it answers 404.
+              availability: event.cancelled ? of([]) : this.inventory.getAvailability(id),
               spec: this.venues.getSpec(event.venueId),
             }).pipe(
               map(({ availability, spec }): PageState => ({
@@ -137,21 +169,10 @@ export class EventDetail {
     },
   });
 
-  protected readonly performances = computed<PerformanceRow[]>(
-    () =>
-      this.ready()?.availability.map(({ performanceId, startsAt, capacity, available }) => {
-        const cancelled = this.isCancelled(performanceId);
-        const level = cancelled ? 'soldOut' : availabilityLevel(available, capacity);
-        const status = cancelled ? 'Cancelada' : PERFORMANCE_STATUS[level];
-        return { id: performanceId, when: formatWhen(startsAt), status, level, cancelled };
-      }) ?? [],
-  );
-
-  private isCancelled(performanceId: string): boolean {
-    const event = this.ready()?.event;
-    const performance = event?.performances.find((item) => item.id === performanceId);
-    return !!(event?.cancelled || performance?.cancelled);
-  }
+  protected readonly performances = computed<PerformanceRow[]>(() => {
+    const page = this.ready();
+    return page ? performanceRows(page.event, page.availability) : [];
+  });
 
   /** The one in the address, or else the first with places left. */
   protected readonly selectedId = linkedSignal(() => {
@@ -195,6 +216,9 @@ export class EventDetail {
 
   /** A zone clicked on the map: its seats, or its card when it is standing room. */
   protected choose(zoneId: string, standing: HTMLElement): void {
+    if (this.ready()?.event.cancelled) {
+      return;
+    }
     const board = this.board();
     if (board?.standing.some((cell) => cell.zoneId === zoneId)) {
       this.reveal(standing);
