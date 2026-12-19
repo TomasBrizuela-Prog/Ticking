@@ -1,0 +1,85 @@
+<div class="page">
+  <h1 class="page-title">Portada</h1>
+  <p class="muted-text">
+    Elegí hasta {{ max }} shows para el carrusel de la home, en el orden en que se muestran. Sin
+    ninguno, mostramos los más vendidos.
+  </p>
+
+  <section class="panel" aria-labelledby="picks-title">
+    <h2 id="picks-title" class="panel-title">En el carrusel</h2>
+    @if (picks(); as list) {
+      <ol class="rows">
+        @for (event of list; track event.id; let index = $index, first = $first, last = $last) {
+          <li>
+            <span class="senal">{{ event.name }}</span>
+            <span class="muted-text">{{ event.dateLabel }}. {{ event.venue }}</span>
+            <span class="actions-row">
+              <button
+                type="button"
+                class="link-button"
+                [disabled]="first"
+                [attr.aria-label]="'Subir ' + event.name"
+                (click)="move(index, -1)"
+              >
+                Subir
+              </button>
+              <button
+                type="button"
+                class="link-button"
+                [disabled]="last"
+                [attr.aria-label]="'Bajar ' + event.name"
+                (click)="move(index, 1)"
+              >
+                Bajar
+              </button>
+              <button
+                type="button"
+                class="link-button"
+                [attr.aria-label]="'Quitar ' + event.name"
+                (click)="remove(event.id)"
+              >
+                Quitar
+              </button>
+            </span>
+          </li>
+        }
+      </ol>
+      @if (list.length === 0) {
+        <app-empty-state heading="No elegiste ningún show" />
+      }
+      <button appButton type="button" [disabled]="saving()" (click)="save()">
+        Guardar portada
+      </button>
+    }
+    <p class="muted-text" role="status">{{ message() }}</p>
+  </section>
+
+  <section class="panel" aria-labelledby="add-title">
+    <h2 id="add-title" class="panel-title">Agregar un show</h2>
+    <label class="field">
+      Buscar por nombre o lugar
+      <input #search type="search" [value]="text()" (input)="text.set(search.value)" />
+    </label>
+    @if (candidates.hasValue()) {
+      <ul class="rows">
+        @for (event of candidates.value().items; track event.id) {
+          <li>
+            <span class="senal">{{ event.name }}</span>
+            <span class="muted-text">{{ event.dateLabel }}. {{ event.venue }}</span>
+            <button
+              type="button"
+              class="link-button"
+              [disabled]="!picks() || isPicked(event.id) || picks()!.length >= max"
+              [attr.aria-label]="'Agregar ' + event.name"
+              (click)="add(event)"
+            >
+              {{ isPicked(event.id) ? 'Agregado' : 'Agregar' }}
+            </button>
+          </li>
+        } @empty {
+          <li>No encontramos shows con ese nombre.</li>
+        }
+      </ul>
+    }
+  </section>
+</div>

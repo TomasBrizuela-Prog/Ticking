@@ -13,6 +13,7 @@ import { ADMIN_REPOSITORY } from '../../core/backoffice/backoffice.repositories'
 import { VENUES_REPOSITORY } from '../../core/data/repositories';
 import { CITIES } from '../../core/location/cities';
 import { generateVenue } from '../../core/venue/venue-generator';
+import { capacityOf } from '../../core/venue/venue-layout';
 import { VenueSpec } from '../../core/venue/venue-spec';
 import { Button } from '../../shared/button/button';
 import { EmptyState } from '../../shared/empty-state/empty-state';
@@ -27,6 +28,7 @@ export const VENUE_MODELS = [
   { id: 'kempes', label: 'Estadio genérico (modelo simple)' },
   { id: 'gran-rex', label: 'Teatro (modelo Gran Rex)' },
   { id: 'cinema-room-1', label: 'Cine (modelo Sala 1)' },
+  { id: 'aerodromo', label: 'Predio sin asientos (solo de pie)' },
 ] as const;
 
 /**
@@ -70,12 +72,7 @@ export class VenueEditorPage {
 
   protected readonly capacity = computed(() => {
     const layout = this.layout();
-    if (!layout) {
-      return 0;
-    }
-    return layout.sectors
-      .filter((sector) => sector.standing)
-      .reduce((total, sector) => total + sector.capacity, layout.seats.length);
+    return layout ? capacityOf(layout) : 0;
   });
 
   protected readonly show3d = computed(() => this.webgl && !this.renderFailed());

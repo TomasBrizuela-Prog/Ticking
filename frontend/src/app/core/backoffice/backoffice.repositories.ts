@@ -1,5 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
+import { EventSummary } from '../data/models';
 import { VenueSpec } from '../venue/venue-spec';
 import {
   AdminDashboard,
@@ -22,6 +23,8 @@ export interface ProducerRepository {
   /** Idempotent: saving the same draft id again updates it. */
   saveEvent(draft: EventDraft): Observable<EventDraft>;
   getVenueOptions(): Observable<VenueOption[]>;
+  /** Stores the image and returns where it is served from. */
+  uploadFlyer(file: File): Observable<{ url: string }>;
   getOrders(): Observable<BackofficeOrder[]>;
   /** E-mails the tickets of an order again to its buyer. */
   resendTickets(orderId: string): Observable<void>;
@@ -37,6 +40,9 @@ export interface AdminRepository {
   refund(orderId: string): Observable<BackofficeOrder>;
   getQueueSettings(): Observable<QueueSetting[]>;
   saveQueueSetting(setting: QueueSetting): Observable<QueueSetting>;
+  /** The events picked for the home carousel, in order. */
+  getFeatured(): Observable<EventSummary[]>;
+  saveFeatured(eventIds: string[]): Observable<EventSummary[]>;
 }
 
 /** What door staff can do, limited to the events they are assigned to. */

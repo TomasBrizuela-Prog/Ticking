@@ -29,7 +29,8 @@ export type Permission =
   | 'role:assign'
   | 'order:refund'
   | 'report:read:all'
-  | 'queue:manage';
+  | 'queue:manage'
+  | 'home:curate';
 
 export interface Organization {
   id: string;

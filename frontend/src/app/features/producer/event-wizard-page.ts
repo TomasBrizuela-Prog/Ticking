@@ -54,6 +54,7 @@ export class EventWizardPage {
   protected readonly notFound = signal(false);
   protected readonly saving = signal(false);
   protected readonly flyerError = signal('');
+  protected readonly uploading = signal(false);
   protected readonly finalPrice = finalPrice;
 
   constructor() {
@@ -86,9 +87,24 @@ export class EventWizardPage {
       return;
     }
     this.flyerError.set('');
-    const reader = new FileReader();
-    reader.onload = () => this.wizard.update({ flyerUrl: reader.result as string });
-    reader.readAsDataURL(file);
+    this.uploading.set(true);
+    this.repository.uploadFlyer(file).subscribe({
+      next: ({ url }) => {
+        this.wizard.update({ flyerUrl: url });
+        this.uploading.set(false);
+        input.value = '';
+      },
+      error: () => {
+        this.uploading.set(false);
+        this.flyerError.set('No pudimos subir la imagen. Usá un JPG, PNG o WebP de hasta 2 MB.');
+        input.value = '';
+      },
+    });
+  }
+
+  protected setMinimumAge(age: number): void {
+    const valid = Number.isInteger(age) && age >= 0 && age <= 99;
+    this.wizard.update({ minimumAge: valid ? age : null });
   }
 
   protected save(status: EventStatus): void {

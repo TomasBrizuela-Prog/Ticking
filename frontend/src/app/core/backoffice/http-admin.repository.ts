@@ -2,9 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { StoredVenue } from '../data/http/catalog-venues.repository';
-import { shortDate } from '../data/http/published-event';
+import { PublishedEvent, shortDate, toEventSummary } from '../data/http/published-event';
+import { EventSummary } from '../data/models';
 import { DataError } from '../data/repositories';
 import { generateVenue } from '../venue/venue-generator';
+import { capacityOf } from '../venue/venue-layout';
 import { VenueSpec } from '../venue/venue-spec';
 import { AdminDashboard, BackofficeOrder, QueueSetting, VenueSummary } from './backoffice.models';
 import { AdminRepository } from './backoffice.repositories';
@@ -29,10 +31,22 @@ export class HttpAdminRepository implements AdminRepository {
           id: spec.id,
           name: spec.name,
           kind: spec.generator,
-          seats: generateVenue(spec).seats.length,
+          capacity: capacityOf(generateVenue(spec)),
         })),
       ),
     );
+  }
+
+  getFeatured(): Observable<EventSummary[]> {
+    return this.http
+      .get<PublishedEvent[]>('/api/admin/home/featured')
+      .pipe(map((events) => events.map(toEventSummary)));
+  }
+
+  saveFeatured(eventIds: string[]): Observable<EventSummary[]> {
+    return this.http
+      .put<PublishedEvent[]>('/api/admin/home/featured', { eventIds })
+      .pipe(map((events) => events.map(toEventSummary)));
   }
 
   getVenue(venueId: string): Observable<VenueSpec> {

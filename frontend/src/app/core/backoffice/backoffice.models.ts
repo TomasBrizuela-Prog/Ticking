@@ -56,8 +56,12 @@ export interface EventDraft {
   name: string;
   category: CategoryId;
   description: string;
-  /** Uploaded flyer as a data URL; null draws a generated poster. */
+  /** Where the uploaded flyer is served from; null draws a generated poster. */
   flyerUrl: string | null;
+  /** "HH:mm". */
+  doorsOpen?: string | null;
+  address?: string | null;
+  minimumAge?: number | null;
   performances: Performance[];
   venueId: string;
   prices: ZonePrice[];
@@ -103,7 +107,8 @@ export interface VenueSummary {
   id: string;
   name: string;
   kind: VenueSpec['generator'];
-  seats: number;
+  /** Numbered seats plus standing places. */
+  capacity: number;
 }
 
 export interface QueueSetting {

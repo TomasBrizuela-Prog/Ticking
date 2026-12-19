@@ -11,6 +11,7 @@ const PRODUCER_RAIL: RailItem[] = [
 
 const ADMIN_RAIL: RailItem[] = [
   { label: 'Resumen', path: '/admin', permission: 'report:read:all', exact: true },
+  { label: 'Portada', path: '/admin/home', permission: 'home:curate' },
   { label: 'Salas', path: '/admin/venues', permission: 'venue:manage' },
   { label: 'Productoras', path: '/admin/organizations', permission: 'user:manage' },
   { label: 'Usuarios y roles', path: '/admin/users', permission: 'user:manage' },
@@ -74,6 +75,12 @@ const adminRoutes: Routes = [
     title: 'Administración | Ticking',
     canActivate: [permissionGuard('report:read:all')],
     loadComponent: () => import('./features/admin/admin-dashboard').then((m) => m.AdminDashboard),
+  },
+  {
+    path: 'home',
+    title: 'Portada | Ticking',
+    canActivate: [permissionGuard('home:curate')],
+    loadComponent: () => import('./features/admin/admin-home').then((m) => m.AdminHome),
   },
   {
     path: 'venues',

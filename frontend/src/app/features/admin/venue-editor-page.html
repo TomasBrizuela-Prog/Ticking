@@ -11,7 +11,7 @@
       <form class="panel" (submit)="$event.preventDefault(); save()">
         @if (isNew()) {
           <label class="field">
-            Modelo 3D
+            Modelo
             <select #modelSelect (change)="selectModel(modelSelect.value)">
               @for (option of venueModels; track option.id) {
                 <option [value]="option.id" [selected]="option.id === model()">
@@ -48,7 +48,16 @@
             Capacidad para {{ capacity().toLocaleString('es-AR') }} personas en
             {{ venue.sectors.length }} sectores
           </p>
-          @if (show3d() && venue.stadium) {
+          @if (venue.seats.length === 0) {
+            <ul class="areas">
+              @for (area of venue.sectors; track area.id) {
+                <li>
+                  <span class="senal">{{ area.name }}</span>
+                  <span>{{ area.capacity.toLocaleString('es-AR') }} lugares de pie</span>
+                </li>
+              }
+            </ul>
+          } @else if (show3d() && venue.stadium) {
             <div class="stage">
               <app-night-venue-view
                 [layout]="venue"

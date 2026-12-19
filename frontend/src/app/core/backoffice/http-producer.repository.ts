@@ -73,6 +73,12 @@ export class HttpProducerRepository implements ProducerRepository {
     return this.http.get<VenueOption[]>('/api/venues');
   }
 
+  uploadFlyer(file: File): Observable<{ url: string }> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<{ url: string }>('/api/producer/flyers', body);
+  }
+
   getDashboard(): Observable<SalesDashboard> {
     return forkJoin([this.http.get<EventRow[]>('/api/producer/events'), this.getSales()]).pipe(
       map(([rows, sales]) => ({
