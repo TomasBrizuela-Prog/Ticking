@@ -7,6 +7,7 @@ const PRODUCER_RAIL: RailItem[] = [
   { label: 'Resumen', path: '/producer', permission: 'report:read:own', exact: true },
   { label: 'Mis shows', path: '/producer/events', permission: 'event:update:own' },
   { label: 'Órdenes', path: '/producer/orders', permission: 'order:read:own' },
+  { label: 'Cobros', path: '/producer/payments', permission: 'payment:connect:own' },
 ];
 
 const ADMIN_RAIL: RailItem[] = [
@@ -17,6 +18,7 @@ const ADMIN_RAIL: RailItem[] = [
   { label: 'Usuarios y roles', path: '/admin/users', permission: 'user:manage' },
   { label: 'Órdenes', path: '/admin/orders', permission: 'order:refund' },
   { label: 'Filas virtuales', path: '/admin/queues', permission: 'queue:manage' },
+  { label: 'Auditoría', path: '/admin/audit', permission: 'audit:read' },
 ];
 
 const loadBackofficeShell = () =>
@@ -58,6 +60,27 @@ const producerRoutes: Routes = [
     canActivate: [permissionGuard('event:update:own')],
     loadComponent: () =>
       import('./features/producer/event-staff-page').then((m) => m.EventStaffPage),
+  },
+  {
+    path: 'events/:id/manage',
+    title: 'Funciones del show | Ticking',
+    canActivate: [permissionGuard('performance:manage:own')],
+    loadComponent: () =>
+      import('./features/producer/event-operations').then((m) => m.EventOperations),
+  },
+  {
+    path: 'payments',
+    title: 'Cobros | Ticking',
+    canActivate: [permissionGuard('payment:connect:own')],
+    loadComponent: () =>
+      import('./features/producer/seller-accounts').then((m) => m.SellerAccounts),
+  },
+  {
+    path: 'payments/callback',
+    title: 'Conectando Mercado Pago | Ticking',
+    canActivate: [permissionGuard('payment:connect:own')],
+    loadComponent: () =>
+      import('./features/producer/seller-accounts').then((m) => m.SellerAccounts),
   },
   {
     path: 'orders',
@@ -113,6 +136,12 @@ const adminRoutes: Routes = [
     title: 'Órdenes | Ticking',
     canActivate: [permissionGuard('order:refund')],
     loadComponent: () => import('./features/admin/admin-orders').then((m) => m.AdminOrders),
+  },
+  {
+    path: 'audit',
+    title: 'Auditoría | Ticking',
+    canActivate: [permissionGuard('audit:read')],
+    loadComponent: () => import('./features/admin/admin-audit').then((m) => m.AdminAudit),
   },
   {
     path: 'queues',

@@ -60,8 +60,12 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
                       }
                     </td>
                     <td>
-                      <span class="badge" [class.is-strong]="event.status === 'published'">
-                        {{ event.status === 'published' ? 'Publicado' : 'Borrador' }}
+                      <span
+                        class="badge"
+                        [class.is-strong]="event.status === 'published'"
+                        [class.is-alert]="event.status === 'cancelled'"
+                      >
+                        {{ statusLabel[event.status] }}
                       </span>
                     </td>
                     <td class="numeric">
@@ -71,7 +75,16 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
                     </td>
                     <td>
                       <span class="actions-row">
-                        <a [routerLink]="['/producer/events', event.id, 'edit']">Editar</a>
+                        @if (event.status !== 'cancelled') {
+                          <a [routerLink]="['/producer/events', event.id, 'edit']">Editar</a>
+                        }
+                        @if (event.status !== 'draft') {
+                          <a
+                            *hasPermission="'performance:manage:own'"
+                            [routerLink]="['/producer/events', event.id, 'manage']"
+                            >Funciones</a
+                          >
+                        }
                         <a [routerLink]="['/producer/events', event.id, 'staff']">Personal</a>
                         @if (event.status === 'published') {
                           <a [routerLink]="['/events', event.id]">Ver en la web</a>
@@ -90,6 +103,11 @@ import { EmptyState } from '../../shared/empty-state/empty-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProducerEvents {
+  protected readonly statusLabel = {
+    draft: 'Borrador',
+    published: 'Publicado',
+    cancelled: 'Cancelado',
+  };
   protected readonly count = (value: number) => value.toLocaleString('es-AR');
   protected readonly events = toSignal(inject(PRODUCER_REPOSITORY).getEvents());
 }
