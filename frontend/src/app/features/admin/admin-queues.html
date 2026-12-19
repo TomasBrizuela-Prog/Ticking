@@ -1,0 +1,112 @@
+<div class="page">
+  <h1 class="page-title">Filas virtuales</h1>
+  <p class="muted-text">
+    Activá la fila en las funciones de mucha demanda. Solo quien tiene turno puede reservar y pagar.
+  </p>
+  <p class="muted-text" role="status">{{ message() }}</p>
+  @if (failed()) {
+    <p class="form-error" role="alert">No pudimos leer las filas. Reintentamos en unos segundos.</p>
+  }
+  @if (rows(); as list) {
+    @if (list.length === 0) {
+      <app-empty-state heading="No hay funciones para configurar" />
+    }
+    @for (row of list; track row.settings.performanceId) {
+      <section class="panel" [attr.aria-label]="row.eventName + ', ' + when(row.startsAt)">
+        <h2 class="panel-title senal">{{ row.eventName }}</h2>
+        <p class="muted-text">{{ when(row.startsAt) }}</p>
+
+        @if (row.settings.enabled) {
+          @if (figures().get(row.settings.performanceId); as live) {
+            <dl class="figures">
+              <div>
+                <dt>En espera</dt>
+                <dd class="tabular">{{ live.waiting }}</dd>
+              </div>
+              <div>
+                <dt>Ingresos por minuto</dt>
+                <dd class="tabular">{{ live.admittedPerMinute }}</dd>
+              </div>
+              <div>
+                <dt>Comprando ahora</dt>
+                <dd class="tabular">{{ live.activeBuyers }}</dd>
+              </div>
+              <div>
+                <dt>Abandonos</dt>
+                <dd class="tabular">{{ live.abandoned }}</dd>
+              </div>
+            </dl>
+          } @else {
+            <p class="form-error">No hay métricas: la fila no está disponible.</p>
+          }
+        }
+
+        <form (submit)="save($event, row)">
+          <label class="switch">
+            <input type="checkbox" name="enabled" [checked]="row.settings.enabled" />
+            Fila virtual activa
+          </label>
+          <div class="fields">
+            <label class="field">
+              Apertura de la venta
+              <input
+                type="datetime-local"
+                name="opensAt"
+                [value]="localInput(row.settings.opensAt)"
+              />
+            </label>
+            <label class="field">
+              Personas por tanda
+              <input
+                type="number"
+                name="admissionBatch"
+                min="1"
+                max="10000"
+                required
+                [value]="row.settings.admissionBatch"
+              />
+            </label>
+            <label class="field">
+              Segundos entre tandas
+              <input
+                type="number"
+                name="admissionIntervalSeconds"
+                min="1"
+                max="3600"
+                required
+                [value]="row.settings.admissionIntervalSeconds"
+              />
+            </label>
+            <label class="field">
+              Máximo comprando a la vez
+              <input
+                type="number"
+                name="maxActive"
+                min="1"
+                max="100000"
+                required
+                [value]="row.settings.maxActive"
+              />
+            </label>
+            <label class="field">
+              Minutos para comprar
+              <input
+                type="number"
+                name="admissionTtlMinutes"
+                min="1"
+                max="60"
+                required
+                [value]="row.settings.admissionTtlSeconds / 60"
+              />
+            </label>
+          </div>
+          <div class="actions-row">
+            <button appButton type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    }
+  } @else {
+    <p class="muted-text" role="status">Cargando…</p>
+  }
+</div>
