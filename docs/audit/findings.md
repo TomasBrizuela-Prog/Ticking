@@ -10,8 +10,9 @@ were reproduced.
 ## High
 
 ### AUD-001 — payments — Disconnecting (or breaking) a seller's Mercado Pago account strands money
-- **Severity / status:** High / suspected
-- **Evidence:** `payments/domain/SellerConnections.java:122` (`disconnect` deletes the connection);
+- **Severity / status:** High / suspected → **fixed in Fix PR 1** (reproduced: disconnecting with a payment in process, a pending refund or a queued refund was allowed). The second half (a broken connection loses its token) is **not reproducible**: `SellerConnections.accessToken` already returns the token of a BROKEN connection and only `canSell` blocks new sales.
+- **Tests:** `MarketplaceTests.disconnectingIsRefusedWhileAPaymentIsInProcessAndAllowedOnceItIsSettled`, `disconnectingIsRefusedWhileARefundIsPending`, `disconnectingIsRefusedWhileAQueuedRefundIsNotDone`, `aBrokenConnectionKeepsItsTokenForExistingOrdersButStopsNewSales` (regression), `PaymentTests.anOrderWaitingTooLongForItsPaymentIsFlaggedOnceInTheAuditLog`, `aRefundWaitingTooLongIsFlagged`, `aQueuedRefundWaitingTooLongIsFlagged`; frontend `seller-accounts.spec.ts`.
+- **Evidence (before the fix):** `payments/domain/SellerConnections.java:122` (`disconnect` deletes the connection);
   `payments/infrastructure/MercadoPagoPaymentGateway.java:102,121` (`tokenOf(sellerId)` throws when there is no connection).
 - **Scenario:** an organization has orders in `PAYMENT_PENDING` or `REFUND_PENDING`, then disconnects its account
   (or the token refresh fails until the connection is marked broken). Webhook verification, reconciliation and
@@ -33,7 +34,7 @@ were reproduced.
 - **Effort:** M
 
 ### AUD-005 — orders — A second approved payment for the same order is ignored, so the buyer is charged twice with no refund
-- **Severity / status:** High / **confirmed by test** (`AuditReproductionTests.aSecondApprovedPaymentForAPaidOrderIsRefundedInsteadOfIgnored`)
+- **Severity / status:** High / confirmed → **fixed in Fix PR 1**. Tests: `PaymentTests.aSecondApprovedPaymentForAPaidOrderIsRefundedAndTheOrderStaysPaid`, `anApprovedPaymentOfAnotherAmountIsRefundedAndTheOrderKeepsWaiting`, `anOverpaymentWhoseRefundFailsIsRetriedByTheQueueWithoutRefundingTwice` (the reproduction moved out of `audit/`).
 - **Evidence:** `orders/domain/OrderPayments.java:161-179` (`matches` returns false and only logs
   "Ignored a second payment" / amount mismatch). `refund_tasks` has `order_id` as primary key, so one order cannot
   even queue two refunds.
@@ -46,7 +47,7 @@ were reproduced.
 - **Effort:** M
 
 ### AUD-006 — auth — Two parallel refreshes with the same cookie log the user out
-- **Severity / status:** High / **confirmed by test** (`AuditReproductionTests.twoParallelRefreshesWithTheSameCookieDoNotEndTheSession`)
+- **Severity / status:** High / confirmed → **fixed in Fix PR 1**. Tests: `AuthFlowTests.twoParallelRefreshesWithTheSameCookieDoNotEndTheSession`, `reusingARefreshTokenARightAwayGivesANewTokenOfTheSameSession`, `aTokenOfASessionSignedOutAMomentAgoIsNotGivenANewOne`, `reusingARefreshTokenAfterTheGraceWindowRevokesTheWholeFamily` (the old theft test, now aged past the window).
 - **Evidence:** `auth/domain/RefreshTokenService.java:47` (`rotate`): reuse of a rotated token revokes the whole family.
   The frontend shares one in-flight refresh per tab (`frontend/src/app/core/auth/auth.service.ts:96-102`), but two tabs share the cookie.
 - **Scenario:** two tabs (or a tab and a service worker) refresh at the same moment with the same cookie. Test: not both calls return 200.
@@ -65,7 +66,7 @@ were reproduced.
 - **Fix:** ShedLock (or a PostgreSQL advisory lock) per job. **Effort:** S
 
 ### AUD-004 — payments — The webhook dedupe row is written even if the payment was ignored
-- **Status:** suspected. **Evidence:** `payments/domain/PaymentNotifications.java:27` (`handle`); `payment_notifications (payment_id, status)` primary key.
+- **Status:** suspected → **fixed in Fix PR 1**. Test: `PaymentTests.aNotificationIgnoredBecauseItsOrderIsUnknownIsProcessedAgainWhenItIsSentAgain` (red against the old code, checked by reverting the fix). **Evidence (before):** `payments/domain/PaymentNotifications.java:27` (`handle`); `payment_notifications (payment_id, status)` primary key.
 - **Scenario:** a notification arrives before the order can match (or is ignored by `matches`); the retry with the same status is dropped as a duplicate.
 - **Fix:** record the dedupe row only after `apply` actually handled the payment. **Effort:** S
 
@@ -93,7 +94,7 @@ were reproduced.
 - **Fix:** distinct required secrets per purpose and a key id in tokens/ciphertext so keys can rotate. **Effort:** M
 
 ### AUD-012 — payments — The webhook `seller` query parameter is not covered by the signature
-- **Status:** suspected. **Evidence:** the signature covers `data.id` and `x-request-id`; `seller` is read from the query string.
+- **Status:** suspected → **fixed in Fix PR 1** (the `seller` query parameter is no longer read). Test: `PaymentTests.aForgedSellerInTheNotificationChangesNothing`. **Evidence (before):** the signature covers `data.id` and `x-request-id`; `seller` is read from the query string.
 - **Impact:** low today because the payment is always re-fetched, but a replay can make the system query another seller's account.
 - **Fix:** derive the seller from the stored order, not from the request. **Effort:** S
 
@@ -108,7 +109,7 @@ were reproduced.
 `orders/domain/OrderService.java:172` `serviceFeeIncludedIn` = `round(total / 11.0 / 100) * 100`. Consistent in reports (the stored fee is summed), but it differs from an exact cent calculation by up to 50 cents of a peso and is sent as `application_fee`. Suspected. Fix: decide and document the rounding rule, test the boundary values. **Effort:** S
 
 ### AUD-015 — payments — Partial refunds and null amounts
-`MercadoPagoPaymentGateway.status` leaves a partially refunded payment as "approved", so the order stays PAID; `toPayment` can throw on a null `transaction_amount`. Suspected. **Effort:** S
+`MercadoPagoPaymentGateway.status` leaves a partially refunded payment as "approved", so the order stays PAID; `toPayment` can throw on a null `transaction_amount`. Suspected → **fixed in Fix PR 1**: a new gateway status `PARTIALLY_REFUNDED` records `orders.refunded_amount` and an audit entry (the order stays PAID on purpose, see the PR notes); a null amount counts as not decided. Tests: `MercadoPagoPaymentGatewayTest.aPartlyRefundedPaymentIsNotReportedAsPlainApproved`, `aPaymentWithoutAmountIsNotDecidedYetInsteadOfFailing`, `PaymentTests.aPartialRefundDoneAtTheProviderIsRecordedAndTheTicketsStay`. **Effort:** S
 
 ### AUD-016 — frontend — Hold countdown uses the browser clock
 `frontend/src/app/shared/countdown/countdown.ts:18` compares `Date.now()` with the server `expiresAt`. A wrong device clock shows a wrong countdown (the server stays authoritative). Suspected. Fix: send the remaining seconds or the server time. **Effort:** S
@@ -140,3 +141,26 @@ Any authenticated user can call it; it returns public configuration only. Suspec
   but all test classes share one database, so events created by other classes can fill the list first.
 - **Impact:** flaky CI; people learn to re-run red builds.
 - **Fix:** done here for this test; the root cause (one database shared by all test classes) is in Fix PR 5. **Effort:** S
+
+## Found while reviewing the money paths (Fix PR 1, point 7)
+
+Reviewed by reading: `EventOperations`, `EventChangeOrders`, `RefundQueue`, `OrderService.refund/requestRefund`, `SellerConnections`, `HttpMarketplaceOAuth`, `GoogleSignInConfig`, `AccountService.signInWithGoogle`.
+Cancellation and rescheduling: the change and all its refund tasks are written in one transaction (event row locked); refunds run one order per transaction, so a crash in the middle resumes from the remaining tasks, and a refund is never made twice (task state, the order state under lock, and the provider key `refund-<paymentId>`).
+Mercado Pago OAuth: state is random, signed, stored hashed, single use, bound to the user and the organization, expires in 10 minutes, and the code exchange uses PKCE; tokens are stored encrypted with the organization as context; provider error bodies are not logged. Google sign-in: Spring's state and nonce checks, verified e-mail required, an existing account is linked only if it is verified.
+
+### AUD-025 — orders — A payment approved while a cancellation is being written can leave a paid order on a cancelled performance
+- **Severity / status:** Medium / suspected (needs two transactions to overlap; not reproduced)
+- **Evidence:** `catalog/domain/EventOperations.java` (`cancelPerformance`) publishes the event; `orders/domain/EventChangeOrders.java` queues refunds for the orders `findSoldByPerformance` sees (PAID, PAYMENT_PENDING). `OrderPayments.approve` checks `isCancelled` under the order lock only; the two transactions share no lock.
+- **Scenario:** an order goes from PENDING to PAYMENT_PENDING after the cancellation read its list, and is approved before the cancellation commits: it becomes PAID with no refund task.
+- **Fix:** after the cancellation commits, sweep PAID orders of cancelled performances that have no task (add it to the stuck check or the refund queue). **Effort:** S
+
+### AUD-026 — payments — Token renewal calls the provider inside a database transaction
+- **Severity / status:** Low / suspected
+- **Evidence:** `payments/domain/SellerConnections.java` `refreshExpiring` (row locked while `provider.refresh` runs).
+- **Scenario:** the process dies after Mercado Pago answered and before the commit: their refresh token is single use, so the new pair is lost and the next renewal is rejected, which marks the connection broken and asks the producer to reconnect.
+- **Fix:** keep the lock but store the new pair first in a separate short transaction, or retry with the previous pair if the answer was not saved. **Effort:** M
+
+### AUD-027 — auth — The Google sign-in session cookie has no explicit attributes
+- **Severity / status:** Low / suspected
+- **Evidence:** no `server.servlet.session.cookie.*` in `application.yml`; the session only holds the OAuth state and is invalidated after sign-in.
+- **Fix:** set `secure`, `http-only` and `same-site: lax`. **Effort:** S
