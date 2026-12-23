@@ -15,7 +15,7 @@ class PerformanceClaims implements PerformanceSales {
 
     @Override
     public boolean hasSeatsTaken(UUID performanceId) {
-        return !holds.takenSeatIds(performanceId, null).isEmpty();
+        return !holds.takenSeatIdsNow(performanceId, null).isEmpty();
     }
 
     @Override

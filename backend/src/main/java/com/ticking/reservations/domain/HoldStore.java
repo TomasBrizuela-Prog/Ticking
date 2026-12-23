@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -24,6 +25,7 @@ public class HoldStore {
                     + "in_payment from holds ";
 
     private final JdbcClient jdbc;
+    private final TakenSeatsCache cache;
 
     /** Serializes the transactions that use the same name until they commit. */
     public void lock(String name) {
@@ -65,10 +67,12 @@ public class HoldStore {
                         """)
                 .params(id, userId, eventId, performanceId, idempotencyKey, Timestamp.from(expiresAt))
                 .update();
+        cache.evictAfterCommit(performanceId);
     }
 
     /** Returns false when someone else already has the seat. */
     public boolean claim(UUID eventId, UUID performanceId, UUID holdId, ClaimedSeat seat) {
+        cache.evictAfterCommit(performanceId);
         return jdbc.sql("""
                         insert into seat_claims (event_id, performance_id, seat_id, hold_id, sector_id,
                             zone_id, sector_name, row_label, seat_number, gate, price)
@@ -83,30 +87,83 @@ public class HoldStore {
 
     /** Frees the seats of a hold that was not sold. Does nothing otherwise. */
     public void release(UUID holdId) {
-        int released = jdbc.sql("update holds set status = 'RELEASED' where id = ? and status = 'ACTIVE'")
+        List<UUID> released = jdbc.sql(
+                        "update holds set status = 'RELEASED' where id = ? and status = 'ACTIVE' returning performance_id")
                 .param(holdId)
-                .update();
-        if (released == 1) {
+                .query(UUID.class)
+                .list();
+        if (!released.isEmpty()) {
             jdbc.sql("delete from seat_claims where hold_id = ?").param(holdId).update();
+            released.forEach(cache::evictAfterCommit);
         }
     }
 
-    /** Frees the seats of every expired hold of a performance. */
-    public void releaseExpired(UUID performanceId) {
-        jdbc.sql("""
+    /** Frees the seats of every expired hold, of all performances. Run by a job. */
+    public void releaseAllExpired() {
+        List<UUID> performances = jdbc.sql("""
                         with expired as (
                             update holds set status = 'RELEASED'
-                            where performance_id = ? and status = 'ACTIVE' and expires_at <= now()
+                            where status = 'ACTIVE' and expires_at <= now()
+                            returning id, performance_id
+                        ), cleared as (
+                            delete from seat_claims where hold_id in (select id from expired)
+                        )
+                        select distinct performance_id from expired
+                        """)
+                .query(UUID.class)
+                .list();
+        performances.forEach(cache::evictAfterCommit);
+    }
+
+    /** Ends the expired hold that a buyer still has for a performance, which would block their new one. */
+    public void releaseExpiredOf(UUID userId, UUID performanceId) {
+        int released = jdbc.sql("""
+                        with expired as (
+                            update holds set status = 'RELEASED'
+                            where user_id = ? and performance_id = ? and status = 'ACTIVE' and expires_at <= now()
                             returning id
                         )
                         delete from seat_claims where hold_id in (select id from expired)
                         """)
-                .param(performanceId)
+                .params(userId, performanceId)
                 .update();
+        if (released > 0) {
+            cache.evictAfterCommit(performanceId);
+        }
+    }
+
+    /**
+     * Ends the expired holds that still have any of these places, so a new hold can take them
+     * without waiting for the job. Holds that are paid or sold are never touched.
+     */
+    public void releaseExpiredAmong(UUID performanceId, Collection<String> seatIds) {
+        if (seatIds.isEmpty()) {
+            return;
+        }
+        int released = jdbc.sql("""
+                        with expired as (
+                            update holds set status = 'RELEASED'
+                            where status = 'ACTIVE' and expires_at <= now() and id in (
+                                select hold_id from seat_claims
+                                where performance_id = :performance and seat_id in (:seats))
+                            returning id
+                        )
+                        delete from seat_claims where hold_id in (select id from expired)
+                        """)
+                .param("performance", performanceId)
+                .param("seats", seatIds)
+                .update();
+        if (released > 0) {
+            cache.evictAfterCommit(performanceId);
+        }
     }
 
     public void markSold(UUID holdId) {
-        jdbc.sql("update holds set status = 'SOLD', in_payment = false where id = ?").param(holdId).update();
+        jdbc.sql("update holds set status = 'SOLD', in_payment = false where id = ? returning performance_id")
+                .param(holdId)
+                .query(UUID.class)
+                .list()
+                .forEach(cache::evictAfterCommit);
     }
 
     public void setPayment(UUID holdId, boolean inPayment, Instant expiresAt) {
@@ -117,11 +174,14 @@ public class HoldStore {
 
     /** Puts the seats of a sold hold back on sale, after a refund. */
     public void cancelSale(UUID holdId) {
-        int cancelled = jdbc.sql("update holds set status = 'RELEASED' where id = ? and status = 'SOLD'")
+        List<UUID> cancelled = jdbc.sql(
+                        "update holds set status = 'RELEASED' where id = ? and status = 'SOLD' returning performance_id")
                 .param(holdId)
-                .update();
-        if (cancelled == 1) {
+                .query(UUID.class)
+                .list();
+        if (!cancelled.isEmpty()) {
             jdbc.sql("delete from seat_claims where hold_id = ?").param(holdId).update();
+            cancelled.forEach(cache::evictAfterCommit);
         }
     }
 
@@ -135,8 +195,42 @@ public class HoldStore {
                 .single();
     }
 
-    /** Seats nobody else can take: sold, or held by another user and not expired. */
+    /** What is taken now, with who holds it: the seat map and the counts are drawn from it. */
+    public List<TakenSeatsCache.Taken> takenClaims(UUID performanceId) {
+        return jdbc.sql("""
+                        select c.seat_id, case when h.status = 'ACTIVE' then h.user_id end as holder,
+                               case when h.status = 'ACTIVE' then h.expires_at end as expires_at
+                        from seat_claims c join holds h on h.id = c.hold_id
+                        where c.performance_id = ?
+                          and (h.status = 'SOLD' or (h.status = 'ACTIVE' and h.expires_at > now()))
+                        """)
+                .param(performanceId)
+                .query((row, index) -> new TakenSeatsCache.Taken(
+                        row.getString("seat_id"),
+                        row.getObject("holder", UUID.class),
+                        row.getTimestamp("expires_at") == null ? null : row.getTimestamp("expires_at").toInstant()))
+                .list();
+    }
+
+    /**
+     * Seats nobody else can take: sold, or held by another user and not expired. Read from the
+     * cache for what is shown; {@link #takenSeatIdsNow} for anything that decides.
+     */
     public Set<String> takenSeatIds(UUID performanceId, UUID viewerId) {
+        Instant now = Instant.now();
+        Set<String> taken = new HashSet<>();
+        for (TakenSeatsCache.Taken claim : cache.taken(performanceId, () -> takenClaims(performanceId))) {
+            boolean expired = claim.expiresAt() != null && !claim.expiresAt().isAfter(now);
+            boolean own = claim.holder() != null && claim.holder().equals(viewerId);
+            if (!expired && !own) {
+                taken.add(claim.seatId());
+            }
+        }
+        return taken;
+    }
+
+    /** Seats nobody else can take, read from the database. Used where the answer decides something. */
+    public Set<String> takenSeatIdsNow(UUID performanceId, UUID viewerId) {
         return new HashSet<>(jdbc.sql("""
                         select c.seat_id from seat_claims c join holds h on h.id = c.hold_id
                         where c.performance_id = ?
@@ -187,6 +281,7 @@ public class HoldStore {
                         """)
                 .param(performanceId)
                 .update();
+        cache.evictAfterCommit(performanceId);
     }
 
     private List<ClaimedSeat> seatsOf(UUID holdId) {

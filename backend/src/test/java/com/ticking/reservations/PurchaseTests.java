@@ -148,7 +148,7 @@ class PurchaseTests extends PurchaseFlowTest {
         mockMvc.perform(authorized(
                         json(
                                 post("/api/orders/{id}/payment", order.get("id").asText()),
-                                Map.of("buyerEmail", "buyer@example.com")),
+                                Map.of()),
                         slow))
                 .andExpect(status().isGone());
     }
@@ -179,7 +179,7 @@ class PurchaseTests extends PurchaseFlowTest {
         mockMvc.perform(authorized(
                         json(
                                 post("/api/orders/{id}/payment", order.get("id").asText()),
-                                Map.of("buyerEmail", "buyer@example.com")),
+                                Map.of()),
                         unverified))
                 .andExpect(status().isForbidden());
 

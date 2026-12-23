@@ -1,4 +1,8 @@
 ticking:
+  reservations:
+    # Off, so each test reads what it just changed; the tests of the cache turn it on.
+    availability-cache-ttl: 0s
+    expired-holds-interval: 1h
   queue:
     # Tests move the queues themselves.
     tick-interval: 1h

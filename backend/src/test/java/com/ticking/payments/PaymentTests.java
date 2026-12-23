@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ticking.PurchaseFlowTest;
+import com.ticking.auth.domain.User;
 import com.ticking.orders.domain.PaymentReconciliation;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentGateway.Status;
@@ -441,6 +442,42 @@ class PaymentTests extends PurchaseFlowTest {
         stuckOrders.check();
 
         assertThat(entries(order, "ORDER_STUCK")).isEqualTo(1);
+    }
+
+    @Test
+    void theTicketsGoToTheEmailOfTheAccountAndAnotherAddressIsRefused() throws Exception {
+        User account = createUser();
+        Session buyer = signIn(account);
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+
+        mockMvc.perform(authorized(
+                        json(post("/api/orders/{id}/payment", id(order)), Map.of("buyerEmail", "someone-else@example.com")),
+                        buyer))
+                .andExpect(status().isUnprocessableEntity());
+        assertThat(statusOf(buyer, order)).isEqualTo("pending");
+
+        mockMvc.perform(authorized(
+                        json(post("/api/orders/{id}/payment", id(order)),
+                                Map.of("buyerEmail", account.getEmail().toUpperCase())),
+                        buyer))
+                .andExpect(status().isOk());
+        assertThat(jdbc.sql("select buyer_email from orders where id = ?")
+                        .param(id(order))
+                        .query(String.class)
+                        .single())
+                .isEqualTo(account.getEmail());
+    }
+
+    @Test
+    void theEmailCanBeLeftOutAndTheAccountOneIsUsed() throws Exception {
+        User account = createUser();
+        Session buyer = signIn(account);
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+
+        mockMvc.perform(authorized(json(post("/api/orders/{id}/payment", id(order)), Map.of()), buyer))
+                .andExpect(status().isOk());
+
+        assertThat(gateway.requests.getLast().buyerEmail()).isEqualTo(account.getEmail());
     }
 
     @Test

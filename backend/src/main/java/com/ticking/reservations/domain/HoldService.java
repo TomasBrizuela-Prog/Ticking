@@ -82,7 +82,8 @@ public class HoldService {
         requireSellable(event);
         SeatMap seatMap = seatMap(event);
 
-        holds.releaseExpired(performanceId);
+        // A buyer's own hold that ran out would block the new one; the rest is cleared as it is claimed.
+        holds.releaseExpiredOf(userId, performanceId);
         holds.findActive(userId, performanceId).ifPresent(previous -> {
             requireNotInPayment(previous);
             holds.release(previous.id());
@@ -229,6 +230,8 @@ public class HoldService {
         }
         Map<String, SeatMap.Seat> existing =
                 seatMap.seats().stream().collect(Collectors.toMap(SeatMap.Seat::id, Function.identity()));
+        // Holds that ran out and still have these seats give them up, without waiting for the job.
+        holds.releaseExpiredAmong(claims.performanceId(), seatIds);
         // Always in the same order, so two buyers cannot deadlock each other.
         seatIds.stream().sorted().forEach(id -> {
             SeatMap.Seat seat = existing.get(id);
@@ -266,7 +269,8 @@ public class HoldService {
         }
         // One buyer at a time counts what is left, so the capacity cannot be exceeded.
         holds.lock("standing:" + claims.performanceId() + ":" + area.sectorId());
-        Set<String> taken = holds.takenSeatIds(claims.performanceId(), null);
+        // Read from the database, not the cache: this count decides how many places are left.
+        Set<String> taken = holds.takenSeatIdsNow(claims.performanceId(), null);
         List<String> free = new ArrayList<>();
         for (int place = 1; place <= area.capacity() && free.size() < count; place++) {
             String id = area.placeId(claims.event().venueId(), place);
@@ -277,6 +281,7 @@ public class HoldService {
         if (free.isEmpty()) {
             return 0;
         }
+        holds.releaseExpiredAmong(claims.performanceId(), free);
         long price = priceOf(claims.event(), area.zoneId());
         for (String id : free) {
             claim(claims, new ClaimedSeat(

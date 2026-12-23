@@ -3,6 +3,7 @@ package com.ticking.reservations.api;
 import com.ticking.auth.api.UserScope;
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.reservations.domain.HoldService;
+import com.ticking.shared.api.RateLimited;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,7 @@ class InventoryController {
     private final UserScope scope;
 
     @GetMapping("/api/events/{eventId}/inventory")
+    @RateLimited("inventory")
     InventoryResponse inventory(
             @PathVariable("eventId") UUID eventId,
             @RequestParam("performanceId") UUID performanceId,
@@ -42,6 +44,7 @@ class InventoryController {
 
     /** Places left in each performance, for the event page. */
     @GetMapping("/api/events/{eventId}/availability")
+    @RateLimited("availability")
     List<HoldService.PerformanceAvailability> overview(@PathVariable("eventId") UUID eventId) {
         return holds.overview(eventId);
     }

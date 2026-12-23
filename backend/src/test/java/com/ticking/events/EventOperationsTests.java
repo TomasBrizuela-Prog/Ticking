@@ -131,7 +131,7 @@ class EventOperationsTests extends PurchaseFlowTest {
         read(authorized(
                 json(
                         post("/api/orders/{id}/payment", inProcess.get("id").asText()),
-                        Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", "pending")),
+                        Map.of("simulatedOutcome", "pending")),
                 waiting));
         // The cancellation committed, but its list of orders did not include these two: they were
         // approved in the meantime. Only the mark of the performance exists.
@@ -164,7 +164,7 @@ class EventOperationsTests extends PurchaseFlowTest {
         read(authorized(
                 json(
                         post("/api/orders/{id}/payment", order.get("id").asText()),
-                        Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", "pending")),
+                        Map.of("simulatedOutcome", "pending")),
                 buyer));
 
         cancel(signIn(admin), performanceId, 204);

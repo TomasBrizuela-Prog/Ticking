@@ -1,6 +1,7 @@
 package com.ticking.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,6 +11,7 @@ import com.ticking.auth.domain.User;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -22,7 +24,20 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
             "ticking.rate-limit.rules.login.window=1m",
             "ticking.rate-limit.rules.hold.per-ip=100",
             "ticking.rate-limit.rules.hold.per-account=2",
-            "ticking.rate-limit.rules.hold.window=1m"
+            "ticking.rate-limit.rules.hold.window=1m",
+            "ticking.rate-limit.rules.availability.per-ip=3",
+            "ticking.rate-limit.rules.availability.window=1m",
+            "ticking.rate-limit.rules.inventory.per-ip=3",
+            "ticking.rate-limit.rules.inventory.window=1m",
+            "ticking.rate-limit.rules.order-check.per-ip=100",
+            "ticking.rate-limit.rules.order-check.per-account=2",
+            "ticking.rate-limit.rules.order-check.window=1m",
+            "ticking.rate-limit.rules.order-resend.per-ip=100",
+            "ticking.rate-limit.rules.order-resend.per-account=2",
+            "ticking.rate-limit.rules.order-resend.window=1m",
+            "ticking.rate-limit.rules.refund-request.per-ip=100",
+            "ticking.rate-limit.rules.refund-request.per-account=2",
+            "ticking.rate-limit.rules.refund-request.window=1m"
         })
 class RateLimitTests extends ApiTest {
 
@@ -69,6 +84,46 @@ class RateLimitTests extends ApiTest {
         mockMvc.perform(authorized(json(post("/api/holds"), hold), first)).andExpect(status().isTooManyRequests());
         mockMvc.perform(authorized(json(post("/api/holds"), hold), signIn(createUser())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thePublicAvailabilityRoutesAreLimitedByAddress() throws Exception {
+        UUID event = UUID.randomUUID();
+        for (String path : java.util.List.of("/api/events/{id}/availability", "/api/events/{id}/inventory")) {
+            for (int call = 0; call < 3; call++) {
+                mockMvc.perform(get(path, event).param("performanceId", UUID.randomUUID().toString())
+                                .with(from("10.3." + path.length() + ".1")))
+                        .andExpect(status().isNotFound());
+            }
+            mockMvc.perform(get(path, event).param("performanceId", UUID.randomUUID().toString())
+                            .with(from("10.3." + path.length() + ".1")))
+                    .andExpect(status().isTooManyRequests());
+        }
+    }
+
+    @Test
+    void checkingResendingAndRequestingARefundAreLimitedByAccount() throws Exception {
+        Session buyer = signIn(createUser());
+        UUID order = UUID.randomUUID();
+        java.util.Map<String, MockHttpServletRequestBuilder> routes = java.util.Map.of(
+                "check", post("/api/orders/{id}/verification", order),
+                "resend", post("/api/orders/{id}/resend", order).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idempotencyKey\":\"k\"}"),
+                "refund", post("/api/orders/{id}/refund-request", order));
+        for (var route : routes.entrySet()) {
+            for (int call = 0; call < 2; call++) {
+                int answered = mockMvc.perform(authorized(route.getValue(), buyer)).andReturn().getResponse().getStatus();
+                assertThat(answered).as(route.getKey()).isNotEqualTo(429);
+            }
+            mockMvc.perform(authorized(route.getValue(), buyer)).andExpect(status().isTooManyRequests());
+        }
+    }
+
+    private static org.springframework.test.web.servlet.request.RequestPostProcessor from(String address) {
+        return servlet -> {
+            servlet.setRemoteAddr(address);
+            return servlet;
+        };
     }
 
     private ResultActions signInFrom(String address, String email) throws Exception {

@@ -56,6 +56,11 @@ ticking:
     dispatch-interval: 5s
   reservations:
     hold-duration: 10m
+    # How long the taken seats shown to viewers are kept. 0 reads them every time. Holding a seat
+    # never depends on it.
+    availability-cache-ttl: 1500ms
+    # How often holds that ran out give their seats back.
+    expired-holds-interval: 30s
   queue:
     # How often the queues move and their listeners are told.
     tick-interval: 1s
@@ -75,6 +80,16 @@ ticking:
       order: { per-ip: 100, per-account: 10, window: 1m }
       payment: { per-ip: 100, per-account: 10, window: 1m }
       transfer: { per-ip: 60, per-account: 10, window: 1h }
+      # The seat map polls every couple of seconds (30 a minute): these leave room for many viewers
+      # behind one address and never get in the way of one.
+      availability: { per-ip: 600, per-account: 300, window: 1m }
+      inventory: { per-ip: 600, per-account: 300, window: 1m }
+      order-check: { per-ip: 100, per-account: 30, window: 1m }
+      order-resend: { per-ip: 30, per-account: 5, window: 10m }
+      refund-request: { per-ip: 30, per-account: 5, window: 10m }
+  venues:
+    # How long browsers keep the layout of a venue before asking again.
+    layout-max-age: 5m
   events:
     # How long buyers of a rescheduled performance may ask for their money back.
     reschedule-refund-window: ${TICKING_RESCHEDULE_REFUND_WINDOW:7d}

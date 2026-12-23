@@ -78,12 +78,14 @@ class OrderController {
 
     /** Asks the provider how a payment in process is going. */
     @PostMapping("/{id}/verification")
+    @RateLimited("order-check")
     OrderResponse verify(@PathVariable("id") UUID id, Authentication authentication) {
         return response(checkout.verify(scope.userId(authentication), id));
     }
 
     /** Money back for a performance that changed its date, within the window. */
     @PostMapping("/{id}/refund-request")
+    @RateLimited("refund-request")
     OrderResponse requestRefund(@PathVariable("id") UUID id, Authentication authentication) {
         UUID userId = scope.userId(authentication);
         orders.requestRefund(userId, id);
@@ -97,6 +99,7 @@ class OrderController {
     }
 
     @PostMapping("/{id}/resend")
+    @RateLimited("order-resend")
     @ResponseStatus(HttpStatus.ACCEPTED)
     void resend(
             @PathVariable("id") UUID id,
@@ -109,7 +112,8 @@ class OrderController {
 
     /** The card comes from the provider's form; the simulated gateway takes an outcome instead. */
     record PaymentRequest(
-            @NotBlank @Email @Size(max = 254) String buyerEmail,
+            // Optional: the e-mail of the account is used, and another address is refused.
+            @Email @Size(max = 254) String buyerEmail,
             @Valid CardRequest card,
             @Pattern(regexp = "approved|rejected|pending") String simulatedOutcome) {
 
