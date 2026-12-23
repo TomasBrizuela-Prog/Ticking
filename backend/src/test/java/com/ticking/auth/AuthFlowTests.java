@@ -10,12 +10,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ticking.ApiTest;
 import com.ticking.auth.domain.User;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class AuthFlowTests extends ApiTest {
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private static Map<String, String> registration(String email) {
         return Map.of("email", email, "password", PASSWORD, "displayName", "New Person");
@@ -91,11 +103,16 @@ class AuthFlowTests extends ApiTest {
     }
 
     @Test
-    void reusingARefreshTokenRevokesTheWholeFamily() throws Exception {
-        Session first = signIn(createUser());
+    void reusingARefreshTokenAfterTheGraceWindowRevokesTheWholeFamily() throws Exception {
+        User user = createUser();
+        Session first = signIn(user);
         Session second = session(mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
                 .andExpect(status().isOk())
                 .andReturn());
+        // The first token was used 11 seconds ago: too late to be another tab.
+        jdbc.sql("update refresh_tokens set revoked_at = now() - interval '11 seconds' where user_id = ? and revoked_at is not null")
+                .param(user.getId())
+                .update();
 
         mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
                 .andExpect(status().isUnauthorized())
@@ -103,6 +120,63 @@ class AuthFlowTests extends ApiTest {
 
         mockMvc.perform(post("/api/auth/refresh").cookie(second.refreshCookie()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reusingARefreshTokenARightAwayGivesANewTokenOfTheSameSession() throws Exception {
+        Session first = signIn(createUser());
+        Session second = session(mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
+                .andExpect(status().isOk())
+                .andReturn());
+
+        Session other = session(mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
+                .andExpect(status().isOk())
+                .andReturn());
+
+        assertThat(other.refreshCookie().getValue())
+                .isNotEqualTo(second.refreshCookie().getValue())
+                .isNotEqualTo(first.refreshCookie().getValue());
+        mockMvc.perform(authorized(get("/api/me"), other)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/refresh").cookie(second.refreshCookie())).andExpect(status().isOk());
+    }
+
+    @Test
+    void aTokenOfASessionSignedOutAMomentAgoIsNotGivenANewOne() throws Exception {
+        Session first = signIn(createUser());
+        Session second = session(mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
+                .andExpect(status().isOk())
+                .andReturn());
+        mockMvc.perform(post("/api/auth/logout").cookie(second.refreshCookie())).andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void twoParallelRefreshesWithTheSameCookieDoNotEndTheSession() throws Exception {
+        Session first = signIn(createUser());
+        CountDownLatch go = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        List<Future<Integer>> calls = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Callable<Integer> call = () -> {
+                go.await();
+                return mockMvc.perform(post("/api/auth/refresh").cookie(first.refreshCookie()))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
+            };
+            calls.add(pool.submit(call));
+        }
+        go.countDown();
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> call : calls) {
+            statuses.add(call.get());
+        }
+        pool.shutdown();
+
+        // Two tabs refreshing at once is normal use: neither is signed out.
+        assertThat(statuses).containsOnly(200);
     }
 
     @Test
