@@ -118,6 +118,7 @@
             autocomplete="email"
             placeholder="nombre@ejemplo.com"
             [value]="email()"
+            readonly
             [attr.aria-invalid]="emailError()"
             aria-describedby="email-help"
             (input)="onEmail($event)"
@@ -126,7 +127,7 @@
             {{
               emailError()
                 ? 'Escribí un email válido para recibir tus entradas.'
-                : 'Ahí te mandamos las entradas.'
+                : 'Ahí te mandamos las entradas: es el email de tu cuenta.'
             }}
           </p>
         </div>

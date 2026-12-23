@@ -10,12 +10,16 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,16 +37,26 @@ class VenueController {
     private final VenueStore venues;
     private final VenueChanges changes;
 
+    @Value("${ticking.venues.layout-max-age:5m}")
+    private Duration layoutMaxAge;
+
     /** Public: buyers need venues to see the seat map. */
     @GetMapping("/api/venues")
     List<VenueDirectory.VenueInfo> list() {
         return venues.findAll().stream().map(VenueDirectory::describe).toList();
     }
 
+    /**
+     * The layout of a venue hardly changes, so browsers keep it for a while and ask again with its
+     * ETag. The seats of an event are always checked by the server when they are held.
+     */
     @GetMapping("/api/venues/{id}")
-    VenueResponse get(@PathVariable("id") String id) {
+    ResponseEntity<VenueResponse> get(@PathVariable("id") String id) {
         return venues.find(id)
                 .map(VenueResponse::of)
+                .map(venue -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.maxAge(layoutMaxAge).cachePublic())
+                        .body(venue))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "There is no venue with that id."));
     }
 

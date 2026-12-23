@@ -23,6 +23,17 @@ public class RefundTasks {
                 .update();
     }
 
+    /** Like {@link #add}, and says whether it queued the order. */
+    public boolean addIfMissing(UUID orderId, Order.RefundReason reason, UUID requestedBy) {
+        return jdbc.sql("""
+                        insert into refund_tasks (order_id, reason, requested_by) values (?, ?, ?)
+                        on conflict (order_id) where payment_id is null do nothing
+                        """)
+                        .params(orderId, reason.name(), requestedBy)
+                        .update()
+                > 0;
+    }
+
     public List<UUID> due() {
         return jdbc.sql("""
                         select order_id from refund_tasks

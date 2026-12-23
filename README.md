@@ -86,6 +86,7 @@ test users.
 | `TICKING_QUEUE_GRACE_PERIOD` | No (`5m`) | How long a place in a queue is kept for who disconnects |
 | `TICKING_QUEUE_SIGNING_SECRET` | No (the JWT secret) | Signs the turns of the queue |
 | `TICKING_RATE_LIMIT_ENABLED` | No (`true`) | Rate limits on login, buying and the like |
+| `TICKING_FORWARD_HEADERS` | No (`none`) | Set to `native` only behind a reverse proxy you control that overwrites `X-Forwarded-For`; otherwise anyone can pick their own address and escape the rate limits |
 | `TICKING_MAIL_FROM` | No (`entradas@ticking.local`) | Sender of the e-mails |
 | `TICKING_STORAGE_TYPE` | No (`folder`, `s3` in `local`) | Where flyers are stored |
 | `TICKING_STORAGE_FOLDER` | No (`./data/files`) | Folder used by `folder` |

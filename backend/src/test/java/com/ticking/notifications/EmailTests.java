@@ -58,7 +58,8 @@ class EmailTests extends PurchaseFlowTest {
 
     @Test
     void aPurchaseSendsOneEmailWithAQrPerTicket() throws Exception {
-        Session buyer = buyer();
+        com.ticking.auth.domain.User account = createUser();
+        Session buyer = signIn(account);
         JsonNode order = order(buyer, hold(buyer, seat(1), seat(2)));
         pay(buyer, order, false);
         pay(buyer, order, false);
@@ -69,7 +70,7 @@ class EmailTests extends PurchaseFlowTest {
         assertThat(delivered).hasSize(1);
         MimeMessage email = delivered.getFirst();
         email.saveChanges();
-        assertThat(email.getRecipients(Message.RecipientType.TO)[0]).hasToString("buyer@example.com");
+        assertThat(email.getRecipients(Message.RecipientType.TO)[0]).hasToString(account.getEmail());
         assertThat(email.getSubject()).isEqualTo("Tus entradas para Sold show");
         assertThat(images(email)).isEqualTo(2);
     }

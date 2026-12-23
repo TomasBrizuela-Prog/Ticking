@@ -136,7 +136,7 @@ class QueueTests extends PurchaseFlowTest {
                 .andExpect(status().isOk())
                 .andReturn());
 
-        Map<String, Object> payment = Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", "approved");
+        Map<String, Object> payment = Map.of("simulatedOutcome", "approved");
         String pay = "/api/orders/" + created.get("id").asText() + "/payment";
         mockMvc.perform(authorized(json(post(pay), payment), buyer)).andExpect(status().isForbidden());
         mockMvc.perform(authorized(json(post(pay), payment), buyer).header(QueueGate.HEADER, token))

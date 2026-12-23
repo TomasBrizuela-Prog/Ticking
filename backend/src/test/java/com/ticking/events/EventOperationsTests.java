@@ -36,6 +36,9 @@ class EventOperationsTests extends PurchaseFlowTest {
     private TicketTransfers transfers;
 
     @Autowired
+    private com.ticking.orders.domain.CancelledSales cancelledSales;
+
+    @Autowired
     private PaymentUpdates updates;
 
     @Test
@@ -84,6 +87,71 @@ class EventOperationsTests extends PurchaseFlowTest {
     }
 
     @Test
+    void aCancelledPerformanceTakesNoNewHoldsWhileTheOthersKeepSelling() throws Exception {
+        cancel(signIn(admin), performanceId, 204);
+        Session buyer = buyer();
+
+        int onTheCancelled = mockMvc.perform(authorized(
+                        json(post("/api/holds"), holdOf(performanceId, "late-" + UUID.randomUUID(), seat(1))), buyer))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+        int onTheOther = mockMvc.perform(authorized(
+                        json(post("/api/holds"), holdOf(laterPerformanceId, "later-" + UUID.randomUUID(), seat(1))),
+                        buyer))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+
+        assertThat(onTheCancelled).isBetween(400, 499);
+        assertThat(onTheOther).isEqualTo(200);
+    }
+
+    @Test
+    void aHoldMadeBeforeTheCancellationCannotBecomeAnOrderOrBePaid() throws Exception {
+        Session buyer = buyer();
+        JsonNode held = hold(buyer, seat(1));
+
+        cancel(signIn(admin), performanceId, 204);
+
+        int ordered = mockMvc.perform(authorized(
+                        json(post("/api/orders"), Map.of("holdId", held.get("id").asText())), buyer))
+                .andReturn()
+                .getResponse()
+                .getStatus();
+        assertThat(ordered).isBetween(400, 499);
+    }
+
+    @Test
+    void aSaleThatTheCancellationMissedIsSweptIntoTheRefundQueueExactlyOnce() throws Exception {
+        Session buyer = buyer();
+        JsonNode paid = bought(buyer, seat(1));
+        Session waiting = buyer();
+        JsonNode inProcess = order(waiting, hold(waiting, seat(2)));
+        read(authorized(
+                json(
+                        post("/api/orders/{id}/payment", inProcess.get("id").asText()),
+                        Map.of("simulatedOutcome", "pending")),
+                waiting));
+        // The cancellation committed, but its list of orders did not include these two: they were
+        // approved in the meantime. Only the mark of the performance exists.
+        jdbc.sql("insert into cancelled_performances (performance_id) values (?)").param(performanceId).update();
+        assertThat(refundTasks(paid) + refundTasks(inProcess)).isZero();
+
+        int first = cancelledSales.sweep();
+        int second = cancelledSales.sweep();
+
+        assertThat(first).isEqualTo(2);
+        assertThat(second).isZero();
+        assertThat(refundTasks(paid)).isEqualTo(1);
+        assertThat(refundTasks(inProcess)).isEqualTo(1);
+        assertThat(emails(paid, "CANCELLATION")).isEqualTo(1);
+        refundQueue.run();
+        assertThat(statusOf(buyer, paid)).isEqualTo("refunded");
+        assertThat(tickets(buyer)).isEmpty();
+    }
+
+    @Test
     void aProducerOnlyCancelsTheirOwnEvents() throws Exception {
         cancel(signIn(createUser(Role.PRODUCER)), performanceId, 403);
         cancel(signIn(producer()), performanceId, 204);
@@ -96,7 +164,7 @@ class EventOperationsTests extends PurchaseFlowTest {
         read(authorized(
                 json(
                         post("/api/orders/{id}/payment", order.get("id").asText()),
-                        Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", "pending")),
+                        Map.of("simulatedOutcome", "pending")),
                 buyer));
 
         cancel(signIn(admin), performanceId, 204);
@@ -344,6 +412,13 @@ class EventOperationsTests extends PurchaseFlowTest {
     private int emails(JsonNode order, String kind) {
         return jdbc.sql("select count(*) from email_outbox where order_id = cast(? as uuid) and kind = ?")
                 .params(order.get("id").asText(), kind)
+                .query(Integer.class)
+                .single();
+    }
+
+    private int refundTasks(JsonNode order) {
+        return jdbc.sql("select count(*) from refund_tasks where order_id = cast(? as uuid)")
+                .params(order.get("id").asText())
                 .query(Integer.class)
                 .single();
     }

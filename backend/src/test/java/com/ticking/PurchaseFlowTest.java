@@ -135,7 +135,7 @@ public abstract class PurchaseFlowTest extends ApiTest {
         return read(authorized(
                 json(
                         post("/api/orders/{id}/payment", order.get("id").asText()),
-                        Map.of("buyerEmail", "buyer@example.com", "simulatedOutcome", reject ? "rejected" : "approved")),
+                        Map.of("simulatedOutcome", reject ? "rejected" : "approved")),
                 buyer));
     }
 

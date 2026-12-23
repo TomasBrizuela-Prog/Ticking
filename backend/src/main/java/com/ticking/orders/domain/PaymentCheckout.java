@@ -1,5 +1,6 @@
 package com.ticking.orders.domain;
 
+import com.ticking.auth.api.AccountDirectory;
 import com.ticking.auth.api.VerifiedAccounts;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentRefusedException;
@@ -30,6 +31,7 @@ public class PaymentCheckout {
     private final OrderPayments updates;
     private final SeatHolds holds;
     private final VerifiedAccounts accounts;
+    private final AccountDirectory directory;
     private final ObjectProvider<PaymentGateway> gateway;
     private final TransactionTemplate transaction;
     private final Duration pendingLimit;
@@ -42,6 +44,7 @@ public class PaymentCheckout {
             OrderPayments updates,
             SeatHolds holds,
             VerifiedAccounts accounts,
+            AccountDirectory directory,
             ObjectProvider<PaymentGateway> gateway,
             TransactionTemplate transaction,
             @Value("${ticking.payments.pending-limit}") Duration pendingLimit,
@@ -52,6 +55,7 @@ public class PaymentCheckout {
         this.updates = updates;
         this.holds = holds;
         this.accounts = accounts;
+        this.directory = directory;
         this.gateway = gateway;
         this.transaction = transaction;
         this.pendingLimit = pendingLimit;
@@ -66,7 +70,8 @@ public class PaymentCheckout {
     /** Paying an order that already has a payment only checks how it is going. */
     public Order pay(UUID userId, UUID orderId, Request request, String admission) {
         PaymentGateway payments = paymentGateway();
-        Order attempt = transaction.execute(status -> start(userId, orderId, request.buyerEmail(), payments, admission));
+        String buyerEmail = accountEmail(userId, request.buyerEmail());
+        Order attempt = transaction.execute(status -> start(userId, orderId, buyerEmail, payments, admission));
         if (attempt == null) {
             return verify(userId, orderId);
         }
@@ -76,7 +81,7 @@ public class PaymentCheckout {
                     attempt.organizationId(),
                     attempt.total(),
                     attempt.serviceFee(),
-                    request.buyerEmail(),
+                    buyerEmail,
                     "Entradas para " + attempt.eventName(),
                     request.card(),
                     request.simulatedOutcome())));
@@ -88,6 +93,19 @@ public class PaymentCheckout {
             log.warn("Unknown outcome paying order {}: {}", orderId, exception.getMessage());
         }
         return verify(userId, orderId);
+    }
+
+    /**
+     * The tickets and the receipt go to the e-mail of the account, which it proved to read to be
+     * allowed to pay. Another address is refused, so nobody can send mail to a third party.
+     */
+    private String accountEmail(UUID userId, String requested) {
+        String email = directory.emailOf(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "This account no longer exists."));
+        if (requested != null && !requested.isBlank() && !requested.strip().equalsIgnoreCase(email)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "Tickets are sent to the e-mail of your account.");
+        }
+        return email;
     }
 
     /** Asks the provider how a pending payment is going and applies the answer. */

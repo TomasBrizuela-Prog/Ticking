@@ -23,7 +23,7 @@ were reproduced.
 - **Effort:** M
 
 ### AUD-002 — reservations — Public seat availability reads every taken seat on each request
-- **Severity / status:** High / suspected (no load run)
+- **Severity / status:** High / reproduced as a capacity ceiling (see [load.md](load.md)) → **fixed in Fix PR 2**. Tests: `AvailabilityTests` (`takenSeatsAreKeptUntilThisInstanceChangesThem`, `releasingAHoldIsSeenAtOnce`, `aStaleCacheNeverLetsASeatBeHeldTwice`, `anExpiredClaimNeverBlocksANewHoldEvenBeforeTheJobRuns`, `anExpiredHoldOfTheSameBuyerNeverBlocksTheirNewOne`, `anExpiredStandingPlaceIsTakenAgainBeforeTheJobRuns`, `theJobReleasesExpiredHoldsAndTheirSeats`, `theLayoutOfAVenueIsCachedAndRevalidatedWithAnEtag`), `RateLimitTests.thePublicAvailabilityRoutesAreLimitedByAddress`. Measured: rows read per request ≈ 3,600 → ≈ 116, ceiling ≈ 271 → ≈ 377 req/s, availability p95 at 1000 viewers 2.74 s → 1.31 s.
 - **Evidence:** `reservations/domain/HoldService.java:163,182,269` (`holds.takenSeatIds`);
   `reservations/api/InventoryController.java:39`; both `GET /api/events/{id}/inventory|availability` are public.
 - **Scenario:** an on-sale of a large venue with thousands of viewers polling the seat map; each call loads all
@@ -76,13 +76,13 @@ were reproduced.
 - **Fix:** a `disabled` flag checked in the refresh and a token version, or shorter TTL for privileged roles. **Effort:** M
 
 ### AUD-008 — orders — E-mail and provider calls can be abused: resend and verification are not rate limited
-- **Status:** suspected. **Evidence:** `orders/api/OrderController.java:80` (`/verification` calls the provider API), `:99` (`/resend`);
+- **Status:** suspected → **fixed in Fix PR 2**. Tests: `RateLimitTests.checkingResendingAndRequestingARefundAreLimitedByAccount`, `PaymentTests.theTicketsGoToTheEmailOfTheAccountAndAnotherAddressIsRefused`, `theEmailCanBeLeftOutAndTheAccountOneIsUsed` (the buyer e-mail of a payment is now the verified e-mail of the account; the checkout field is read-only). **Evidence (before):** `orders/api/OrderController.java:80` (`/verification` calls the provider API), `:99` (`/resend`);
   `buyerEmail` of a payment is free text, not tied to the account.
 - **Impact:** e-mail bombing of a third party; amplification of Mercado Pago API calls.
 - **Fix:** `@RateLimited` on both and on refund-request; validate the e-mail against the account or require verification. **Effort:** S
 
 ### AUD-009 — shared — One scheduling pool of 4 threads serves every job; a slow provider stalls the queue pacer
-- **Status:** suspected. **Evidence:** `application.yml` `spring.task.scheduling` (pool 4); Mercado Pago SDK timeouts 5 s connect / 20 s read.
+- **Status:** suspected → **fixed in Fix PR 2**. Tests: `SchedulingTests.theQueuePacerAndTheProviderJobsRunOnTheirOwnSchedulers`, `aProviderJobThatNeverAnswersDoesNotDelayThePacer`. **Evidence (before):** `application.yml` `spring.task.scheduling` (pool 4); Mercado Pago SDK timeouts 5 s connect / 20 s read.
 - **Fix:** separate pool for provider-bound jobs; keep the pacer on its own thread. **Effort:** S
 
 ### AUD-010 — database — No CHECK constraints on amounts; `refund_reason VARCHAR(10)`
@@ -124,7 +124,7 @@ A transfer completes at once to any verified account; the reschedule `until` win
 `auth/domain/RefreshTokenService.java`: the table grows forever. Suspected. **Effort:** S
 
 ### AUD-020 — shared — Deployment defaults
-No `server.forward-headers-strategy` (rate limits by proxy address behind a load balancer), no `server.shutdown: graceful`, no JSON body size limit (only multipart 3 MB). Suspected. **Effort:** S
+No `server.forward-headers-strategy` (rate limits by proxy address behind a load balancer), no `server.shutdown: graceful`, no JSON body size limit (only multipart 3 MB). Suspected → **fixed in Fix PR 2**: `server.shutdown: graceful` (30 s), JSON bodies above 64 KB get 413 (256 KB for `/api/admin/venues/`, whose layout may be 100,000 characters), and forwarded headers are not trusted unless `TICKING_FORWARD_HEADERS` is set (documented in the README). Tests: `BodyLimitTests`, `RateLimitTests.aForwardedForHeaderDoesNotGiveANewAddress`. Graceful shutdown is configuration only, not covered by a test. **Effort:** S
 
 ### AUD-021 — frontend — `npm audit`: 7 moderate vulnerabilities
 All in `minimatch` through `typescript-eslint` (development tooling, not shipped). Confirmed by `npm audit`. **Effort:** S
@@ -149,7 +149,7 @@ Cancellation and rescheduling: the change and all its refund tasks are written i
 Mercado Pago OAuth: state is random, signed, stored hashed, single use, bound to the user and the organization, expires in 10 minutes, and the code exchange uses PKCE; tokens are stored encrypted with the organization as context; provider error bodies are not logged. Google sign-in: Spring's state and nonce checks, verified e-mail required, an existing account is linked only if it is verified.
 
 ### AUD-025 — orders — A payment approved while a cancellation is being written can leave a paid order on a cancelled performance
-- **Severity / status:** Medium / suspected (needs two transactions to overlap; not reproduced)
+- **Severity / status:** Medium / suspected → **fixed in Fix PR 2**. Tests: `EventOperationsTests.aSaleThatTheCancellationMissedIsSweptIntoTheRefundQueueExactlyOnce` (the race is simulated by writing the cancellation without the sweep; a second sweep queues nothing), `aCancelledPerformanceTakesNoNewHoldsWhileTheOthersKeepSelling`, `aHoldMadeBeforeTheCancellationCannotBecomeAnOrderOrBePaid`
 - **Evidence:** `catalog/domain/EventOperations.java` (`cancelPerformance`) publishes the event; `orders/domain/EventChangeOrders.java` queues refunds for the orders `findSoldByPerformance` sees (PAID, PAYMENT_PENDING). `OrderPayments.approve` checks `isCancelled` under the order lock only; the two transactions share no lock.
 - **Scenario:** an order goes from PENDING to PAYMENT_PENDING after the cancellation read its list, and is approved before the cancellation commits: it becomes PAID with no refund task.
 - **Fix:** after the cancellation commits, sweep PAID orders of cancelled performances that have no task (add it to the stuck check or the refund queue). **Effort:** S

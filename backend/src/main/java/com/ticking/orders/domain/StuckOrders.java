@@ -26,15 +26,18 @@ public class StuckOrders {
     private final AuditLog audit;
     private final TransactionTemplate transaction;
     private final Duration after;
+    private final CancelledSales sales;
 
     StuckOrders(
             JdbcClient jdbc,
             AuditLog audit,
             TransactionTemplate transaction,
+            CancelledSales sales,
             @Value("${ticking.orders.stuck-after}") Duration after) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.transaction = transaction;
+        this.sales = sales;
         this.after = after;
     }
 
@@ -42,6 +45,7 @@ public class StuckOrders {
             fixedDelayString = "${ticking.orders.stuck-check-interval}",
             initialDelayString = "${ticking.orders.stuck-check-interval}")
     public void check() {
+        sales.sweep();
         Instant limit = Instant.now().minus(after);
         // Flagged in the statement that selects them, so two instances never flag the same one.
         transaction.executeWithoutResult(status -> {

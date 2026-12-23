@@ -35,3 +35,4 @@ Thumbs.db
 
 # Files uploaded while developing
 backend/data/
+tools/load/.event

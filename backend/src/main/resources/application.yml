@@ -1,4 +1,14 @@
+server:
+  # Finish the requests in flight (a payment half way through) before stopping.
+  shutdown: graceful
+  # Behind a proxy set TICKING_FORWARD_HEADERS=native (or framework) so that the client address is
+  # the real one. It stays off by default: otherwise anyone could write their own X-Forwarded-For
+  # and get a new rate limit each request.
+  forward-headers-strategy: ${TICKING_FORWARD_HEADERS:none}
+
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   mvc:
     problemdetails:
       enabled: true
@@ -21,11 +31,6 @@ spring:
       # A Redis that does not answer must be noticed quickly, not waited for.
       timeout: 2s
       connect-timeout: 2s
-  task:
-    scheduling:
-      pool:
-        # So that sending mail cannot stall the virtual queue.
-        size: 4
 
 management:
   health:
@@ -41,6 +46,10 @@ management:
         include: health
 
 ticking:
+  http:
+    # JSON bodies above this are refused with 413; venue layouts have their own limit.
+    max-json-body: 64KB
+    max-venue-body: 256KB
   storage:
     # "folder", or "s3" for any S3-compatible bucket (MinIO in the local profile).
     type: ${TICKING_STORAGE_TYPE:folder}
@@ -56,6 +65,11 @@ ticking:
     dispatch-interval: 5s
   reservations:
     hold-duration: 10m
+    # How long the taken seats shown to viewers are kept. 0 reads them every time. Holding a seat
+    # never depends on it.
+    availability-cache-ttl: 1500ms
+    # How often holds that ran out give their seats back.
+    expired-holds-interval: 30s
   queue:
     # How often the queues move and their listeners are told.
     tick-interval: 1s
@@ -75,6 +89,16 @@ ticking:
       order: { per-ip: 100, per-account: 10, window: 1m }
       payment: { per-ip: 100, per-account: 10, window: 1m }
       transfer: { per-ip: 60, per-account: 10, window: 1h }
+      # The seat map polls every couple of seconds (30 a minute): these leave room for many viewers
+      # behind one address and never get in the way of one.
+      availability: { per-ip: 600, per-account: 300, window: 1m }
+      inventory: { per-ip: 600, per-account: 300, window: 1m }
+      order-check: { per-ip: 100, per-account: 30, window: 1m }
+      order-resend: { per-ip: 30, per-account: 5, window: 10m }
+      refund-request: { per-ip: 30, per-account: 5, window: 10m }
+  venues:
+    # How long browsers keep the layout of a venue before asking again.
+    layout-max-age: 5m
   events:
     # How long buyers of a rescheduled performance may ask for their money back.
     reschedule-refund-window: ${TICKING_RESCHEDULE_REFUND_WINDOW:7d}
