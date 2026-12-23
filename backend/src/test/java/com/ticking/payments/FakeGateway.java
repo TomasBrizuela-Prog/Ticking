@@ -41,6 +41,11 @@ public class FakeGateway implements PaymentGateway {
         sellerAccounts = false;
     }
 
+    /** A payment the provider has, as if it had been made outside TICKING's own calls. */
+    void register(Payment payment) {
+        payments.put(payment.id(), payment);
+    }
+
     /** The payment of an order. */
     String of(UUID orderId) {
         return findByOrder(null, orderId).get(0).id();

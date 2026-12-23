@@ -56,6 +56,12 @@ class PaymentTests extends PurchaseFlowTest {
     @Autowired
     private PaymentUpdates updates;
 
+    @Autowired
+    private com.ticking.orders.domain.RefundQueue refundQueue;
+
+    @Autowired
+    private com.ticking.orders.domain.StuckOrders stuckOrders;
+
     @BeforeEach
     void behaveAgain() {
         gateway.reset();
@@ -274,6 +280,170 @@ class PaymentTests extends PurchaseFlowTest {
     }
 
     @Test
+    void aSecondApprovedPaymentForAPaidOrderIsRefundedAndTheOrderStaysPaid() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        assertThat(pay(buyer, order).get("status").asText()).isEqualTo("paid");
+        String first = gateway.of(id(order));
+        long total = order.get("total").asLong();
+        gateway.register(new PaymentGateway.Payment("duplicate-1", id(order), Status.APPROVED, null, total, null));
+
+        notify("duplicate-1");
+        notify("duplicate-1");
+
+        assertThat(statusOf(buyer, order)).isEqualTo("paid");
+        assertThat(tickets(buyer)).hasSize(1);
+        assertThat(gateway.refunded).containsExactly("duplicate-1").doesNotContain(first);
+        assertThat(overpaymentEntries(order)).isEqualTo(1);
+        assertThat(refundTasks(order)).isEqualTo(1);
+    }
+
+    @Test
+    void anApprovedPaymentOfAnotherAmountIsRefundedAndTheOrderKeepsWaiting() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        gateway.answer = Status.PENDING;
+        pay(buyer, order);
+        gateway.register(new PaymentGateway.Payment("short-1", id(order), Status.APPROVED, null, 100, null));
+
+        notify("short-1");
+
+        assertThat(statusOf(buyer, order)).isEqualTo("payment_pending");
+        assertThat(gateway.refunded).containsExactly("short-1");
+        assertThat(overpaymentEntries(order)).isEqualTo(1);
+    }
+
+    @Test
+    void anOverpaymentWhoseRefundFailsIsRetriedByTheQueueWithoutRefundingTwice() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        gateway.register(new PaymentGateway.Payment(
+                "duplicate-2", id(order), Status.APPROVED, null, order.get("total").asLong(), null));
+        gateway.refundsFail = true;
+
+        notify("duplicate-2");
+        assertThat(gateway.refunded).isEmpty();
+        gateway.refundsFail = false;
+        jdbc.sql("update refund_tasks set next_attempt_at = now() where payment_id = 'duplicate-2'").update();
+        refundQueue.run();
+        refundQueue.run();
+
+        // The queue is shared with the other tests, so only this payment is looked at.
+        assertThat(gateway.refunded).containsOnlyOnce("duplicate-2");
+        assertThat(jdbc.sql("select count(*) from refund_tasks where payment_id = 'duplicate-2' and done_at is not null")
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    @Test
+    void aNotificationIgnoredBecauseItsOrderIsUnknownIsProcessedAgainWhenItIsSentAgain() throws Exception {
+        gateway.register(new PaymentGateway.Payment("orphan-1", UUID.randomUUID(), Status.APPROVED, null, 500, null));
+
+        notify("orphan-1");
+        notify("orphan-1");
+
+        assertThat(jdbc.sql("select count(*) from payment_notifications where payment_id = 'orphan-1'")
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void aForgedSellerInTheNotificationChangesNothing() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        gateway.answer = Status.PENDING;
+        pay(buyer, order);
+        String payment = gateway.decide(id(order), Status.APPROVED);
+
+        notify(payment, UUID.randomUUID());
+
+        assertThat(statusOf(buyer, order)).isEqualTo("paid");
+        assertThat(jdbc.sql("select count(*) from refund_tasks where order_id = ?")
+                        .param(id(order))
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void aPartialRefundDoneAtTheProviderIsRecordedAndTheTicketsStay() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        String payment = gateway.of(id(order));
+        long total = order.get("total").asLong();
+
+        updates.apply(new PaymentGateway.Payment(
+                payment, id(order), Status.PARTIALLY_REFUNDED, null, total, null, 300_000));
+        updates.apply(new PaymentGateway.Payment(
+                payment, id(order), Status.PARTIALLY_REFUNDED, null, total, null, 300_000));
+
+        assertThat(statusOf(buyer, order)).isEqualTo("paid");
+        assertThat(tickets(buyer)).hasSize(1);
+        assertThat(jdbc.sql("select refunded_amount from orders where id = ?")
+                        .param(id(order))
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(300_000);
+        assertThat(entries(order, "PAYMENT_PARTIALLY_REFUNDED")).isEqualTo(1);
+    }
+
+    @Test
+    void anOrderWaitingTooLongForItsPaymentIsFlaggedOnceInTheAuditLog() throws Exception {
+        Session buyer = buyer();
+        JsonNode stuck = order(buyer, hold(buyer, seat(1)));
+        Session other = buyer();
+        JsonNode fresh = order(other, hold(other, seat(2)));
+        gateway.answer = Status.PENDING;
+        pay(buyer, stuck);
+        jdbc.sql("update orders set payment_started_at = now() - interval '3 hours' where id = ?")
+                .param(id(stuck))
+                .update();
+
+        stuckOrders.check();
+        stuckOrders.check();
+
+        assertThat(entries(stuck, "ORDER_STUCK")).isEqualTo(1);
+        assertThat(entries(fresh, "ORDER_STUCK")).isZero();
+    }
+
+    @Test
+    void aRefundWaitingTooLongIsFlagged() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        gateway.refundsFail = true;
+        refund(signIn(admin), order, 200);
+        jdbc.sql("update orders set refund_pending_at = now() - interval '3 hours' where id = ?")
+                .param(id(order))
+                .update();
+
+        stuckOrders.check();
+
+        assertThat(entries(order, "ORDER_STUCK")).isEqualTo(1);
+    }
+
+    @Test
+    void aQueuedRefundWaitingTooLongIsFlagged() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        gateway.register(new PaymentGateway.Payment(
+                "duplicate-3", id(order), Status.APPROVED, null, order.get("total").asLong(), null));
+        gateway.refundsFail = true;
+        notify("duplicate-3");
+        jdbc.sql("update refund_tasks set created_at = now() - interval '3 hours' where payment_id = 'duplicate-3'")
+                .update();
+
+        stuckOrders.check();
+
+        assertThat(entries(order, "ORDER_STUCK")).isEqualTo(1);
+    }
+
+    @Test
     void anApprovalAfterTheSeatsWereReleasedIsRefunded() throws Exception {
         Session slow = buyer();
         JsonNode hold = hold(slow, seat(1));
@@ -352,13 +522,20 @@ class PaymentTests extends PurchaseFlowTest {
     }
 
     private void notify(String payment) throws Exception {
+        notify(payment, null);
+    }
+
+    private void notify(String payment, UUID seller) throws Exception {
         String request = UUID.randomUUID().toString();
-        mockMvc.perform(post("/api/payments/webhooks/mercadopago")
-                        .param("data.id", payment)
-                        .param("type", "payment")
-                        .header("x-request-id", request)
-                        .header("x-signature", signature(SECRET, payment, request)))
-                .andExpect(status().isOk());
+        var webhook = post("/api/payments/webhooks/mercadopago")
+                .param("data.id", payment)
+                .param("type", "payment")
+                .header("x-request-id", request)
+                .header("x-signature", signature(SECRET, payment, request));
+        if (seller != null) {
+            webhook.param("seller", seller.toString());
+        }
+        mockMvc.perform(webhook).andExpect(status().isOk());
     }
 
     /** Signed the way Mercado Pago documents it. */
@@ -381,6 +558,24 @@ class PaymentTests extends PurchaseFlowTest {
 
     private JsonNode tickets(Session buyer) throws Exception {
         return read(authorized(get("/api/tickets/mine"), buyer));
+    }
+
+    private int overpaymentEntries(JsonNode order) {
+        return entries(order, "OVERPAYMENT_DETECTED");
+    }
+
+    private int entries(JsonNode order, String action) {
+        return jdbc.sql("select count(*) from audit_log where action = ? and subject_id = ?")
+                .params(action, id(order).toString())
+                .query(Integer.class)
+                .single();
+    }
+
+    private int refundTasks(JsonNode order) {
+        return jdbc.sql("select count(*) from refund_tasks where order_id = ?")
+                .param(id(order))
+                .query(Integer.class)
+                .single();
     }
 
     private int emails(JsonNode order, String kind) {

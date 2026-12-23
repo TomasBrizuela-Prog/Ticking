@@ -14,6 +14,8 @@ taken seats on each call). The weak spots are operational rather than logical: n
 shared with the queue pacer, shared signing secrets, unthrottled provider-calling endpoints, and adapters with little or no test coverage
 (Mercado Pago, S3, venues storage). Counts: 0 Critical, 4 High, 9 Medium, 11 Low (24 total; 5 confirmed, 19 suspected).
 
+**Status after Fix PR 1:** AUD-001, 004, 005, 006, 012 and 015 are fixed, each with a test. Three findings were added by its review of the money paths (AUD-025 Medium, AUD-026 and AUD-027 Low). Open: 1 High (AUD-002), 9 Medium, 11 Low. The orders and payments modules stay amber until the remaining Medium findings are fixed.
+
 ## Scorecard
 
 | Module | Rating | Why |
@@ -272,10 +274,10 @@ Spring Modulith `ApplicationModules.of(TickingApplication.class).verify()` is th
 
 ## Fix plan
 
-1. **Fix PR 1 — money and sessions (High, M):** AUD-005 overpayment refund keyed by payment, AUD-004 dedupe after handling, AUD-006 refresh grace window, AUD-001 block/settle on disconnect. Enable the two reproductions.
-2. **Fix PR 2 — load and abuse (M):** AUD-002 cache and rate limit public reads, AUD-008 rate limits and e-mail checks, AUD-009 separate pool, AUD-020 forwarded headers, graceful shutdown, body limit.
-3. **Fix PR 3 — multi-instance and secrets (M):** AUD-003 ShedLock, AUD-011 distinct keys with key ids, AUD-012 seller from the order, AUD-007 disabled flag and token version.
-4. **Fix PR 4 — schema and small rules (S):** AUD-010 CHECK constraints, AUD-014 fee rule, AUD-015 partial refunds, AUD-017 to AUD-019, AUD-022 to AUD-024, AUD-016 server time, AUD-021 dependency update.
+1. **Fix PR 1 — money and sessions: DONE.** AUD-005, AUD-004, AUD-006, AUD-001, AUD-012 and AUD-015 (moved here from PRs 3 and 4). The two audit reproductions became regular tests. New findings from its review: AUD-025 (moved to PR 2), AUD-026 and AUD-027 (PR 3).
+2. **Fix PR 2 — load and abuse (M):** AUD-025 (cancellation sweep), AUD-002 cache and rate limit public reads, AUD-008 rate limits and e-mail checks, AUD-009 separate pool, AUD-020 forwarded headers, graceful shutdown, body limit.
+3. **Fix PR 3 — multi-instance and secrets (M):** AUD-003 ShedLock, AUD-011 distinct keys with key ids, AUD-007 disabled flag and token version, AUD-026 renewal outside the transaction, AUD-027 session cookie attributes.
+4. **Fix PR 4 — schema and small rules (S):** AUD-010 CHECK constraints, AUD-014 fee rule, AUD-017 to AUD-019, AUD-022 to AUD-024, AUD-016 server time, AUD-021 dependency update.
 5. **Fix PR 5 — tests and guardrails (M):** isolate test data per class (a shared database is the root cause of AUD-024: global endpoints such as the ranking see the data of every earlier class), AUD-013 adapter tests, ArchUnit/Modulith rules, JaCoCo threshold once the baseline is raised.
 
-Feature freeze until the Critical and High findings (PR 1 and the High items of PR 2) are fixed.
+Feature freeze until the Critical and High findings (PR 1 done; the High item of PR 2, AUD-002, remains) are fixed.

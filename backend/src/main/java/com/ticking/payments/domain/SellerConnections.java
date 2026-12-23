@@ -1,5 +1,6 @@
 package com.ticking.payments.domain;
 
+import com.ticking.payments.api.OpenSales;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentUnavailableException;
 import com.ticking.payments.api.SellerEvents;
@@ -37,6 +38,7 @@ public class SellerConnections {
     private final ApplicationEventPublisher events;
     private final AuditLog audit;
     private final TransactionTemplate transaction;
+    private final ObjectProvider<OpenSales> openSales;
 
     SellerConnections(
             SellerStore sellers,
@@ -45,7 +47,9 @@ public class SellerConnections {
             ObjectProvider<PaymentGateway> gateway,
             ApplicationEventPublisher events,
             AuditLog audit,
-            TransactionTemplate transaction) {
+            TransactionTemplate transaction,
+            ObjectProvider<OpenSales> openSales) {
+        this.openSales = openSales;
         this.sellers = sellers;
         this.cipher = cipher;
         this.oauth = oauth;
@@ -120,6 +124,12 @@ public class SellerConnections {
     }
 
     public void disconnect(UUID organizationId, UUID userId) {
+        OpenSales open = openSales.getIfAvailable();
+        if (open != null && open.hasMoneyInMotion(organizationId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "This account cannot be disconnected while payments are in process or refunds are pending.");
+        }
         transaction.executeWithoutResult(status -> {
             if (sellers.delete(organizationId)) {
                 audit.record(new AuditLog.Entry(

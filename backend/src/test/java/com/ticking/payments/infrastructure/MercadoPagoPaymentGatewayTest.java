@@ -128,6 +128,29 @@ class MercadoPagoPaymentGatewayTest {
                 null);
     }
 
+    @Test
+    void aPartlyRefundedPaymentIsNotReportedAsPlainApproved() {
+        Payment theirs = payment("approved");
+        when(theirs.getTransactionAmountRefunded()).thenReturn(new BigDecimal("3000.50"));
+
+        PaymentGateway.Payment result = MercadoPagoPaymentGateway.toPayment(theirs, sellerId);
+
+        assertThat(result.status()).isEqualTo(PaymentGateway.Status.PARTIALLY_REFUNDED);
+        assertThat(result.refundedAmount()).isEqualTo(300_050);
+        assertThat(result.amount()).isEqualTo(1_100_000);
+    }
+
+    @Test
+    void aPaymentWithoutAmountIsNotDecidedYetInsteadOfFailing() {
+        Payment theirs = payment("approved");
+        when(theirs.getTransactionAmount()).thenReturn(null);
+
+        PaymentGateway.Payment result = MercadoPagoPaymentGateway.toPayment(theirs, sellerId);
+
+        assertThat(result.status()).isEqualTo(PaymentGateway.Status.PENDING);
+        assertThat(result.amount()).isZero();
+    }
+
     private Payment payment(String status) {
         Payment payment = mock(Payment.class);
         when(payment.getId()).thenReturn(42L);

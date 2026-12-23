@@ -5,8 +5,10 @@ import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentUnavailableException;
 import com.ticking.payments.api.PaymentUpdates;
 import com.ticking.queue.api.QueueGate;
+import com.ticking.shared.api.AuditLog;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.ticketing.api.TicketIssuer;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,13 +36,23 @@ public class OrderPayments implements PaymentUpdates {
     private final ApplicationEventPublisher published;
     private final TransactionTemplate transaction;
     private final QueueGate queue;
+    private final AuditLog audit;
 
     @Override
     @Transactional
-    public void apply(PaymentGateway.Payment payment) {
+    public boolean apply(PaymentGateway.Payment payment) {
         Order order = orders.findForUpdate(payment.orderId()).orElse(null);
-        if (order == null || !matches(order, payment)) {
-            return;
+        if (order == null || isOfAnotherSeller(order, payment)) {
+            return false;
+        }
+        if (!isTheOrdersPayment(order, payment)) {
+            // Money that arrived and does not pay this order goes back; the order is left as it is.
+            if (payment.status() == PaymentGateway.Status.APPROVED) {
+                overpaid(order, payment);
+                return true;
+            }
+            log.warn("Ignored payment {} that does not match order {}", payment.id(), order.id());
+            return false;
         }
         switch (payment.status()) {
             case APPROVED -> approve(order, payment);
@@ -55,6 +67,44 @@ public class OrderPayments implements PaymentUpdates {
                 }
             }
             case REFUNDED -> returned(order, payment);
+            case PARTIALLY_REFUNDED -> {
+                // Approved at the provider and then partly given back: it is still a sale.
+                approve(order, payment);
+                partlyReturned(order, payment);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public Optional<UUID> sellerOf(String paymentId) {
+        return orders.organizationOfPayment(paymentId);
+    }
+
+    /** Queues the refund of a payment that does not pay its order, once, and says so in the audit log. */
+    private void overpaid(Order order, PaymentGateway.Payment payment) {
+        if (!refunds.addOverpayment(order.id(), payment.id(), payment.amount())) {
+            return;
+        }
+        log.warn("Payment {} does not pay order {} (amount {} against {}): queued to be refunded",
+                payment.id(), order.id(), payment.amount(), order.total());
+        audit.record(new AuditLog.Entry(
+                null,
+                AuditLog.Action.OVERPAYMENT_DETECTED,
+                "order",
+                order.id(),
+                "payment " + payment.id() + ", " + payment.amount() + " cents against " + order.total()));
+    }
+
+    /** What went back at the provider is recorded; tickets and seats stay as they are. */
+    private void partlyReturned(Order order, PaymentGateway.Payment payment) {
+        if (orders.markPartiallyRefunded(order.id(), payment.refundedAmount())) {
+            audit.record(new AuditLog.Entry(
+                    null,
+                    AuditLog.Action.PAYMENT_PARTIALLY_REFUNDED,
+                    "order",
+                    order.id(),
+                    "payment " + payment.id() + ", " + payment.refundedAmount() + " cents of " + order.total()));
         }
     }
 
@@ -68,6 +118,7 @@ public class OrderPayments implements PaymentUpdates {
 
     @Override
     public void settle(UUID orderId) {
+        refunds.dueOverpayments(orderId).forEach(this::giveBackOverpayment);
         Order order = orders.find(orderId).orElse(null);
         if (order == null || order.status() != Order.Status.REFUND_PENDING || !giveBack(order)) {
             return;
@@ -75,6 +126,27 @@ public class OrderPayments implements PaymentUpdates {
         transaction.executeWithoutResult(status -> orders.findForUpdate(orderId)
                 .filter(current -> current.status() == Order.Status.REFUND_PENDING)
                 .ifPresent(this::refunded));
+    }
+
+    /** Refunds one payment that does not pay its order. A failure is tried again later. */
+    public void giveBackOverpayment(RefundTasks.Overpayment overpayment) {
+        if (!refunds.claimOverpayment(overpayment.paymentId())) {
+            return;
+        }
+        Order order = orders.find(overpayment.orderId()).orElse(null);
+        PaymentGateway payments = gateway.getIfAvailable();
+        if (order == null || payments == null || !payments.provider().equals(order.payment().provider())) {
+            log.warn("Cannot refund payment {}: its provider is not configured", overpayment.paymentId());
+            refunds.postponeOverpayment(overpayment.paymentId());
+            return;
+        }
+        try {
+            payments.refund(order.organizationId(), overpayment.paymentId(), overpayment.amount());
+            refunds.doneOverpayment(overpayment.paymentId());
+        } catch (PaymentUnavailableException exception) {
+            log.warn("Could not refund payment {}: {}", overpayment.paymentId(), exception.getMessage());
+            refunds.postponeOverpayment(overpayment.paymentId());
+        }
     }
 
     /** False if it could not be done now; the reconciliation job tries again. */
@@ -158,24 +230,21 @@ public class OrderPayments implements PaymentUpdates {
                 : new OrderEvents.Refunded(OrderService.receipt(order)));
     }
 
-    private static boolean matches(Order order, PaymentGateway.Payment payment) {
-        // A payment only counts for the orders of the account it was read from.
-        if (order.organizationId() != null
+    /** A payment only counts for the orders of the account it was read from. */
+    private static boolean isOfAnotherSeller(Order order, PaymentGateway.Payment payment) {
+        boolean other = order.organizationId() != null
                 && payment.sellerId() != null
-                && !order.organizationId().equals(payment.sellerId())) {
+                && !order.organizationId().equals(payment.sellerId());
+        if (other) {
             log.warn("Ignored a payment of another seller for order {}", order.id());
-            return false;
         }
-        if (payment.amount() != order.total()) {
-            log.warn("Ignored a payment whose amount is not the total of order {}", order.id());
-            return false;
-        }
+        return other;
+    }
+
+    /** The one payment of the order, for the amount of the order. */
+    private static boolean isTheOrdersPayment(Order order, PaymentGateway.Payment payment) {
         String known = order.payment().id();
-        if (known != null && !known.equals(payment.id())) {
-            log.warn("Ignored a second payment for order {}", order.id());
-            return false;
-        }
-        return true;
+        return payment.amount() == order.total() && (known == null || known.equals(payment.id()));
     }
 
     private static TicketIssuer.PaidOrder paidOrder(Order order) {

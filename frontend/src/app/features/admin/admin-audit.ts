@@ -15,6 +15,9 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   SELLER_DISCONNECTED: 'Mercado Pago desconectado',
   SELLER_BROKEN: 'Conexión de Mercado Pago caída',
   TICKET_TRANSFERRED: 'Entrada transferida',
+  OVERPAYMENT_DETECTED: 'Cobro de más, a reembolsar',
+  PAYMENT_PARTIALLY_REFUNDED: 'Reembolso parcial en Mercado Pago',
+  ORDER_STUCK: 'Orden detenida',
 };
 
 const WHEN = new Intl.DateTimeFormat('es-AR', {

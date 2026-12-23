@@ -16,19 +16,25 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Refresh tokens are single use: each refresh revokes the presented token and issues a new one
- * of the same family. Presenting a used token means it leaked, so the whole family is revoked.
+ * of the same family. Presenting a used token means it leaked, so the whole family is revoked,
+ * except right after it was used: two tabs sharing the cookie refresh at the same moment, and the
+ * second one is given its own new token of the family instead of being signed out.
  */
 @Service
 public class RefreshTokenService {
 
     private final RefreshTokenRepository tokens;
     private final Duration lifetime;
+    private final Duration reuseGrace;
     private final SecureRandom random = new SecureRandom();
 
     RefreshTokenService(
-            RefreshTokenRepository tokens, @Value("${ticking.auth.refresh-token-ttl}") Duration lifetime) {
+            RefreshTokenRepository tokens,
+            @Value("${ticking.auth.refresh-token-ttl}") Duration lifetime,
+            @Value("${ticking.auth.refresh-reuse-grace}") Duration reuseGrace) {
         this.tokens = tokens;
         this.lifetime = lifetime;
+        this.reuseGrace = reuseGrace;
     }
 
     public Duration lifetime() {
@@ -47,14 +53,26 @@ public class RefreshTokenService {
     public Rotation rotate(String rawToken) {
         RefreshToken current = find(rawToken).orElseThrow(InvalidRefreshTokenException::new);
         Instant now = Instant.now();
-        if (tokens.revoke(current.getId(), now) == 0) {
+        if (!current.getExpiresAt().isAfter(now)) {
+            tokens.revoke(current.getId(), now);
+            throw new InvalidRefreshTokenException();
+        }
+        if (tokens.revoke(current.getId(), now) == 0 && !usedJustNow(current, now)) {
             tokens.revokeFamily(current.getFamilyId(), now);
             throw new InvalidRefreshTokenException();
         }
-        if (!current.getExpiresAt().isAfter(now)) {
-            throw new InvalidRefreshTokenException();
-        }
         return new Rotation(current.getUserId(), save(current.getUserId(), current.getFamilyId()));
+    }
+
+    /**
+     * A token used a moment ago, in a family that is still alive, was most likely sent by another
+     * tab at the same time. Only the time of use is kept, never the token handed out then.
+     */
+    private boolean usedJustNow(RefreshToken token, Instant now) {
+        boolean recent = tokens.revokedAtOf(token.getId())
+                .map(usedAt -> !usedAt.plus(reuseGrace).isBefore(now))
+                .orElse(false);
+        return recent && tokens.familyIsActive(token.getFamilyId(), now);
     }
 
     /** Signs out: revokes every token of the family. Unknown tokens are ignored. */

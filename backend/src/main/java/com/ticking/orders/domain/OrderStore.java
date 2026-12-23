@@ -140,11 +140,27 @@ public class OrderStore {
     public void markRefundPending(UUID id, String paymentId, Order.RefundReason reason) {
         jdbc.sql("""
                         update orders set status = 'REFUND_PENDING', payment_id = ?, refund_reason = ?,
+                            refund_pending_at = coalesce(refund_pending_at, now()),
                             paid_at = coalesce(paid_at, now())
                         where id = ?
                         """)
                 .params(paymentId, reason.name(), id)
                 .update();
+    }
+
+    /** True if this raised what is recorded as given back. */
+    public boolean markPartiallyRefunded(UUID id, long amount) {
+        return jdbc.sql("update orders set refunded_amount = ? where id = ? and refunded_amount < ? and ? <= total")
+                        .params(amount, id, amount, amount)
+                        .update()
+                > 0;
+    }
+
+    public Optional<UUID> organizationOfPayment(String paymentId) {
+        return jdbc.sql("select organization_id from orders where payment_id = ? and organization_id is not null")
+                .param(paymentId)
+                .query(UUID.class)
+                .optional();
     }
 
     public void markRefunded(UUID id) {

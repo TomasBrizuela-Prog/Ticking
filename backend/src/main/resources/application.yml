@@ -107,11 +107,18 @@ ticking:
       webhook-secret: ${TICKING_MERCADOPAGO_WEBHOOK_SECRET:}
       # Public URL of the webhook, when there is one (see docs/payments.md).
       notification-url: ${TICKING_MERCADOPAGO_NOTIFICATION_URL:}
+  orders:
+    # A payment in process, a refund or a queued refund older than this is flagged in the audit log.
+    stuck-after: 2h
+    stuck-check-interval: 10m
   auth:
     # Required: a random string of at least 32 characters.
     jwt-secret: ${TICKING_JWT_SECRET:}
     access-token-ttl: 15m
     refresh-token-ttl: 14d
+    # A refresh token used again within this time (two tabs at once) gets a new token instead of
+    # ending the session. Later reuse means the token leaked and revokes the whole family.
+    refresh-reuse-grace: 10s
     secure-cookies: true
     frontend-url: ${TICKING_FRONTEND_URL:http://localhost:4200}
     # Accounts created at startup when their email and password are provided.

@@ -17,6 +17,14 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     @Query("update RefreshToken t set t.revokedAt = :now where t.id = :id and t.revokedAt is null")
     int revoke(@Param("id") UUID id, @Param("now") Instant now);
 
+    /** When the token was used, read from the database and not from what was loaded before. */
+    @Query("select t.revokedAt from RefreshToken t where t.id = :id")
+    Optional<Instant> revokedAtOf(@Param("id") UUID id);
+
+    /** Whether the family still has a token that can be used: false once it was signed out or revoked. */
+    @Query("select count(t) > 0 from RefreshToken t where t.familyId = :familyId and t.revokedAt is null and t.expiresAt > :now")
+    boolean familyIsActive(@Param("familyId") UUID familyId, @Param("now") Instant now);
+
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
     void revokeUser(@Param("userId") UUID userId, @Param("now") Instant now);
