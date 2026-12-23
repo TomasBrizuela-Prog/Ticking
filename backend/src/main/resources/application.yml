@@ -1,4 +1,14 @@
+server:
+  # Finish the requests in flight (a payment half way through) before stopping.
+  shutdown: graceful
+  # Behind a proxy set TICKING_FORWARD_HEADERS=native (or framework) so that the client address is
+  # the real one. It stays off by default: otherwise anyone could write their own X-Forwarded-For
+  # and get a new rate limit each request.
+  forward-headers-strategy: ${TICKING_FORWARD_HEADERS:none}
+
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   mvc:
     problemdetails:
       enabled: true
@@ -21,11 +31,6 @@ spring:
       # A Redis that does not answer must be noticed quickly, not waited for.
       timeout: 2s
       connect-timeout: 2s
-  task:
-    scheduling:
-      pool:
-        # So that sending mail cannot stall the virtual queue.
-        size: 4
 
 management:
   health:
@@ -41,6 +46,10 @@ management:
         include: health
 
 ticking:
+  http:
+    # JSON bodies above this are refused with 413; venue layouts have their own limit.
+    max-json-body: 64KB
+    max-venue-body: 256KB
   storage:
     # "folder", or "s3" for any S3-compatible bucket (MinIO in the local profile).
     type: ${TICKING_STORAGE_TYPE:folder}

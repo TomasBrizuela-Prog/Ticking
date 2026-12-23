@@ -1,5 +1,6 @@
 package com.ticking.queue.domain;
 
+import com.ticking.shared.api.Schedulers;
 import com.ticking.catalog.api.EventDirectory;
 import com.ticking.queue.api.PerformanceStock;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class QueuePacer {
     private final QueueBroadcaster broadcaster;
 
     @Scheduled(
+            scheduler = Schedulers.QUEUE,
             fixedDelayString = "${ticking.queue.tick-interval}",
             initialDelayString = "${ticking.queue.tick-interval}")
     public void tick() {

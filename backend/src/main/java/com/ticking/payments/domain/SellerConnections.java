@@ -1,5 +1,6 @@
 package com.ticking.payments.domain;
 
+import com.ticking.shared.api.Schedulers;
 import com.ticking.payments.api.OpenSales;
 import com.ticking.payments.api.PaymentGateway;
 import com.ticking.payments.api.PaymentUnavailableException;
@@ -148,6 +149,7 @@ public class SellerConnections {
     }
 
     @Scheduled(
+            scheduler = Schedulers.PROVIDER,
             fixedDelayString = "${ticking.payments.token-refresh-interval}",
             initialDelayString = "${ticking.payments.token-refresh-interval}")
     public void refreshExpiring() {

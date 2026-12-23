@@ -1,5 +1,6 @@
 package com.ticking.orders.domain;
 
+import com.ticking.shared.api.Schedulers;
 import com.ticking.payments.api.PaymentGateway;
 import java.time.Duration;
 import java.time.Instant;
@@ -40,6 +41,7 @@ public class PaymentReconciliation {
     }
 
     @Scheduled(
+            scheduler = Schedulers.PROVIDER,
             fixedDelayString = "${ticking.payments.reconciliation-interval}",
             initialDelayString = "${ticking.payments.reconciliation-interval}")
     public void reconcile() {

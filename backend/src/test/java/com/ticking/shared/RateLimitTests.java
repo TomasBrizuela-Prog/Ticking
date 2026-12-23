@@ -119,6 +119,21 @@ class RateLimitTests extends ApiTest {
         }
     }
 
+    @Test
+    void aForwardedForHeaderDoesNotGiveANewAddress() throws Exception {
+        // Forwarded headers are not trusted by default: the limit counts the address of the connection.
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(json(post("/api/auth/login"), Map.of("email", UUID.randomUUID() + "@example.com", "password", "x"))
+                            .header("X-Forwarded-For", "203.0.113." + attempt)
+                            .with(from("10.5.0.1")))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(json(post("/api/auth/login"), Map.of("email", UUID.randomUUID() + "@example.com", "password", "x"))
+                        .header("X-Forwarded-For", "203.0.113.99")
+                        .with(from("10.5.0.1")))
+                .andExpect(status().isTooManyRequests());
+    }
+
     private static org.springframework.test.web.servlet.request.RequestPostProcessor from(String address) {
         return servlet -> {
             servlet.setRemoteAddr(address);

@@ -1,5 +1,6 @@
 package com.ticking.orders.domain;
 
+import com.ticking.shared.api.Schedulers;
 import com.ticking.reservations.api.SeatHolds;
 import com.ticking.shared.api.AuditLog;
 import com.ticking.ticketing.api.TicketIssuer;
@@ -28,6 +29,7 @@ public class RefundQueue {
     private final TransactionTemplate transaction;
 
     @Scheduled(
+            scheduler = Schedulers.PROVIDER,
             fixedDelayString = "${ticking.payments.refund-interval}",
             initialDelayString = "${ticking.payments.refund-interval}")
     public void run() {
