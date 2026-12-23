@@ -140,9 +140,33 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- Tests run in UTC, like the application (see TickingApplication). -->
-                    <argLine>-Duser.timezone=UTC</argLine>
+                    <!-- Tests run in UTC, like the application (see TickingApplication). The
+                         jacoco.agent property is set by the JaCoCo plugin below. -->
+                    <argLine>@{jacoco.agent} -Duser.timezone=UTC</argLine>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- Coverage report only (target/site/jacoco). There are no thresholds on purpose. -->
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.13</version>
+                <configuration>
+                    <propertyName>jacoco.agent</propertyName>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

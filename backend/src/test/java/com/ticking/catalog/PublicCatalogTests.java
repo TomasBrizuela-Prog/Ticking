@@ -93,6 +93,9 @@ class PublicCatalogTests extends PurchaseFlowTest {
 
     @Test
     void theRankingFollowsTheTicketsSoldAndFallsBackToTheNewest() throws Exception {
+        // The ranking is global and the database is shared with other test classes: their sales
+        // would fill the list, so they are moved out of the ranking window first.
+        takeOtherSalesOutOfTheRankingWindow();
         UUID newest = create("Newest", "recitales", 1_000_000, TODAY.plusDays(10));
 
         assertThat(ids(read(get("/api/events/most-searched")))).contains(newest.toString());
@@ -107,7 +110,17 @@ class PublicCatalogTests extends PurchaseFlowTest {
             pay(buyer, order(buyer, hold), false);
         }
 
-        assertThat(ids(read(get("/api/events/most-searched"))).get(0)).isEqualTo(eventId.toString());
+        // Only the relative order of the two events this test controls matters.
+        List<String> ranking = ids(read(get("/api/events/most-searched")));
+        assertThat(ranking).contains(eventId.toString(), newest.toString());
+        assertThat(ranking.indexOf(eventId.toString())).isLessThan(ranking.indexOf(newest.toString()));
+    }
+
+    /** Sales of events this class does not own stop counting for the ranking of the last two weeks. */
+    private void takeOtherSalesOutOfTheRankingWindow() {
+        jdbc.sql("update orders set paid_at = paid_at - interval '60 days' where status = 'PAID' and event_id <> ?")
+                .param(eventId)
+                .update();
     }
 
     @Test
