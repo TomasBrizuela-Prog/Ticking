@@ -135,8 +135,8 @@ Any authenticated user can call it; it returns public configuration only. Suspec
 `HoldService.create`: a retry after the hold finished gets 410 instead of the original result. Suspected. **Effort:** S
 
 ### AUD-024 — tests — `PublicCatalogTests.theRankingFollowsTheTicketsSoldAndFallsBackToTheNewest` is order-dependent
-- **Severity / status:** Low / confirmed by a CI run (failed on the first CI run of PR #11, passed locally in the same code).
+- **Severity / status:** Low / confirmed by CI (failed twice in the CI of PR #11, passed locally) / **fixed in this PR** (test-only change: the test moves the sales of other events out of the 14-day ranking window and compares only the relative order of the events it controls; verified with two class orders).
 - **Evidence:** `backend/src/test/java/com/ticking/catalog/PublicCatalogTests.java:98`: it expects the newest event to appear in `most-searched`,
   but all test classes share one database, so events created by other classes can fill the list first.
 - **Impact:** flaky CI; people learn to re-run red builds.
-- **Fix:** assert on the relative order of the events the test creates, or isolate the data per class. **Effort:** S
+- **Fix:** done here for this test; the root cause (one database shared by all test classes) is in Fix PR 5. **Effort:** S

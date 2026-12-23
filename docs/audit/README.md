@@ -54,7 +54,7 @@ shared with the queue pacer, shared signing secrets, unthrottled provider-callin
 | `npm audit` | 7 moderate (dev tooling, `minimatch`) | — |
 
 Slowest backend classes: AccountSecurityTests 30.8 s, QueueTests 26.8 s, QueueRushTests 17.4 s, MarketplaceTests 15.8 s, PurchaseTests 15.2 s
-(each boots a Spring context against Testcontainers). One flaky test was seen in CI (AUD-024); it passed locally.
+(each boots a Spring context against Testcontainers). One order-dependent test failed in CI (AUD-024); fixed in this PR.
 
 ### Coverage baseline (JaCoCo, instruction / branch, report only, no threshold)
 
@@ -276,6 +276,6 @@ Spring Modulith `ApplicationModules.of(TickingApplication.class).verify()` is th
 2. **Fix PR 2 — load and abuse (M):** AUD-002 cache and rate limit public reads, AUD-008 rate limits and e-mail checks, AUD-009 separate pool, AUD-020 forwarded headers, graceful shutdown, body limit.
 3. **Fix PR 3 — multi-instance and secrets (M):** AUD-003 ShedLock, AUD-011 distinct keys with key ids, AUD-012 seller from the order, AUD-007 disabled flag and token version.
 4. **Fix PR 4 — schema and small rules (S):** AUD-010 CHECK constraints, AUD-014 fee rule, AUD-015 partial refunds, AUD-017 to AUD-019, AUD-022 to AUD-024, AUD-016 server time, AUD-021 dependency update.
-5. **Fix PR 5 — tests and guardrails (M):** AUD-013 adapter tests, ArchUnit/Modulith rules, JaCoCo threshold once the baseline is raised.
+5. **Fix PR 5 — tests and guardrails (M):** isolate test data per class (a shared database is the root cause of AUD-024: global endpoints such as the ranking see the data of every earlier class), AUD-013 adapter tests, ArchUnit/Modulith rules, JaCoCo threshold once the baseline is raised.
 
 Feature freeze until the Critical and High findings (PR 1 and the High items of PR 2) are fixed.
