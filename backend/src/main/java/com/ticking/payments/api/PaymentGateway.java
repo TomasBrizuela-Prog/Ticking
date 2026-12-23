@@ -65,15 +65,24 @@ public interface PaymentGateway {
 
     /**
      * {@code orderId} is null for payments that are not of an order; {@code detail} may be null;
-     * {@code sellerId} is the seller it was read from.
+     * {@code sellerId} is the seller it was read from; {@code refundedAmount} is what has gone back
+     * so far, only read for {@link Status#PARTIALLY_REFUNDED}.
      */
-    record Payment(String id, UUID orderId, Status status, String detail, long amount, UUID sellerId) {}
+    record Payment(
+            String id, UUID orderId, Status status, String detail, long amount, UUID sellerId, long refundedAmount) {
+
+        public Payment(String id, UUID orderId, Status status, String detail, long amount, UUID sellerId) {
+            this(id, orderId, status, detail, amount, sellerId, 0);
+        }
+    }
 
     enum Status {
         APPROVED,
         PENDING,
         REJECTED,
         CANCELLED,
-        REFUNDED
+        REFUNDED,
+        /** Approved, with part of the money given back at the provider. */
+        PARTIALLY_REFUNDED
     }
 }

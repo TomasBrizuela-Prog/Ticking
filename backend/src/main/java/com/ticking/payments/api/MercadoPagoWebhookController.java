@@ -38,14 +38,13 @@ class MercadoPagoWebhookController {
     void receive(
             @RequestParam(name = "data.id", required = false) String paymentId,
             @RequestParam(name = "type", required = false) String type,
-            @RequestParam(name = "seller", required = false) UUID seller,
             @RequestBody(required = false) Map<String, Object> body,
             @RequestHeader(name = "x-signature", required = false) String signature,
             @RequestHeader(name = "x-request-id", required = false) String requestId) {
         verify(signature, requestId, paymentId);
         if ("payment".equals(type) && paymentId != null) {
             Object account = body == null ? null : body.get("user_id");
-            notifications.handle(paymentId, seller, account == null ? null : String.valueOf(account));
+            notifications.handle(paymentId, account == null ? null : String.valueOf(account));
         }
     }
 

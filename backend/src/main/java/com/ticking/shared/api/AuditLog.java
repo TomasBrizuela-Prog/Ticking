@@ -23,7 +23,10 @@ public interface AuditLog {
         SELLER_DISCONNECTED,
         SELLER_BROKEN,
         TICKET_TRANSFERRED,
-        REFUND_REQUESTED
+        REFUND_REQUESTED,
+        OVERPAYMENT_DETECTED,
+        PAYMENT_PARTIALLY_REFUNDED,
+        ORDER_STUCK
     }
 
     /** {@code actorId} is null when the system acted on its own. */

@@ -192,7 +192,10 @@ export type AuditAction =
   | 'SELLER_DISCONNECTED'
   | 'SELLER_BROKEN'
   | 'TICKET_TRANSFERRED'
-  | 'REFUND_REQUESTED';
+  | 'REFUND_REQUESTED'
+  | 'OVERPAYMENT_DETECTED'
+  | 'PAYMENT_PARTIALLY_REFUNDED'
+  | 'ORDER_STUCK';
 
 export interface AuditEntry {
   id: string;

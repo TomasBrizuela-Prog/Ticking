@@ -147,6 +147,21 @@ public class OrderStore {
                 .update();
     }
 
+    /** True if this raised what is recorded as given back. */
+    public boolean markPartiallyRefunded(UUID id, long amount) {
+        return jdbc.sql("update orders set refunded_amount = ? where id = ? and refunded_amount < ? and ? <= total")
+                        .params(amount, id, amount, amount)
+                        .update()
+                > 0;
+    }
+
+    public Optional<UUID> organizationOfPayment(String paymentId) {
+        return jdbc.sql("select organization_id from orders where payment_id = ? and organization_id is not null")
+                .param(paymentId)
+                .query(UUID.class)
+                .optional();
+    }
+
     public void markRefunded(UUID id) {
         jdbc.sql("update orders set status = 'REFUNDED', refunded_at = now() where id = ?")
                 .param(id)

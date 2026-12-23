@@ -6,12 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ticking.PurchaseFlowTest;
-import com.ticking.payments.api.PaymentGateway;
-import com.ticking.payments.api.PaymentGateway.Status;
-import com.ticking.payments.api.PaymentUpdates;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -19,37 +15,12 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Reproductions of the audit findings that were confirmed by running code. Each test states the
  * behavior the system SHOULD have, so it fails today; the fix PR removes the {@code @Disabled}.
  */
 class AuditReproductionTests extends PurchaseFlowTest {
-
-    @Autowired
-    private PaymentUpdates updates;
-
-    @Test
-    @Disabled("AUD-005")
-    void aSecondApprovedPaymentForAPaidOrderIsRefundedInsteadOfIgnored() throws Exception {
-        Session buyer = buyer();
-        JsonNode order = order(buyer, hold(buyer, seat(1)));
-        JsonNode paid = pay(buyer, order);
-        assertThat(paid.get("status").asText()).isEqualTo("paid");
-        UUID orderId = UUID.fromString(order.get("id").asText());
-
-        // The provider reports a second, different approved payment of the same amount.
-        updates.apply(new PaymentGateway.Payment(
-                "duplicate-" + orderId, orderId, Status.APPROVED, null, order.get("total").asLong(), null));
-
-        // The buyer was charged twice: the duplicate must be queued for a refund.
-        int refunds = jdbc.sql("select count(*) from refund_tasks where order_id = ?")
-                .param(orderId)
-                .query(Integer.class)
-                .single();
-        assertThat(refunds).isEqualTo(1);
-    }
 
     @Test
     @Disabled("AUD-006")

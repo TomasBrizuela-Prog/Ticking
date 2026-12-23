@@ -150,13 +150,26 @@ class MercadoPagoPaymentGateway implements PaymentGateway {
     }
 
     static Payment toPayment(com.mercadopago.resources.payment.Payment payment, UUID sellerId) {
+        BigDecimal paid = payment.getTransactionAmount();
+        // Without an amount nothing can be checked against the order, so it counts as not decided yet.
+        Status status = paid == null ? Status.PENDING : status(payment.getStatus());
+        long refunded = cents(payment.getTransactionAmountRefunded());
+        if (status == Status.APPROVED && refunded > 0) {
+            // They keep a partly refunded payment as approved.
+            status = Status.PARTIALLY_REFUNDED;
+        }
         return new Payment(
                 String.valueOf(payment.getId()),
                 orderId(payment.getExternalReference()),
-                status(payment.getStatus()),
+                status,
                 payment.getStatusDetail(),
-                payment.getTransactionAmount().movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact(),
-                sellerId);
+                cents(paid),
+                sellerId,
+                refunded);
+    }
+
+    private static long cents(BigDecimal pesos) {
+        return pesos == null ? 0 : pesos.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 
     /** Anything not final, including statuses added later, counts as still in process. */

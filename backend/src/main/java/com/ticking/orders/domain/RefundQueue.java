@@ -32,6 +32,7 @@ public class RefundQueue {
             initialDelayString = "${ticking.payments.refund-interval}")
     public void run() {
         tasks.due().forEach(this::process);
+        tasks.dueOverpayments(null).forEach(payments::giveBackOverpayment);
     }
 
     /** A failure only delays its own order. */

@@ -23,15 +23,19 @@ public class PaymentNotifications {
 
     private final SellerStore sellers;
 
-    /** The seller comes in the notification URL; their account id in the body is the fallback. */
-    public void handle(String paymentId, UUID sellerId, String accountId) {
+    /**
+     * The seller is the one of the order this payment was created for. Only a payment that no order
+     * knows yet falls back to the account id in the body, which is read to find the payment and
+     * is checked against the order afterwards. Nothing else in the request names a seller.
+     */
+    public void handle(String paymentId, String accountId) {
         PaymentGateway payments = gateway.getIfAvailable();
         if (payments == null) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Payments are not available.");
         }
-        UUID seller = sellerId != null || accountId == null
-                ? sellerId
-                : sellers.organizationOfAccount(accountId).orElse(null);
+        UUID seller = updates.sellerOf(paymentId)
+                .or(() -> accountId == null ? java.util.Optional.empty() : sellers.organizationOfAccount(accountId))
+                .orElse(null);
         if (seller == null && payments.requiresSellerAccount()) {
             return;
         }
@@ -39,10 +43,11 @@ public class PaymentNotifications {
         if (payment == null || payment.orderId() == null) {
             return;
         }
-        // Recorded in the transaction that applies it: a failure leaves it to be sent again.
+        // Recorded in the transaction that applies it: a failure, or a payment that no order of
+        // that seller could take, undoes the record and leaves the notification to be sent again.
         transaction.executeWithoutResult(status -> {
-            if (processed.add(payment.id(), payment.status())) {
-                updates.apply(payment);
+            if (processed.add(payment.id(), payment.status()) && !updates.apply(payment)) {
+                status.setRollbackOnly();
             }
         });
         updates.settle(payment.orderId());
