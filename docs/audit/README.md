@@ -12,7 +12,7 @@ High findings remain: two are confirmed by a reproduction (a duplicate approved 
 sign the user out) and two are suspected (a seller disconnecting strands pending refunds; the public seat availability endpoints read all
 taken seats on each call). The weak spots are operational rather than logical: no leader election for scheduled jobs, one small scheduling pool
 shared with the queue pacer, shared signing secrets, unthrottled provider-calling endpoints, and adapters with little or no test coverage
-(Mercado Pago, S3, venues storage). Counts: 0 Critical, 4 High, 9 Medium, 10 Low (23 total; 4 confirmed, 19 suspected).
+(Mercado Pago, S3, venues storage). Counts: 0 Critical, 4 High, 9 Medium, 11 Low (24 total; 5 confirmed, 19 suspected).
 
 ## Scorecard
 
@@ -54,7 +54,7 @@ shared with the queue pacer, shared signing secrets, unthrottled provider-callin
 | `npm audit` | 7 moderate (dev tooling, `minimatch`) | — |
 
 Slowest backend classes: AccountSecurityTests 30.8 s, QueueTests 26.8 s, QueueRushTests 17.4 s, MarketplaceTests 15.8 s, PurchaseTests 15.2 s
-(each boots a Spring context against Testcontainers). No flaky test was seen in the runs done.
+(each boots a Spring context against Testcontainers). One flaky test was seen in CI (AUD-024); it passed locally.
 
 ### Coverage baseline (JaCoCo, instruction / branch, report only, no threshold)
 
@@ -275,7 +275,7 @@ Spring Modulith `ApplicationModules.of(TickingApplication.class).verify()` is th
 1. **Fix PR 1 — money and sessions (High, M):** AUD-005 overpayment refund keyed by payment, AUD-004 dedupe after handling, AUD-006 refresh grace window, AUD-001 block/settle on disconnect. Enable the two reproductions.
 2. **Fix PR 2 — load and abuse (M):** AUD-002 cache and rate limit public reads, AUD-008 rate limits and e-mail checks, AUD-009 separate pool, AUD-020 forwarded headers, graceful shutdown, body limit.
 3. **Fix PR 3 — multi-instance and secrets (M):** AUD-003 ShedLock, AUD-011 distinct keys with key ids, AUD-012 seller from the order, AUD-007 disabled flag and token version.
-4. **Fix PR 4 — schema and small rules (S):** AUD-010 CHECK constraints, AUD-014 fee rule, AUD-015 partial refunds, AUD-017 to AUD-019, AUD-022, AUD-023, AUD-016 server time, AUD-021 dependency update.
+4. **Fix PR 4 — schema and small rules (S):** AUD-010 CHECK constraints, AUD-014 fee rule, AUD-015 partial refunds, AUD-017 to AUD-019, AUD-022 to AUD-024, AUD-016 server time, AUD-021 dependency update.
 5. **Fix PR 5 — tests and guardrails (M):** AUD-013 adapter tests, ArchUnit/Modulith rules, JaCoCo threshold once the baseline is raised.
 
 Feature freeze until the Critical and High findings (PR 1 and the High items of PR 2) are fixed.
