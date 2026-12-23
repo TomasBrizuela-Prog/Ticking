@@ -140,6 +140,7 @@ public class OrderStore {
     public void markRefundPending(UUID id, String paymentId, Order.RefundReason reason) {
         jdbc.sql("""
                         update orders set status = 'REFUND_PENDING', payment_id = ?, refund_reason = ?,
+                            refund_pending_at = coalesce(refund_pending_at, now()),
                             paid_at = coalesce(paid_at, now())
                         where id = ?
                         """)

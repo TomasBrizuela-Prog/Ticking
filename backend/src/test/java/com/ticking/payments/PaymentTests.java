@@ -59,6 +59,9 @@ class PaymentTests extends PurchaseFlowTest {
     @Autowired
     private com.ticking.orders.domain.RefundQueue refundQueue;
 
+    @Autowired
+    private com.ticking.orders.domain.StuckOrders stuckOrders;
+
     @BeforeEach
     void behaveAgain() {
         gateway.reset();
@@ -386,6 +389,58 @@ class PaymentTests extends PurchaseFlowTest {
                         .single())
                 .isEqualTo(300_000);
         assertThat(entries(order, "PAYMENT_PARTIALLY_REFUNDED")).isEqualTo(1);
+    }
+
+    @Test
+    void anOrderWaitingTooLongForItsPaymentIsFlaggedOnceInTheAuditLog() throws Exception {
+        Session buyer = buyer();
+        JsonNode stuck = order(buyer, hold(buyer, seat(1)));
+        Session other = buyer();
+        JsonNode fresh = order(other, hold(other, seat(2)));
+        gateway.answer = Status.PENDING;
+        pay(buyer, stuck);
+        jdbc.sql("update orders set payment_started_at = now() - interval '3 hours' where id = ?")
+                .param(id(stuck))
+                .update();
+
+        stuckOrders.check();
+        stuckOrders.check();
+
+        assertThat(entries(stuck, "ORDER_STUCK")).isEqualTo(1);
+        assertThat(entries(fresh, "ORDER_STUCK")).isZero();
+    }
+
+    @Test
+    void aRefundWaitingTooLongIsFlagged() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        gateway.refundsFail = true;
+        refund(signIn(admin), order, 200);
+        jdbc.sql("update orders set refund_pending_at = now() - interval '3 hours' where id = ?")
+                .param(id(order))
+                .update();
+
+        stuckOrders.check();
+
+        assertThat(entries(order, "ORDER_STUCK")).isEqualTo(1);
+    }
+
+    @Test
+    void aQueuedRefundWaitingTooLongIsFlagged() throws Exception {
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order);
+        gateway.register(new PaymentGateway.Payment(
+                "duplicate-3", id(order), Status.APPROVED, null, order.get("total").asLong(), null));
+        gateway.refundsFail = true;
+        notify("duplicate-3");
+        jdbc.sql("update refund_tasks set created_at = now() - interval '3 hours' where payment_id = 'duplicate-3'")
+                .update();
+
+        stuckOrders.check();
+
+        assertThat(entries(order, "ORDER_STUCK")).isEqualTo(1);
     }
 
     @Test

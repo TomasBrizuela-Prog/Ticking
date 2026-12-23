@@ -107,6 +107,10 @@ ticking:
       webhook-secret: ${TICKING_MERCADOPAGO_WEBHOOK_SECRET:}
       # Public URL of the webhook, when there is one (see docs/payments.md).
       notification-url: ${TICKING_MERCADOPAGO_NOTIFICATION_URL:}
+  orders:
+    # A payment in process, a refund or a queued refund older than this is flagged in the audit log.
+    stuck-after: 2h
+    stuck-check-interval: 10m
   auth:
     # Required: a random string of at least 32 characters.
     jwt-secret: ${TICKING_JWT_SECRET:}

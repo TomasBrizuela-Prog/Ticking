@@ -19,3 +19,11 @@ CREATE UNIQUE INDEX ux_refund_tasks_payment ON refund_tasks (payment_id) WHERE p
 ALTER TABLE orders
     ADD COLUMN refunded_amount BIGINT NOT NULL DEFAULT 0,
     ADD CONSTRAINT ck_orders_refunded_amount CHECK (refunded_amount >= 0 AND refunded_amount <= total);
+
+-- Orders and refund tasks that wait too long are flagged once (see StuckOrders), so someone looks at them.
+ALTER TABLE orders
+    ADD COLUMN refund_pending_at TIMESTAMPTZ,
+    ADD COLUMN stuck_flagged_at  TIMESTAMPTZ;
+UPDATE orders SET refund_pending_at = now() WHERE status = 'REFUND_PENDING';
+
+ALTER TABLE refund_tasks ADD COLUMN stuck_flagged_at TIMESTAMPTZ;

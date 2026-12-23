@@ -338,6 +338,76 @@ class MarketplaceTests extends PurchaseFlowTest {
     }
 
     @Test
+    void disconnectingIsRefusedWhileAPaymentIsInProcessAndAllowedOnceItIsSettled() throws Exception {
+        Session session = signIn(producer);
+        connect(session);
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        gateway.answer = PaymentGateway.Status.PENDING;
+        pay(buyer, order, false);
+
+        mockMvc.perform(authorized(delete("/api/producer/payments/sellers/{id}", organization), session))
+                .andExpect(status().isConflict());
+        assertThat(sellerStatus(session)).isEqualTo("connected");
+
+        updates.apply(new PaymentGateway.Payment(
+                gateway.of(id(order)), id(order), PaymentGateway.Status.APPROVED, null, FINAL_PRICE, organization));
+        mockMvc.perform(authorized(delete("/api/producer/payments/sellers/{id}", organization), session))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void disconnectingIsRefusedWhileARefundIsPending() throws Exception {
+        Session session = signIn(producer);
+        connect(session);
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order, false);
+        gateway.refundsFail = true;
+        refund(signIn(admin), order, 200);
+
+        mockMvc.perform(authorized(delete("/api/producer/payments/sellers/{id}", organization), session))
+                .andExpect(status().isConflict());
+
+        gateway.refundsFail = false;
+        reconciliation.reconcile();
+        mockMvc.perform(authorized(delete("/api/producer/payments/sellers/{id}", organization), session))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void disconnectingIsRefusedWhileAQueuedRefundIsNotDone() throws Exception {
+        Session session = signIn(producer);
+        connect(session);
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        pay(buyer, order, false);
+        jdbc.sql("insert into refund_tasks (order_id, reason) values (?, 'CANCELLED')")
+                .param(id(order))
+                .update();
+
+        mockMvc.perform(authorized(delete("/api/producer/payments/sellers/{id}", organization), session))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void aBrokenConnectionKeepsItsTokenForExistingOrdersButStopsNewSales() throws Exception {
+        connect(signIn(producer));
+        Session buyer = buyer();
+        JsonNode order = order(buyer, hold(buyer, seat(1)));
+        JsonNode paid = pay(buyer, order, false);
+        expireIn("10 days");
+        oauth.rejectRefresh = true;
+        connections.refreshExpiring();
+        assertThat(column("status")).isEqualTo("BROKEN");
+
+        assertThat(connections.accessToken(organization)).isPresent();
+        assertThat(tryToHold(buyer(), seat(2))).isEqualTo(409);
+        refund(signIn(admin), paid, 200);
+        assertThat(gateway.refundSellers).endsWith(organization);
+    }
+
+    @Test
     void disconnectingDeletesTheTokens() throws Exception {
         Session session = signIn(producer);
         connect(session);

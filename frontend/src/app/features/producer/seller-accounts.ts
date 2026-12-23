@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -141,7 +142,12 @@ export class SellerAccounts implements OnInit {
         this.message.set(`Desconectamos la cuenta de ${account.organizationName}.`);
         this.load();
       },
-      error: () => this.message.set('No pudimos desconectarla. Probá de nuevo.'),
+      error: (error: unknown) =>
+        this.message.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? 'No podés desconectarla mientras haya pagos o reembolsos en curso. Probá de nuevo cuando se resuelvan.'
+            : 'No pudimos desconectarla. Probá de nuevo.',
+        ),
     });
   }
 
